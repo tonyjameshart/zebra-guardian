@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
+import 'core/database/app_database.dart';
+import 'core/database/log_repository.dart';
 import 'features/care/care_page.dart';
 import 'features/insights/insights_page.dart';
 import 'features/log/log_page.dart';
 import 'features/today/today_page.dart';
 
-void main() {
-  runApp(const ZebraGuardianApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final database = await AppDatabase.openEncrypted();
+  runApp(ZebraGuardianApp(repository: LogRepository(database)));
 }
 
 /// Zebra Guardian: one app for the chronic illness and rare-disease
@@ -18,7 +22,9 @@ void main() {
 /// 2. Condition packs: celiac first, then POTS, MCAS, and more.
 /// 3. Evidence layer: Doctor Report and FHIR export for the care team.
 class ZebraGuardianApp extends StatelessWidget {
-  const ZebraGuardianApp({super.key});
+  const ZebraGuardianApp({super.key, required this.repository});
+
+  final LogRepository repository;
 
   @override
   Widget build(BuildContext context) {
@@ -28,13 +34,15 @@ class ZebraGuardianApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF7A8B5A)),
         useMaterial3: true,
       ),
-      home: const HomeShell(),
+      home: HomeShell(repository: repository),
     );
   }
 }
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
+  const HomeShell({super.key, required this.repository});
+
+  final LogRepository repository;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -43,18 +51,17 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  static const List<Widget> _pages = [
-    TodayPage(),
-    LogPage(),
-    InsightsPage(),
-    CarePage(),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      TodayPage(repository: widget.repository),
+      LogPage(repository: widget.repository),
+      InsightsPage(repository: widget.repository),
+      CarePage(repository: widget.repository),
+    ];
     return Scaffold(
       appBar: AppBar(title: const Text('Zebra Guardian')),
-      body: _pages[_index],
+      body: pages[_index],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
