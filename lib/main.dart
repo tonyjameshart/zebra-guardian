@@ -5,7 +5,10 @@ import 'core/database/log_repository.dart';
 import 'features/care/care_page.dart';
 import 'features/insights/insights_page.dart';
 import 'features/log/log_page.dart';
+import 'features/profile/profile_page.dart';
+import 'features/scan/scan_page.dart';
 import 'features/today/today_page.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,10 +33,9 @@ class ZebraGuardianApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Zebra Guardian',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF7A8B5A)),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: ThemeMode.system,
       home: HomeShell(repository: repository),
     );
   }
@@ -51,17 +53,64 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
+  void _goToLog() => setState(() => _index = 1);
+  void _goToInsights() => setState(() => _index = 2);
+
+  Future<void> _openScan({String? initialBarcode}) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ScanPage(
+          repository: widget.repository,
+          initialBarcode: initialBarcode,
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openProfile() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProfilePage(repository: widget.repository),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [
-      TodayPage(repository: widget.repository),
+      TodayPage(
+        repository: widget.repository,
+        onQuickLog: _goToLog,
+        onScan: () => _openScan(),
+        onShowInsights: _goToInsights,
+        onOpenFavoriteProduct: (barcode) => _openScan(initialBarcode: barcode),
+      ),
       LogPage(repository: widget.repository),
       InsightsPage(repository: widget.repository),
       CarePage(repository: widget.repository),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Zebra Guardian')),
-      body: pages[_index],
+      appBar: AppBar(
+        title: const Text('Zebra Guardian'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.person_outline),
+            tooltip: 'Allergy profile',
+            onPressed: _openProfile,
+          ),
+        ],
+      ),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: KeyedSubtree(key: ValueKey(_index), child: pages[_index]),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openScan(),
+        icon: const Icon(Icons.qr_code_scanner),
+        label: const Text('Scan'),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),

@@ -35,6 +35,25 @@ the GG\_PRO FhirExportService (branch cosmo/hardening-2026-10-26).
 
 ## Progress log
 
+- 2026-10-28 (evening): Upgrade pass, Tony's direction ("seems flat,
+not fully there"): design system + dashboard, allergy profile, barcode
+scanning with label verdicts. New: lib/theme.dart (warm Material 3 on
+the sage seed, light + dark, spacing scale); Today is a dashboard
+(greeting, streak, scan card, quick-log row, favorites, repeat-last
+meal, pattern teaser, friendly first-run state); a Scan FAB on every
+tab opens the scanner (mobile_scanner) with manual barcode entry.
+Barcode lookup is the app's one network call: Open Food Facts, barcode
+digits only, results cached in the encrypted store (schema v2 adds
+AllergyProfiles, ProductCache, Favorites with a proper migration).
+The verdict engine (lib/features/scan/verdict_engine.dart) reports
+label information only: contains / caution / no listed allergens found,
+and missing data always lands on caution, never on clean. Allergy
+profile (gluten + wheat default for the celiac pack, 10 catalog
+allergens plus custom entries) drives scanner verdicts and a meal-log
+heads-up. Insights gained a last-7-days bar view and finding cards.
+Dependencies added: mobile_scanner, http. Tests grew from 12 to 35
+(verdict engine, OFF parser fixtures, profile/cache/favorites
+round-trips, streak math).
 - 2026-10-28: Steps 1 and 2 done, step 3 wired. Drift + SQLCipher
 persistence is live (lib/core/database: app_database, db_key_store,
 log_repository); the Log tab writes symptoms, meals, and medications

@@ -49,16 +49,83 @@ class MedicationLogs extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// The user's allergy profile: a single row (id 1). Allergen lists are
+/// JSON-encoded catalog keys / free-text entries.
+class AllergyProfileRows extends Table {
+  IntColumn get id => integer()();
+  TextColumn get packId => text().withDefault(const Constant('celiac'))();
+  TextColumn get allergens => text().withDefault(const Constant('[]'))();
+  TextColumn get customAllergens =>
+      text().withDefault(const Constant('[]'))();
+  DateTimeColumn get updatedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Cached barcode lookups (Open Food Facts label data), so repeat
+/// scans work offline. Allergen and trace lists are JSON-encoded
+/// catalog keys.
+class ProductCacheRows extends Table {
+  TextColumn get barcode => text()();
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get brands => text().withDefault(const Constant(''))();
+  TextColumn get ingredientsText =>
+      text().withDefault(const Constant(''))();
+  TextColumn get allergenKeys => text().withDefault(const Constant('[]'))();
+  TextColumn get traceKeys => text().withDefault(const Constant('[]'))();
+  BoolColumn get hasAllergenData =>
+      boolean().withDefault(const Constant(false))();
+  DateTimeColumn get fetchedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {barcode};
+}
+
+/// One-tap re-log templates: favorite meals and favorite scanned
+/// products. Payload is JSON whose shape depends on kind.
+class FavoriteRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get kind => text()();
+  TextColumn get label => text()();
+  TextColumn get payload => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Zebra Guardian's local store: Drift over SQLCipher, following the
 /// GG_PRO pattern (NativeDatabase + PRAGMA key in setup). Encrypted from
 /// day one; the key lives in platform secure storage and never leaves
 /// the device.
-@DriftDatabase(tables: [SymptomLogs, MealLogs, MedicationLogs])
+@DriftDatabase(
+  tables: [
+    SymptomLogs,
+    MealLogs,
+    MedicationLogs,
+    AllergyProfileRows,
+    ProductCacheRows,
+    FavoriteRows,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) async => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(allergyProfileRows);
+            await m.createTable(productCacheRows);
+            await m.createTable(favoriteRows);
+          }
+        },
+      );
 
   /// Opens the on-device encrypted database, creating it on first run.
   ///

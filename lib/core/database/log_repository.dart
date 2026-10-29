@@ -3,7 +3,9 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 
+import '../models/allergy_profile.dart';
 import '../models/log_entries.dart';
+import '../models/product.dart';
 import 'app_database.dart';
 
 /// The one door between the UI and the store. Pages speak in core model
@@ -161,4 +163,116 @@ class LogRepository {
 
   Future<void> deleteMedication(String id) =>
       (_db.delete(_db.medicationLogs)..where((t) => t.id.equals(id))).go();
+
+  // Allergy profile ----------------------------------------------------------
+
+  /// The stored profile, or the celiac default (gluten + wheat) when
+  /// the user has not set one up yet.
+  Future<AllergyProfile> profile() async {
+    final row = await (_db.select(_db.allergyProfileRows)
+          ..where((t) => t.id.equals(1)))
+        .getSingleOrNull();
+    if (row == null) return AllergyProfile.defaults();
+    return AllergyProfile(
+      packId: row.packId,
+      allergenKeys:
+          (jsonDecode(row.allergens) as List).cast<String>().toSet(),
+      customAllergens:
+          (jsonDecode(row.customAllergens) as List).cast<String>(),
+    );
+  }
+
+  Future<void> saveProfile(AllergyProfile profile) async {
+    await _db.into(_db.allergyProfileRows).insertOnConflictUpdate(
+          AllergyProfileRowsCompanion.insert(
+            id: const Value(1),
+            packId: Value(profile.packId),
+            allergens: Value(jsonEncode(profile.allergenKeys.toList())),
+            customAllergens: Value(jsonEncode(profile.customAllergens)),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+  }
+
+  // Product cache --------------------------------------------------------------
+
+  Future<CachedProduct?> cachedProduct(String barcode) async {
+    final row = await (_db.select(_db.productCacheRows)
+          ..where((t) => t.barcode.equals(barcode)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    return CachedProduct(
+      barcode: row.barcode,
+      name: row.name,
+      brands: row.brands,
+      label: LabelData(
+        ingredientsText: row.ingredientsText,
+        allergenKeys:
+            (jsonDecode(row.allergenKeys) as List).cast<String>().toSet(),
+        traceKeys: (jsonDecode(row.traceKeys) as List).cast<String>().toSet(),
+        hasAllergenData: row.hasAllergenData,
+      ),
+      fetchedAt: row.fetchedAt,
+    );
+  }
+
+  Future<void> cacheProduct(CachedProduct product) async {
+    await _db.into(_db.productCacheRows).insertOnConflictUpdate(
+          ProductCacheRowsCompanion.insert(
+            barcode: product.barcode,
+            name: Value(product.name),
+            brands: Value(product.brands),
+            ingredientsText: Value(product.label.ingredientsText),
+            allergenKeys:
+                Value(jsonEncode(product.label.allergenKeys.toList())),
+            traceKeys: Value(jsonEncode(product.label.traceKeys.toList())),
+            hasAllergenData: Value(product.label.hasAllergenData),
+            fetchedAt: product.fetchedAt,
+          ),
+        );
+  }
+
+  // Favorites -------------------------------------------------------------------
+
+  Future<FavoriteItem> addFavorite({
+    required String kind,
+    required String label,
+    required Map<String, dynamic> payload,
+  }) async {
+    final item = FavoriteItem(
+      id: _newId(),
+      kind: kind,
+      label: label,
+      payload: payload,
+      createdAt: DateTime.now(),
+    );
+    await _db.into(_db.favoriteRows).insert(
+          FavoriteRowsCompanion.insert(
+            id: item.id,
+            kind: item.kind,
+            label: item.label,
+            payload: jsonEncode(item.payload),
+            createdAt: item.createdAt,
+          ),
+        );
+    return item;
+  }
+
+  Future<List<FavoriteItem>> favorites() async {
+    final rows = await (_db.select(_db.favoriteRows)
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .get();
+    return rows
+        .map((r) => FavoriteItem(
+              id: r.id,
+              kind: r.kind,
+              label: r.label,
+              payload: (jsonDecode(r.payload) as Map).cast<String, dynamic>(),
+              createdAt: r.createdAt,
+            ))
+        .toList();
+  }
+
+  Future<void> deleteFavorite(String id) =>
+      (_db.delete(_db.favoriteRows)..where((t) => t.id.equals(id))).go();
 }

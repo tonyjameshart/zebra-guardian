@@ -1161,12 +1161,1238 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
   }
 }
 
+class $AllergyProfileRowsTable extends AllergyProfileRows
+    with TableInfo<$AllergyProfileRowsTable, AllergyProfileRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AllergyProfileRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _packIdMeta = const VerificationMeta('packId');
+  @override
+  late final GeneratedColumn<String> packId = GeneratedColumn<String>(
+    'pack_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('celiac'),
+  );
+  static const VerificationMeta _allergensMeta = const VerificationMeta(
+    'allergens',
+  );
+  @override
+  late final GeneratedColumn<String> allergens = GeneratedColumn<String>(
+    'allergens',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _customAllergensMeta = const VerificationMeta(
+    'customAllergens',
+  );
+  @override
+  late final GeneratedColumn<String> customAllergens = GeneratedColumn<String>(
+    'custom_allergens',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    packId,
+    allergens,
+    customAllergens,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'allergy_profile_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AllergyProfileRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('pack_id')) {
+      context.handle(
+        _packIdMeta,
+        packId.isAcceptableOrUnknown(data['pack_id']!, _packIdMeta),
+      );
+    }
+    if (data.containsKey('allergens')) {
+      context.handle(
+        _allergensMeta,
+        allergens.isAcceptableOrUnknown(data['allergens']!, _allergensMeta),
+      );
+    }
+    if (data.containsKey('custom_allergens')) {
+      context.handle(
+        _customAllergensMeta,
+        customAllergens.isAcceptableOrUnknown(
+          data['custom_allergens']!,
+          _customAllergensMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AllergyProfileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AllergyProfileRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      packId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pack_id'],
+      )!,
+      allergens: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}allergens'],
+      )!,
+      customAllergens: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_allergens'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      ),
+    );
+  }
+
+  @override
+  $AllergyProfileRowsTable createAlias(String alias) {
+    return $AllergyProfileRowsTable(attachedDatabase, alias);
+  }
+}
+
+class AllergyProfileRow extends DataClass
+    implements Insertable<AllergyProfileRow> {
+  final int id;
+  final String packId;
+  final String allergens;
+  final String customAllergens;
+  final DateTime? updatedAt;
+  const AllergyProfileRow({
+    required this.id,
+    required this.packId,
+    required this.allergens,
+    required this.customAllergens,
+    this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['pack_id'] = Variable<String>(packId);
+    map['allergens'] = Variable<String>(allergens);
+    map['custom_allergens'] = Variable<String>(customAllergens);
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
+    return map;
+  }
+
+  AllergyProfileRowsCompanion toCompanion(bool nullToAbsent) {
+    return AllergyProfileRowsCompanion(
+      id: Value(id),
+      packId: Value(packId),
+      allergens: Value(allergens),
+      customAllergens: Value(customAllergens),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
+    );
+  }
+
+  factory AllergyProfileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AllergyProfileRow(
+      id: serializer.fromJson<int>(json['id']),
+      packId: serializer.fromJson<String>(json['packId']),
+      allergens: serializer.fromJson<String>(json['allergens']),
+      customAllergens: serializer.fromJson<String>(json['customAllergens']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'packId': serializer.toJson<String>(packId),
+      'allergens': serializer.toJson<String>(allergens),
+      'customAllergens': serializer.toJson<String>(customAllergens),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
+    };
+  }
+
+  AllergyProfileRow copyWith({
+    int? id,
+    String? packId,
+    String? allergens,
+    String? customAllergens,
+    Value<DateTime?> updatedAt = const Value.absent(),
+  }) => AllergyProfileRow(
+    id: id ?? this.id,
+    packId: packId ?? this.packId,
+    allergens: allergens ?? this.allergens,
+    customAllergens: customAllergens ?? this.customAllergens,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
+  );
+  AllergyProfileRow copyWithCompanion(AllergyProfileRowsCompanion data) {
+    return AllergyProfileRow(
+      id: data.id.present ? data.id.value : this.id,
+      packId: data.packId.present ? data.packId.value : this.packId,
+      allergens: data.allergens.present ? data.allergens.value : this.allergens,
+      customAllergens: data.customAllergens.present
+          ? data.customAllergens.value
+          : this.customAllergens,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AllergyProfileRow(')
+          ..write('id: $id, ')
+          ..write('packId: $packId, ')
+          ..write('allergens: $allergens, ')
+          ..write('customAllergens: $customAllergens, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, packId, allergens, customAllergens, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AllergyProfileRow &&
+          other.id == this.id &&
+          other.packId == this.packId &&
+          other.allergens == this.allergens &&
+          other.customAllergens == this.customAllergens &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AllergyProfileRowsCompanion extends UpdateCompanion<AllergyProfileRow> {
+  final Value<int> id;
+  final Value<String> packId;
+  final Value<String> allergens;
+  final Value<String> customAllergens;
+  final Value<DateTime?> updatedAt;
+  const AllergyProfileRowsCompanion({
+    this.id = const Value.absent(),
+    this.packId = const Value.absent(),
+    this.allergens = const Value.absent(),
+    this.customAllergens = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  AllergyProfileRowsCompanion.insert({
+    this.id = const Value.absent(),
+    this.packId = const Value.absent(),
+    this.allergens = const Value.absent(),
+    this.customAllergens = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  static Insertable<AllergyProfileRow> custom({
+    Expression<int>? id,
+    Expression<String>? packId,
+    Expression<String>? allergens,
+    Expression<String>? customAllergens,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (packId != null) 'pack_id': packId,
+      if (allergens != null) 'allergens': allergens,
+      if (customAllergens != null) 'custom_allergens': customAllergens,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  AllergyProfileRowsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? packId,
+    Value<String>? allergens,
+    Value<String>? customAllergens,
+    Value<DateTime?>? updatedAt,
+  }) {
+    return AllergyProfileRowsCompanion(
+      id: id ?? this.id,
+      packId: packId ?? this.packId,
+      allergens: allergens ?? this.allergens,
+      customAllergens: customAllergens ?? this.customAllergens,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (packId.present) {
+      map['pack_id'] = Variable<String>(packId.value);
+    }
+    if (allergens.present) {
+      map['allergens'] = Variable<String>(allergens.value);
+    }
+    if (customAllergens.present) {
+      map['custom_allergens'] = Variable<String>(customAllergens.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AllergyProfileRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('packId: $packId, ')
+          ..write('allergens: $allergens, ')
+          ..write('customAllergens: $customAllergens, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProductCacheRowsTable extends ProductCacheRows
+    with TableInfo<$ProductCacheRowsTable, ProductCacheRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProductCacheRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _barcodeMeta = const VerificationMeta(
+    'barcode',
+  );
+  @override
+  late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
+    'barcode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _brandsMeta = const VerificationMeta('brands');
+  @override
+  late final GeneratedColumn<String> brands = GeneratedColumn<String>(
+    'brands',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _ingredientsTextMeta = const VerificationMeta(
+    'ingredientsText',
+  );
+  @override
+  late final GeneratedColumn<String> ingredientsText = GeneratedColumn<String>(
+    'ingredients_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _allergenKeysMeta = const VerificationMeta(
+    'allergenKeys',
+  );
+  @override
+  late final GeneratedColumn<String> allergenKeys = GeneratedColumn<String>(
+    'allergen_keys',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _traceKeysMeta = const VerificationMeta(
+    'traceKeys',
+  );
+  @override
+  late final GeneratedColumn<String> traceKeys = GeneratedColumn<String>(
+    'trace_keys',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _hasAllergenDataMeta = const VerificationMeta(
+    'hasAllergenData',
+  );
+  @override
+  late final GeneratedColumn<bool> hasAllergenData = GeneratedColumn<bool>(
+    'has_allergen_data',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_allergen_data" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
+    'fetchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fetchedAt = GeneratedColumn<DateTime>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    barcode,
+    name,
+    brands,
+    ingredientsText,
+    allergenKeys,
+    traceKeys,
+    hasAllergenData,
+    fetchedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'product_cache_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProductCacheRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('barcode')) {
+      context.handle(
+        _barcodeMeta,
+        barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_barcodeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('brands')) {
+      context.handle(
+        _brandsMeta,
+        brands.isAcceptableOrUnknown(data['brands']!, _brandsMeta),
+      );
+    }
+    if (data.containsKey('ingredients_text')) {
+      context.handle(
+        _ingredientsTextMeta,
+        ingredientsText.isAcceptableOrUnknown(
+          data['ingredients_text']!,
+          _ingredientsTextMeta,
+        ),
+      );
+    }
+    if (data.containsKey('allergen_keys')) {
+      context.handle(
+        _allergenKeysMeta,
+        allergenKeys.isAcceptableOrUnknown(
+          data['allergen_keys']!,
+          _allergenKeysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('trace_keys')) {
+      context.handle(
+        _traceKeysMeta,
+        traceKeys.isAcceptableOrUnknown(data['trace_keys']!, _traceKeysMeta),
+      );
+    }
+    if (data.containsKey('has_allergen_data')) {
+      context.handle(
+        _hasAllergenDataMeta,
+        hasAllergenData.isAcceptableOrUnknown(
+          data['has_allergen_data']!,
+          _hasAllergenDataMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(
+        _fetchedAtMeta,
+        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {barcode};
+  @override
+  ProductCacheRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProductCacheRow(
+      barcode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}barcode'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      brands: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}brands'],
+      )!,
+      ingredientsText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ingredients_text'],
+      )!,
+      allergenKeys: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}allergen_keys'],
+      )!,
+      traceKeys: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trace_keys'],
+      )!,
+      hasAllergenData: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_allergen_data'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ProductCacheRowsTable createAlias(String alias) {
+    return $ProductCacheRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ProductCacheRow extends DataClass implements Insertable<ProductCacheRow> {
+  final String barcode;
+  final String name;
+  final String brands;
+  final String ingredientsText;
+  final String allergenKeys;
+  final String traceKeys;
+  final bool hasAllergenData;
+  final DateTime fetchedAt;
+  const ProductCacheRow({
+    required this.barcode,
+    required this.name,
+    required this.brands,
+    required this.ingredientsText,
+    required this.allergenKeys,
+    required this.traceKeys,
+    required this.hasAllergenData,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['barcode'] = Variable<String>(barcode);
+    map['name'] = Variable<String>(name);
+    map['brands'] = Variable<String>(brands);
+    map['ingredients_text'] = Variable<String>(ingredientsText);
+    map['allergen_keys'] = Variable<String>(allergenKeys);
+    map['trace_keys'] = Variable<String>(traceKeys);
+    map['has_allergen_data'] = Variable<bool>(hasAllergenData);
+    map['fetched_at'] = Variable<DateTime>(fetchedAt);
+    return map;
+  }
+
+  ProductCacheRowsCompanion toCompanion(bool nullToAbsent) {
+    return ProductCacheRowsCompanion(
+      barcode: Value(barcode),
+      name: Value(name),
+      brands: Value(brands),
+      ingredientsText: Value(ingredientsText),
+      allergenKeys: Value(allergenKeys),
+      traceKeys: Value(traceKeys),
+      hasAllergenData: Value(hasAllergenData),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory ProductCacheRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProductCacheRow(
+      barcode: serializer.fromJson<String>(json['barcode']),
+      name: serializer.fromJson<String>(json['name']),
+      brands: serializer.fromJson<String>(json['brands']),
+      ingredientsText: serializer.fromJson<String>(json['ingredientsText']),
+      allergenKeys: serializer.fromJson<String>(json['allergenKeys']),
+      traceKeys: serializer.fromJson<String>(json['traceKeys']),
+      hasAllergenData: serializer.fromJson<bool>(json['hasAllergenData']),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'barcode': serializer.toJson<String>(barcode),
+      'name': serializer.toJson<String>(name),
+      'brands': serializer.toJson<String>(brands),
+      'ingredientsText': serializer.toJson<String>(ingredientsText),
+      'allergenKeys': serializer.toJson<String>(allergenKeys),
+      'traceKeys': serializer.toJson<String>(traceKeys),
+      'hasAllergenData': serializer.toJson<bool>(hasAllergenData),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+    };
+  }
+
+  ProductCacheRow copyWith({
+    String? barcode,
+    String? name,
+    String? brands,
+    String? ingredientsText,
+    String? allergenKeys,
+    String? traceKeys,
+    bool? hasAllergenData,
+    DateTime? fetchedAt,
+  }) => ProductCacheRow(
+    barcode: barcode ?? this.barcode,
+    name: name ?? this.name,
+    brands: brands ?? this.brands,
+    ingredientsText: ingredientsText ?? this.ingredientsText,
+    allergenKeys: allergenKeys ?? this.allergenKeys,
+    traceKeys: traceKeys ?? this.traceKeys,
+    hasAllergenData: hasAllergenData ?? this.hasAllergenData,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  ProductCacheRow copyWithCompanion(ProductCacheRowsCompanion data) {
+    return ProductCacheRow(
+      barcode: data.barcode.present ? data.barcode.value : this.barcode,
+      name: data.name.present ? data.name.value : this.name,
+      brands: data.brands.present ? data.brands.value : this.brands,
+      ingredientsText: data.ingredientsText.present
+          ? data.ingredientsText.value
+          : this.ingredientsText,
+      allergenKeys: data.allergenKeys.present
+          ? data.allergenKeys.value
+          : this.allergenKeys,
+      traceKeys: data.traceKeys.present ? data.traceKeys.value : this.traceKeys,
+      hasAllergenData: data.hasAllergenData.present
+          ? data.hasAllergenData.value
+          : this.hasAllergenData,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductCacheRow(')
+          ..write('barcode: $barcode, ')
+          ..write('name: $name, ')
+          ..write('brands: $brands, ')
+          ..write('ingredientsText: $ingredientsText, ')
+          ..write('allergenKeys: $allergenKeys, ')
+          ..write('traceKeys: $traceKeys, ')
+          ..write('hasAllergenData: $hasAllergenData, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    barcode,
+    name,
+    brands,
+    ingredientsText,
+    allergenKeys,
+    traceKeys,
+    hasAllergenData,
+    fetchedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProductCacheRow &&
+          other.barcode == this.barcode &&
+          other.name == this.name &&
+          other.brands == this.brands &&
+          other.ingredientsText == this.ingredientsText &&
+          other.allergenKeys == this.allergenKeys &&
+          other.traceKeys == this.traceKeys &&
+          other.hasAllergenData == this.hasAllergenData &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class ProductCacheRowsCompanion extends UpdateCompanion<ProductCacheRow> {
+  final Value<String> barcode;
+  final Value<String> name;
+  final Value<String> brands;
+  final Value<String> ingredientsText;
+  final Value<String> allergenKeys;
+  final Value<String> traceKeys;
+  final Value<bool> hasAllergenData;
+  final Value<DateTime> fetchedAt;
+  final Value<int> rowid;
+  const ProductCacheRowsCompanion({
+    this.barcode = const Value.absent(),
+    this.name = const Value.absent(),
+    this.brands = const Value.absent(),
+    this.ingredientsText = const Value.absent(),
+    this.allergenKeys = const Value.absent(),
+    this.traceKeys = const Value.absent(),
+    this.hasAllergenData = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProductCacheRowsCompanion.insert({
+    required String barcode,
+    this.name = const Value.absent(),
+    this.brands = const Value.absent(),
+    this.ingredientsText = const Value.absent(),
+    this.allergenKeys = const Value.absent(),
+    this.traceKeys = const Value.absent(),
+    this.hasAllergenData = const Value.absent(),
+    required DateTime fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : barcode = Value(barcode),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<ProductCacheRow> custom({
+    Expression<String>? barcode,
+    Expression<String>? name,
+    Expression<String>? brands,
+    Expression<String>? ingredientsText,
+    Expression<String>? allergenKeys,
+    Expression<String>? traceKeys,
+    Expression<bool>? hasAllergenData,
+    Expression<DateTime>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (barcode != null) 'barcode': barcode,
+      if (name != null) 'name': name,
+      if (brands != null) 'brands': brands,
+      if (ingredientsText != null) 'ingredients_text': ingredientsText,
+      if (allergenKeys != null) 'allergen_keys': allergenKeys,
+      if (traceKeys != null) 'trace_keys': traceKeys,
+      if (hasAllergenData != null) 'has_allergen_data': hasAllergenData,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProductCacheRowsCompanion copyWith({
+    Value<String>? barcode,
+    Value<String>? name,
+    Value<String>? brands,
+    Value<String>? ingredientsText,
+    Value<String>? allergenKeys,
+    Value<String>? traceKeys,
+    Value<bool>? hasAllergenData,
+    Value<DateTime>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return ProductCacheRowsCompanion(
+      barcode: barcode ?? this.barcode,
+      name: name ?? this.name,
+      brands: brands ?? this.brands,
+      ingredientsText: ingredientsText ?? this.ingredientsText,
+      allergenKeys: allergenKeys ?? this.allergenKeys,
+      traceKeys: traceKeys ?? this.traceKeys,
+      hasAllergenData: hasAllergenData ?? this.hasAllergenData,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (barcode.present) {
+      map['barcode'] = Variable<String>(barcode.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (brands.present) {
+      map['brands'] = Variable<String>(brands.value);
+    }
+    if (ingredientsText.present) {
+      map['ingredients_text'] = Variable<String>(ingredientsText.value);
+    }
+    if (allergenKeys.present) {
+      map['allergen_keys'] = Variable<String>(allergenKeys.value);
+    }
+    if (traceKeys.present) {
+      map['trace_keys'] = Variable<String>(traceKeys.value);
+    }
+    if (hasAllergenData.present) {
+      map['has_allergen_data'] = Variable<bool>(hasAllergenData.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductCacheRowsCompanion(')
+          ..write('barcode: $barcode, ')
+          ..write('name: $name, ')
+          ..write('brands: $brands, ')
+          ..write('ingredientsText: $ingredientsText, ')
+          ..write('allergenKeys: $allergenKeys, ')
+          ..write('traceKeys: $traceKeys, ')
+          ..write('hasAllergenData: $hasAllergenData, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FavoriteRowsTable extends FavoriteRows
+    with TableInfo<$FavoriteRowsTable, FavoriteRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FavoriteRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, kind, label, payload, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'favorite_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FavoriteRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FavoriteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FavoriteRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FavoriteRowsTable createAlias(String alias) {
+    return $FavoriteRowsTable(attachedDatabase, alias);
+  }
+}
+
+class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
+  final String id;
+  final String kind;
+  final String label;
+  final String payload;
+  final DateTime createdAt;
+  const FavoriteRow({
+    required this.id,
+    required this.kind,
+    required this.label,
+    required this.payload,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['kind'] = Variable<String>(kind);
+    map['label'] = Variable<String>(label);
+    map['payload'] = Variable<String>(payload);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  FavoriteRowsCompanion toCompanion(bool nullToAbsent) {
+    return FavoriteRowsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      label: Value(label),
+      payload: Value(payload),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory FavoriteRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FavoriteRow(
+      id: serializer.fromJson<String>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      label: serializer.fromJson<String>(json['label']),
+      payload: serializer.fromJson<String>(json['payload']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'kind': serializer.toJson<String>(kind),
+      'label': serializer.toJson<String>(label),
+      'payload': serializer.toJson<String>(payload),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  FavoriteRow copyWith({
+    String? id,
+    String? kind,
+    String? label,
+    String? payload,
+    DateTime? createdAt,
+  }) => FavoriteRow(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    label: label ?? this.label,
+    payload: payload ?? this.payload,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  FavoriteRow copyWithCompanion(FavoriteRowsCompanion data) {
+    return FavoriteRow(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      label: data.label.present ? data.label.value : this.label,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FavoriteRow(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('label: $label, ')
+          ..write('payload: $payload, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, kind, label, payload, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FavoriteRow &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.label == this.label &&
+          other.payload == this.payload &&
+          other.createdAt == this.createdAt);
+}
+
+class FavoriteRowsCompanion extends UpdateCompanion<FavoriteRow> {
+  final Value<String> id;
+  final Value<String> kind;
+  final Value<String> label;
+  final Value<String> payload;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const FavoriteRowsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.label = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FavoriteRowsCompanion.insert({
+    required String id,
+    required String kind,
+    required String label,
+    required String payload,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       kind = Value(kind),
+       label = Value(label),
+       payload = Value(payload),
+       createdAt = Value(createdAt);
+  static Insertable<FavoriteRow> custom({
+    Expression<String>? id,
+    Expression<String>? kind,
+    Expression<String>? label,
+    Expression<String>? payload,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (label != null) 'label': label,
+      if (payload != null) 'payload': payload,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FavoriteRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? kind,
+    Value<String>? label,
+    Value<String>? payload,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return FavoriteRowsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      label: label ?? this.label,
+      payload: payload ?? this.payload,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FavoriteRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('label: $label, ')
+          ..write('payload: $payload, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $SymptomLogsTable symptomLogs = $SymptomLogsTable(this);
   late final $MealLogsTable mealLogs = $MealLogsTable(this);
   late final $MedicationLogsTable medicationLogs = $MedicationLogsTable(this);
+  late final $AllergyProfileRowsTable allergyProfileRows =
+      $AllergyProfileRowsTable(this);
+  late final $ProductCacheRowsTable productCacheRows = $ProductCacheRowsTable(
+    this,
+  );
+  late final $FavoriteRowsTable favoriteRows = $FavoriteRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1175,6 +2401,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     symptomLogs,
     mealLogs,
     medicationLogs,
+    allergyProfileRows,
+    productCacheRows,
+    favoriteRows,
   ];
 }
 
@@ -1841,6 +3070,713 @@ typedef $$MedicationLogsTableProcessedTableManager =
       MedicationLog,
       PrefetchHooks Function()
     >;
+typedef $$AllergyProfileRowsTableCreateCompanionBuilder =
+    AllergyProfileRowsCompanion Function({
+      Value<int> id,
+      Value<String> packId,
+      Value<String> allergens,
+      Value<String> customAllergens,
+      Value<DateTime?> updatedAt,
+    });
+typedef $$AllergyProfileRowsTableUpdateCompanionBuilder =
+    AllergyProfileRowsCompanion Function({
+      Value<int> id,
+      Value<String> packId,
+      Value<String> allergens,
+      Value<String> customAllergens,
+      Value<DateTime?> updatedAt,
+    });
+
+class $$AllergyProfileRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $AllergyProfileRowsTable> {
+  $$AllergyProfileRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get packId => $composableBuilder(
+    column: $table.packId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get allergens => $composableBuilder(
+    column: $table.allergens,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customAllergens => $composableBuilder(
+    column: $table.customAllergens,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AllergyProfileRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AllergyProfileRowsTable> {
+  $$AllergyProfileRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get packId => $composableBuilder(
+    column: $table.packId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get allergens => $composableBuilder(
+    column: $table.allergens,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customAllergens => $composableBuilder(
+    column: $table.customAllergens,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AllergyProfileRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AllergyProfileRowsTable> {
+  $$AllergyProfileRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get packId =>
+      $composableBuilder(column: $table.packId, builder: (column) => column);
+
+  GeneratedColumn<String> get allergens =>
+      $composableBuilder(column: $table.allergens, builder: (column) => column);
+
+  GeneratedColumn<String> get customAllergens => $composableBuilder(
+    column: $table.customAllergens,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$AllergyProfileRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AllergyProfileRowsTable,
+          AllergyProfileRow,
+          $$AllergyProfileRowsTableFilterComposer,
+          $$AllergyProfileRowsTableOrderingComposer,
+          $$AllergyProfileRowsTableAnnotationComposer,
+          $$AllergyProfileRowsTableCreateCompanionBuilder,
+          $$AllergyProfileRowsTableUpdateCompanionBuilder,
+          (
+            AllergyProfileRow,
+            BaseReferences<
+              _$AppDatabase,
+              $AllergyProfileRowsTable,
+              AllergyProfileRow
+            >,
+          ),
+          AllergyProfileRow,
+          PrefetchHooks Function()
+        > {
+  $$AllergyProfileRowsTableTableManager(
+    _$AppDatabase db,
+    $AllergyProfileRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AllergyProfileRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AllergyProfileRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AllergyProfileRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> packId = const Value.absent(),
+                Value<String> allergens = const Value.absent(),
+                Value<String> customAllergens = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
+              }) => AllergyProfileRowsCompanion(
+                id: id,
+                packId: packId,
+                allergens: allergens,
+                customAllergens: customAllergens,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> packId = const Value.absent(),
+                Value<String> allergens = const Value.absent(),
+                Value<String> customAllergens = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
+              }) => AllergyProfileRowsCompanion.insert(
+                id: id,
+                packId: packId,
+                allergens: allergens,
+                customAllergens: customAllergens,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AllergyProfileRowsTable, AllergyProfileRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $AllergyProfileRowsTable,
+                    AllergyProfileRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AllergyProfileRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AllergyProfileRowsTable,
+      AllergyProfileRow,
+      $$AllergyProfileRowsTableFilterComposer,
+      $$AllergyProfileRowsTableOrderingComposer,
+      $$AllergyProfileRowsTableAnnotationComposer,
+      $$AllergyProfileRowsTableCreateCompanionBuilder,
+      $$AllergyProfileRowsTableUpdateCompanionBuilder,
+      (
+        AllergyProfileRow,
+        BaseReferences<
+          _$AppDatabase,
+          $AllergyProfileRowsTable,
+          AllergyProfileRow
+        >,
+      ),
+      AllergyProfileRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ProductCacheRowsTableCreateCompanionBuilder =
+    ProductCacheRowsCompanion Function({
+      required String barcode,
+      Value<String> name,
+      Value<String> brands,
+      Value<String> ingredientsText,
+      Value<String> allergenKeys,
+      Value<String> traceKeys,
+      Value<bool> hasAllergenData,
+      required DateTime fetchedAt,
+      Value<int> rowid,
+    });
+typedef $$ProductCacheRowsTableUpdateCompanionBuilder =
+    ProductCacheRowsCompanion Function({
+      Value<String> barcode,
+      Value<String> name,
+      Value<String> brands,
+      Value<String> ingredientsText,
+      Value<String> allergenKeys,
+      Value<String> traceKeys,
+      Value<bool> hasAllergenData,
+      Value<DateTime> fetchedAt,
+      Value<int> rowid,
+    });
+
+class $$ProductCacheRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $ProductCacheRowsTable> {
+  $$ProductCacheRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get brands => $composableBuilder(
+    column: $table.brands,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ingredientsText => $composableBuilder(
+    column: $table.ingredientsText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get allergenKeys => $composableBuilder(
+    column: $table.allergenKeys,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get traceKeys => $composableBuilder(
+    column: $table.traceKeys,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasAllergenData => $composableBuilder(
+    column: $table.hasAllergenData,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ProductCacheRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProductCacheRowsTable> {
+  $$ProductCacheRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get brands => $composableBuilder(
+    column: $table.brands,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ingredientsText => $composableBuilder(
+    column: $table.ingredientsText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get allergenKeys => $composableBuilder(
+    column: $table.allergenKeys,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get traceKeys => $composableBuilder(
+    column: $table.traceKeys,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hasAllergenData => $composableBuilder(
+    column: $table.hasAllergenData,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProductCacheRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProductCacheRowsTable> {
+  $$ProductCacheRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get barcode =>
+      $composableBuilder(column: $table.barcode, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get brands =>
+      $composableBuilder(column: $table.brands, builder: (column) => column);
+
+  GeneratedColumn<String> get ingredientsText => $composableBuilder(
+    column: $table.ingredientsText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get allergenKeys => $composableBuilder(
+    column: $table.allergenKeys,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get traceKeys =>
+      $composableBuilder(column: $table.traceKeys, builder: (column) => column);
+
+  GeneratedColumn<bool> get hasAllergenData => $composableBuilder(
+    column: $table.hasAllergenData,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+}
+
+class $$ProductCacheRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProductCacheRowsTable,
+          ProductCacheRow,
+          $$ProductCacheRowsTableFilterComposer,
+          $$ProductCacheRowsTableOrderingComposer,
+          $$ProductCacheRowsTableAnnotationComposer,
+          $$ProductCacheRowsTableCreateCompanionBuilder,
+          $$ProductCacheRowsTableUpdateCompanionBuilder,
+          (
+            ProductCacheRow,
+            BaseReferences<
+              _$AppDatabase,
+              $ProductCacheRowsTable,
+              ProductCacheRow
+            >,
+          ),
+          ProductCacheRow,
+          PrefetchHooks Function()
+        > {
+  $$ProductCacheRowsTableTableManager(
+    _$AppDatabase db,
+    $ProductCacheRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProductCacheRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProductCacheRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProductCacheRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> barcode = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> brands = const Value.absent(),
+                Value<String> ingredientsText = const Value.absent(),
+                Value<String> allergenKeys = const Value.absent(),
+                Value<String> traceKeys = const Value.absent(),
+                Value<bool> hasAllergenData = const Value.absent(),
+                Value<DateTime> fetchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProductCacheRowsCompanion(
+                barcode: barcode,
+                name: name,
+                brands: brands,
+                ingredientsText: ingredientsText,
+                allergenKeys: allergenKeys,
+                traceKeys: traceKeys,
+                hasAllergenData: hasAllergenData,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String barcode,
+                Value<String> name = const Value.absent(),
+                Value<String> brands = const Value.absent(),
+                Value<String> ingredientsText = const Value.absent(),
+                Value<String> allergenKeys = const Value.absent(),
+                Value<String> traceKeys = const Value.absent(),
+                Value<bool> hasAllergenData = const Value.absent(),
+                required DateTime fetchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ProductCacheRowsCompanion.insert(
+                barcode: barcode,
+                name: name,
+                brands: brands,
+                ingredientsText: ingredientsText,
+                allergenKeys: allergenKeys,
+                traceKeys: traceKeys,
+                hasAllergenData: hasAllergenData,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProductCacheRowsTable, ProductCacheRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ProductCacheRowsTable,
+                    ProductCacheRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ProductCacheRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProductCacheRowsTable,
+      ProductCacheRow,
+      $$ProductCacheRowsTableFilterComposer,
+      $$ProductCacheRowsTableOrderingComposer,
+      $$ProductCacheRowsTableAnnotationComposer,
+      $$ProductCacheRowsTableCreateCompanionBuilder,
+      $$ProductCacheRowsTableUpdateCompanionBuilder,
+      (
+        ProductCacheRow,
+        BaseReferences<_$AppDatabase, $ProductCacheRowsTable, ProductCacheRow>,
+      ),
+      ProductCacheRow,
+      PrefetchHooks Function()
+    >;
+typedef $$FavoriteRowsTableCreateCompanionBuilder =
+    FavoriteRowsCompanion Function({
+      required String id,
+      required String kind,
+      required String label,
+      required String payload,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$FavoriteRowsTableUpdateCompanionBuilder =
+    FavoriteRowsCompanion Function({
+      Value<String> id,
+      Value<String> kind,
+      Value<String> label,
+      Value<String> payload,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$FavoriteRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $FavoriteRowsTable> {
+  $$FavoriteRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FavoriteRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FavoriteRowsTable> {
+  $$FavoriteRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FavoriteRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FavoriteRowsTable> {
+  $$FavoriteRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$FavoriteRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FavoriteRowsTable,
+          FavoriteRow,
+          $$FavoriteRowsTableFilterComposer,
+          $$FavoriteRowsTableOrderingComposer,
+          $$FavoriteRowsTableAnnotationComposer,
+          $$FavoriteRowsTableCreateCompanionBuilder,
+          $$FavoriteRowsTableUpdateCompanionBuilder,
+          (
+            FavoriteRow,
+            BaseReferences<_$AppDatabase, $FavoriteRowsTable, FavoriteRow>,
+          ),
+          FavoriteRow,
+          PrefetchHooks Function()
+        > {
+  $$FavoriteRowsTableTableManager(_$AppDatabase db, $FavoriteRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FavoriteRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FavoriteRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FavoriteRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FavoriteRowsCompanion(
+                id: id,
+                kind: kind,
+                label: label,
+                payload: payload,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String kind,
+                required String label,
+                required String payload,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FavoriteRowsCompanion.insert(
+                id: id,
+                kind: kind,
+                label: label,
+                payload: payload,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FavoriteRowsTable, FavoriteRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FavoriteRowsTable,
+                    FavoriteRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FavoriteRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FavoriteRowsTable,
+      FavoriteRow,
+      $$FavoriteRowsTableFilterComposer,
+      $$FavoriteRowsTableOrderingComposer,
+      $$FavoriteRowsTableAnnotationComposer,
+      $$FavoriteRowsTableCreateCompanionBuilder,
+      $$FavoriteRowsTableUpdateCompanionBuilder,
+      (
+        FavoriteRow,
+        BaseReferences<_$AppDatabase, $FavoriteRowsTable, FavoriteRow>,
+      ),
+      FavoriteRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1851,4 +3787,10 @@ class $AppDatabaseManager {
       $$MealLogsTableTableManager(_db, _db.mealLogs);
   $$MedicationLogsTableTableManager get medicationLogs =>
       $$MedicationLogsTableTableManager(_db, _db.medicationLogs);
+  $$AllergyProfileRowsTableTableManager get allergyProfileRows =>
+      $$AllergyProfileRowsTableTableManager(_db, _db.allergyProfileRows);
+  $$ProductCacheRowsTableTableManager get productCacheRows =>
+      $$ProductCacheRowsTableTableManager(_db, _db.productCacheRows);
+  $$FavoriteRowsTableTableManager get favoriteRows =>
+      $$FavoriteRowsTableTableManager(_db, _db.favoriteRows);
 }

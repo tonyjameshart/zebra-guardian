@@ -1,11 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../core/models/allergy_profile.dart';
+import '../../core/models/log_entries.dart';
+import '../../core/models/product.dart';
 import '../packs/condition_pack.dart';
+import '../scan/verdict_engine.dart';
 
 /// Log: the 10-second logging surface. Symptom (pick, rate, save), meal
 /// (type, foods, two toggles), and medication (name, dose). Everything
 /// writes to the encrypted local store through the repository.
+///
+/// Effortless touches: favorite meals re-log in one tap, recent meals
+/// refill the form from a chip, and the foods field gives a heads-up
+/// when a typed food matches the user's allergy profile (label
+/// information only; the package is the source of truth).
 class LogPage extends StatefulWidget {
   const LogPage({super.key, required this.repository});
 
@@ -23,9 +32,14 @@ class _LogPageState extends State<LogPage> {
   final TextEditingController _foodsController = TextEditingController();
   bool _glutenFree = true;
   bool _ateOut = false;
+  bool _saveAsFavorite = false;
 
   final TextEditingController _medNameController = TextEditingController();
   final TextEditingController _medDoseController = TextEditingController();
+
+  AllergyProfile _profile = AllergyProfile.defaults();
+  List<MealEntry> _recentMeals = const [];
+  List<FavoriteItem> _mealFavorites = const [];
 
   static const List<String> _mealTypes = [
     'Breakfast',
@@ -33,6 +47,26 @@ class _LogPageState extends State<LogPage> {
     'Dinner',
     'Snack',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadExtras();
+    _foodsController.addListener(() => setState(() {}));
+  }
+
+  Future<void> _loadExtras() async {
+    final profile = await widget.repository.profile();
+    final meals = await widget.repository.meals();
+    final favorites = await widget.repository.favorites();
+    if (!mounted) return;
+    setState(() {
+      _profile = profile;
+      _recentMeals = meals.take(6).toList();
+      _mealFavorites =
+          favorites.where((f) => f.kind == 'meal').toList();
+    });
+  }
 
   @override
   void dispose() {
@@ -59,20 +93,57 @@ class _LogPageState extends State<LogPage> {
     setState(() => _symptom = null);
   }
 
+  List<String> get _typedFoods => _foodsController.text
+      .split(',')
+      .map((f) => f.trim())
+      .where((f) => f.isNotEmpty)
+      .toList();
+
   Future<void> _saveMeal() async {
-    final foods = _foodsController.text
-        .split(',')
-        .map((f) => f.trim())
-        .where((f) => f.isNotEmpty)
-        .toList();
+    final foods = _typedFoods;
     await widget.repository.logMeal(
       mealType: _mealType,
       foods: foods,
       glutenFree: _glutenFree,
       ateOut: _ateOut,
     );
+    if (_saveAsFavorite) {
+      await widget.repository.addFavorite(
+        kind: 'meal',
+        label: foods.isEmpty ? _mealType : '$_mealType: ${foods.first}',
+        payload: {
+          'mealType': _mealType,
+          'foods': foods,
+          'glutenFree': _glutenFree,
+          'ateOut': _ateOut,
+        },
+      );
+    }
     _snack('Logged: $_mealType');
     _foodsController.clear();
+    setState(() => _saveAsFavorite = false);
+    _loadExtras();
+  }
+
+  Future<void> _relogFavorite(FavoriteItem favorite) async {
+    final payload = favorite.payload;
+    await widget.repository.logMeal(
+      mealType: (payload['mealType'] as String?) ?? 'Meal',
+      foods: ((payload['foods'] as List?) ?? const []).cast<String>(),
+      glutenFree: (payload['glutenFree'] as bool?) ?? true,
+      ateOut: (payload['ateOut'] as bool?) ?? false,
+    );
+    _snack('Logged again: ${favorite.label}');
+    _loadExtras();
+  }
+
+  void _fillFromRecent(MealEntry meal) {
+    setState(() {
+      _mealType = meal.mealType;
+      _foodsController.text = meal.foods.join(', ');
+      _glutenFree = meal.glutenFree;
+      _ateOut = meal.ateOut;
+    });
   }
 
   Future<void> _saveMedication() async {
@@ -87,12 +158,92 @@ class _LogPageState extends State<LogPage> {
     _medDoseController.clear();
   }
 
+  /// A heads-up when a typed food matches the allergy profile. Label
+  /// information only: it never blocks the log, and it says the package
+  /// is the source of truth.
+  List<Widget> _allergenHeadsUp(BuildContext context) {
+    final text = _foodsController.text;
+    if (text.trim().isEmpty) return const [];
+    final labels =
+        const VerdictEngine().profileLabelsIn(text, _profile);
+    if (labels.isEmpty) return const [];
+    final theme = Theme.of(context);
+    return [
+      const SizedBox(height: 8),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.errorContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.warning_amber,
+                color: theme.colorScheme.onErrorContainer),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Heads up: this matches your profile '
+                '(${labels.join(', ')}). Check the label; the package '
+                'is the source of truth.',
+                style: TextStyle(color: theme.colorScheme.onErrorContainer),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        if (_mealFavorites.isNotEmpty) ...[
+          Text('Favorite meals', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final favorite in _mealFavorites)
+                ActionChip(
+                  avatar: const Icon(Icons.star, size: 18),
+                  label: Text(favorite.label),
+                  onPressed: () => _relogFavorite(favorite),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text('One tap logs it again, right now.'),
+          const Divider(height: 40),
+        ],
+        if (_recentMeals.isNotEmpty) ...[
+          Text('Recent meals', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final meal in _recentMeals)
+                ActionChip(
+                  avatar: const Icon(Icons.history, size: 18),
+                  label: Text(
+                    meal.foods.isEmpty
+                        ? meal.mealType
+                        : '${meal.mealType}: ${meal.foods.first}',
+                  ),
+                  onPressed: () => _fillFromRecent(meal),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text('Tap one to refill the meal form below.'),
+          const Divider(height: 40),
+        ],
         Text('Log a symptom', style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),
         Wrap(
@@ -145,6 +296,7 @@ class _LogPageState extends State<LogPage> {
             hintText: 'rice bowl, grilled chicken, salad',
           ),
         ),
+        ..._allergenHeadsUp(context),
         SwitchListTile(
           title: const Text('Gluten-free'),
           value: _glutenFree,
@@ -154,6 +306,13 @@ class _LogPageState extends State<LogPage> {
           title: const Text('Ate out'),
           value: _ateOut,
           onChanged: (value) => setState(() => _ateOut = value),
+        ),
+        CheckboxListTile(
+          title: const Text('Save as a favorite for one-tap re-logging'),
+          value: _saveAsFavorite,
+          onChanged: (value) => setState(() => _saveAsFavorite = value ?? false),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
         ),
         FilledButton(
           onPressed: _saveMeal,
