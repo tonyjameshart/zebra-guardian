@@ -3108,6 +3108,416 @@ class WatchedTriggerRowsCompanion extends UpdateCompanion<WatchedTriggerRow> {
   }
 }
 
+class $PantryItemRowsTable extends PantryItemRows
+    with TableInfo<$PantryItemRowsTable, PantryItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PantryItemRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _barcodeMeta = const VerificationMeta(
+    'barcode',
+  );
+  @override
+  late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
+    'barcode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<double> quantity = GeneratedColumn<double>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _expiryDateMeta = const VerificationMeta(
+    'expiryDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> expiryDate = GeneratedColumn<DateTime>(
+    'expiry_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _addedAtMeta = const VerificationMeta(
+    'addedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> addedAt = GeneratedColumn<DateTime>(
+    'added_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    barcode,
+    quantity,
+    expiryDate,
+    addedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pantry_item_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PantryItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('barcode')) {
+      context.handle(
+        _barcodeMeta,
+        barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
+      );
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    }
+    if (data.containsKey('expiry_date')) {
+      context.handle(
+        _expiryDateMeta,
+        expiryDate.isAcceptableOrUnknown(data['expiry_date']!, _expiryDateMeta),
+      );
+    }
+    if (data.containsKey('added_at')) {
+      context.handle(
+        _addedAtMeta,
+        addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_addedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PantryItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PantryItemRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      barcode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}barcode'],
+      ),
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}quantity'],
+      )!,
+      expiryDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}expiry_date'],
+      ),
+      addedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}added_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PantryItemRowsTable createAlias(String alias) {
+    return $PantryItemRowsTable(attachedDatabase, alias);
+  }
+}
+
+class PantryItemRow extends DataClass implements Insertable<PantryItemRow> {
+  final String id;
+  final String name;
+  final String? barcode;
+  final double quantity;
+  final DateTime? expiryDate;
+  final DateTime addedAt;
+  const PantryItemRow({
+    required this.id,
+    required this.name,
+    this.barcode,
+    required this.quantity,
+    this.expiryDate,
+    required this.addedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || barcode != null) {
+      map['barcode'] = Variable<String>(barcode);
+    }
+    map['quantity'] = Variable<double>(quantity);
+    if (!nullToAbsent || expiryDate != null) {
+      map['expiry_date'] = Variable<DateTime>(expiryDate);
+    }
+    map['added_at'] = Variable<DateTime>(addedAt);
+    return map;
+  }
+
+  PantryItemRowsCompanion toCompanion(bool nullToAbsent) {
+    return PantryItemRowsCompanion(
+      id: Value(id),
+      name: Value(name),
+      barcode: barcode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(barcode),
+      quantity: Value(quantity),
+      expiryDate: expiryDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiryDate),
+      addedAt: Value(addedAt),
+    );
+  }
+
+  factory PantryItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PantryItemRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      barcode: serializer.fromJson<String?>(json['barcode']),
+      quantity: serializer.fromJson<double>(json['quantity']),
+      expiryDate: serializer.fromJson<DateTime?>(json['expiryDate']),
+      addedAt: serializer.fromJson<DateTime>(json['addedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'barcode': serializer.toJson<String?>(barcode),
+      'quantity': serializer.toJson<double>(quantity),
+      'expiryDate': serializer.toJson<DateTime?>(expiryDate),
+      'addedAt': serializer.toJson<DateTime>(addedAt),
+    };
+  }
+
+  PantryItemRow copyWith({
+    String? id,
+    String? name,
+    Value<String?> barcode = const Value.absent(),
+    double? quantity,
+    Value<DateTime?> expiryDate = const Value.absent(),
+    DateTime? addedAt,
+  }) => PantryItemRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    barcode: barcode.present ? barcode.value : this.barcode,
+    quantity: quantity ?? this.quantity,
+    expiryDate: expiryDate.present ? expiryDate.value : this.expiryDate,
+    addedAt: addedAt ?? this.addedAt,
+  );
+  PantryItemRow copyWithCompanion(PantryItemRowsCompanion data) {
+    return PantryItemRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      barcode: data.barcode.present ? data.barcode.value : this.barcode,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      expiryDate: data.expiryDate.present
+          ? data.expiryDate.value
+          : this.expiryDate,
+      addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PantryItemRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('barcode: $barcode, ')
+          ..write('quantity: $quantity, ')
+          ..write('expiryDate: $expiryDate, ')
+          ..write('addedAt: $addedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, barcode, quantity, expiryDate, addedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PantryItemRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.barcode == this.barcode &&
+          other.quantity == this.quantity &&
+          other.expiryDate == this.expiryDate &&
+          other.addedAt == this.addedAt);
+}
+
+class PantryItemRowsCompanion extends UpdateCompanion<PantryItemRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String?> barcode;
+  final Value<double> quantity;
+  final Value<DateTime?> expiryDate;
+  final Value<DateTime> addedAt;
+  final Value<int> rowid;
+  const PantryItemRowsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.barcode = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.expiryDate = const Value.absent(),
+    this.addedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PantryItemRowsCompanion.insert({
+    required String id,
+    required String name,
+    this.barcode = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.expiryDate = const Value.absent(),
+    required DateTime addedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       addedAt = Value(addedAt);
+  static Insertable<PantryItemRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? barcode,
+    Expression<double>? quantity,
+    Expression<DateTime>? expiryDate,
+    Expression<DateTime>? addedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (barcode != null) 'barcode': barcode,
+      if (quantity != null) 'quantity': quantity,
+      if (expiryDate != null) 'expiry_date': expiryDate,
+      if (addedAt != null) 'added_at': addedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PantryItemRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String?>? barcode,
+    Value<double>? quantity,
+    Value<DateTime?>? expiryDate,
+    Value<DateTime>? addedAt,
+    Value<int>? rowid,
+  }) {
+    return PantryItemRowsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      barcode: barcode ?? this.barcode,
+      quantity: quantity ?? this.quantity,
+      expiryDate: expiryDate ?? this.expiryDate,
+      addedAt: addedAt ?? this.addedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (barcode.present) {
+      map['barcode'] = Variable<String>(barcode.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<double>(quantity.value);
+    }
+    if (expiryDate.present) {
+      map['expiry_date'] = Variable<DateTime>(expiryDate.value);
+    }
+    if (addedAt.present) {
+      map['added_at'] = Variable<DateTime>(addedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PantryItemRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('barcode: $barcode, ')
+          ..write('quantity: $quantity, ')
+          ..write('expiryDate: $expiryDate, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3123,6 +3533,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $VitalLogsTable vitalLogs = $VitalLogsTable(this);
   late final $WatchedTriggerRowsTable watchedTriggerRows =
       $WatchedTriggerRowsTable(this);
+  late final $PantryItemRowsTable pantryItemRows = $PantryItemRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3136,6 +3547,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     favoriteRows,
     vitalLogs,
     watchedTriggerRows,
+    pantryItemRows,
   ];
 }
 
@@ -4936,6 +5348,238 @@ typedef $$WatchedTriggerRowsTableProcessedTableManager =
       WatchedTriggerRow,
       PrefetchHooks Function()
     >;
+typedef $$PantryItemRowsTableCreateCompanionBuilder =
+    PantryItemRowsCompanion Function({
+      required String id,
+      required String name,
+      Value<String?> barcode,
+      Value<double> quantity,
+      Value<DateTime?> expiryDate,
+      required DateTime addedAt,
+      Value<int> rowid,
+    });
+typedef $$PantryItemRowsTableUpdateCompanionBuilder =
+    PantryItemRowsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String?> barcode,
+      Value<double> quantity,
+      Value<DateTime?> expiryDate,
+      Value<DateTime> addedAt,
+      Value<int> rowid,
+    });
+
+class $$PantryItemRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $PantryItemRowsTable> {
+  $$PantryItemRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get expiryDate => $composableBuilder(
+    column: $table.expiryDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PantryItemRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PantryItemRowsTable> {
+  $$PantryItemRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get expiryDate => $composableBuilder(
+    column: $table.expiryDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PantryItemRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PantryItemRowsTable> {
+  $$PantryItemRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get barcode =>
+      $composableBuilder(column: $table.barcode, builder: (column) => column);
+
+  GeneratedColumn<double> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get expiryDate => $composableBuilder(
+    column: $table.expiryDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get addedAt =>
+      $composableBuilder(column: $table.addedAt, builder: (column) => column);
+}
+
+class $$PantryItemRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PantryItemRowsTable,
+          PantryItemRow,
+          $$PantryItemRowsTableFilterComposer,
+          $$PantryItemRowsTableOrderingComposer,
+          $$PantryItemRowsTableAnnotationComposer,
+          $$PantryItemRowsTableCreateCompanionBuilder,
+          $$PantryItemRowsTableUpdateCompanionBuilder,
+          (
+            PantryItemRow,
+            BaseReferences<_$AppDatabase, $PantryItemRowsTable, PantryItemRow>,
+          ),
+          PantryItemRow,
+          PrefetchHooks Function()
+        > {
+  $$PantryItemRowsTableTableManager(
+    _$AppDatabase db,
+    $PantryItemRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PantryItemRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PantryItemRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PantryItemRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> barcode = const Value.absent(),
+                Value<double> quantity = const Value.absent(),
+                Value<DateTime?> expiryDate = const Value.absent(),
+                Value<DateTime> addedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PantryItemRowsCompanion(
+                id: id,
+                name: name,
+                barcode: barcode,
+                quantity: quantity,
+                expiryDate: expiryDate,
+                addedAt: addedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String?> barcode = const Value.absent(),
+                Value<double> quantity = const Value.absent(),
+                Value<DateTime?> expiryDate = const Value.absent(),
+                required DateTime addedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PantryItemRowsCompanion.insert(
+                id: id,
+                name: name,
+                barcode: barcode,
+                quantity: quantity,
+                expiryDate: expiryDate,
+                addedAt: addedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PantryItemRowsTable, PantryItemRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PantryItemRowsTable,
+                    PantryItemRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PantryItemRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PantryItemRowsTable,
+      PantryItemRow,
+      $$PantryItemRowsTableFilterComposer,
+      $$PantryItemRowsTableOrderingComposer,
+      $$PantryItemRowsTableAnnotationComposer,
+      $$PantryItemRowsTableCreateCompanionBuilder,
+      $$PantryItemRowsTableUpdateCompanionBuilder,
+      (
+        PantryItemRow,
+        BaseReferences<_$AppDatabase, $PantryItemRowsTable, PantryItemRow>,
+      ),
+      PantryItemRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4956,4 +5600,6 @@ class $AppDatabaseManager {
       $$VitalLogsTableTableManager(_db, _db.vitalLogs);
   $$WatchedTriggerRowsTableTableManager get watchedTriggerRows =>
       $$WatchedTriggerRowsTableTableManager(_db, _db.watchedTriggerRows);
+  $$PantryItemRowsTableTableManager get pantryItemRows =>
+      $$PantryItemRowsTableTableManager(_db, _db.pantryItemRows);
 }

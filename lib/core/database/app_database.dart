@@ -110,6 +110,19 @@ class WatchedTriggerRows extends Table {
   Set<Column> get primaryKey => {name};
 }
 
+/// Pantry inventory rows: what is on hand, how much, optional expiry.
+class PantryItemRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get barcode => text().nullable()();
+  RealColumn get quantity => real().withDefault(const Constant(1))();
+  DateTimeColumn get expiryDate => dateTime().nullable()();
+  DateTimeColumn get addedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// One-tap re-log templates: favorite meals and favorite scanned
 /// products. Payload is JSON whose shape depends on kind.
 class FavoriteRows extends Table {
@@ -137,13 +150,14 @@ class FavoriteRows extends Table {
     FavoriteRows,
     VitalLogs,
     WatchedTriggerRows,
+    PantryItemRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -157,6 +171,9 @@ class AppDatabase extends _$AppDatabase {
           if (from < 3) {
             await m.createTable(vitalLogs);
             await m.createTable(watchedTriggerRows);
+          }
+          if (from < 4) {
+            await m.createTable(pantryItemRows);
           }
         },
       );

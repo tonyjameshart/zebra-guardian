@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 
+import '../../features/pantry/pantry.dart';
 import '../models/allergy_profile.dart';
 import '../models/log_entries.dart';
 import '../models/product.dart';
@@ -472,6 +473,87 @@ class LogRepository {
   Future<void> deleteFavorite(String id) =>
       (_db.delete(_db.favoriteRows)..where((t) => t.id.equals(id))).go();
 
+  // Pantry -------------------------------------------------------------------
+
+  PantryItem _pantryFromRow(PantryItemRow row) => PantryItem(
+        id: row.id,
+        name: row.name,
+        quantity: row.quantity,
+        barcode: row.barcode,
+        expiryDate: row.expiryDate,
+        addedAt: row.addedAt,
+      );
+
+  Future<PantryItem> addPantryItem({
+    required String name,
+    double quantity = 1,
+    String? barcode,
+    DateTime? expiryDate,
+    DateTime? at,
+  }) async {
+    final item = PantryItem(
+      id: _newId(),
+      name: name,
+      quantity: quantity,
+      barcode: barcode,
+      expiryDate: expiryDate,
+      addedAt: at ?? DateTime.now(),
+    );
+    await _db.into(_db.pantryItemRows).insert(
+          PantryItemRowsCompanion.insert(
+            id: item.id,
+            name: item.name,
+            quantity: Value(item.quantity),
+            barcode: Value(item.barcode),
+            expiryDate: Value(item.expiryDate),
+            addedAt: item.addedAt,
+          ),
+        );
+    return item;
+  }
+
+  /// Adds [delta] to an item's quantity (may go negative in the call;
+  /// the stored quantity never drops below zero).
+  Future<void> adjustPantryQuantity(String id, double delta) async {
+    final row = await (_db.select(_db.pantryItemRows)
+          ..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    if (row == null) return;
+    final next = (row.quantity + delta).clamp(0, 1e9).toDouble();
+    await (_db.update(_db.pantryItemRows)..where((t) => t.id.equals(id)))
+        .write(PantryItemRowsCompanion(quantity: Value(next)));
+  }
+
+  Future<void> updatePantryItem(PantryItem item) async {
+    await (_db.update(_db.pantryItemRows)
+          ..where((t) => t.id.equals(item.id)))
+        .write(
+      PantryItemRowsCompanion(
+        name: Value(item.name),
+        quantity: Value(item.quantity),
+        barcode: Value(item.barcode),
+        expiryDate: Value(item.expiryDate),
+      ),
+    );
+  }
+
+  Future<void> deletePantryItem(String id) =>
+      (_db.delete(_db.pantryItemRows)..where((t) => t.id.equals(id))).go();
+
+  Future<List<PantryItem>> pantryItems() async {
+    final rows = await (_db.select(_db.pantryItemRows)
+          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+        .get();
+    return rows.map(_pantryFromRow).toList();
+  }
+
+  Stream<List<PantryItem>> watchPantryItems() {
+    return (_db.select(_db.pantryItemRows)
+          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+        .watch()
+        .map((rows) => rows.map(_pantryFromRow).toList());
+  }
+
   // Backup dump and restore --------------------------------------------------
   //
   // Whole-store serialization for the encrypted backup (device
@@ -534,6 +616,7 @@ class LogRepository {
             'watchedAt': w.watchedAt.toUtc().toIso8601String(),
           },
       ],
+      'pantryItems': [for (final item in await pantryItems()) item.toJson()],
     };
   }
 
@@ -555,6 +638,7 @@ class LogRepository {
       await _db.delete(_db.productCacheRows).go();
       await _db.delete(_db.favoriteRows).go();
       await _db.delete(_db.watchedTriggerRows).go();
+      await _db.delete(_db.pantryItemRows).go();
 
       for (final json in rows('symptoms')) {
         final e = SymptomEntry.fromJson(json);
@@ -644,6 +728,19 @@ class LogRepository {
                 name: json['name'] as String,
                 category: Value((json['category'] as String?) ?? ''),
                 watchedAt: DateTime.parse(json['watchedAt'] as String),
+              ),
+            );
+      }
+      for (final json in rows('pantryItems')) {
+        final item = PantryItem.fromJson(json);
+        await _db.into(_db.pantryItemRows).insert(
+              PantryItemRowsCompanion.insert(
+                id: item.id,
+                name: item.name,
+                quantity: Value(item.quantity),
+                barcode: Value(item.barcode),
+                expiryDate: Value(item.expiryDate),
+                addedAt: item.addedAt,
               ),
             );
       }

@@ -5,6 +5,7 @@ import 'core/database/log_repository.dart';
 import 'features/care/care_page.dart';
 import 'features/insights/insights_page.dart';
 import 'features/log/log_page.dart';
+import 'features/pantry/pantry_page.dart';
 import 'features/profile/profile_page.dart';
 import 'features/scan/scan_page.dart';
 import 'features/today/today_page.dart';
@@ -54,7 +55,7 @@ class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
   void _goToLog() => setState(() => _index = 1);
-  void _goToInsights() => setState(() => _index = 2);
+  void _goToInsights() => setState(() => _index = 3);
 
   Future<void> _openScan({String? initialBarcode}) async {
     await Navigator.of(context).push(
@@ -88,6 +89,7 @@ class _HomeShellState extends State<HomeShell> {
         onOpenFavoriteProduct: (barcode) => _openScan(initialBarcode: barcode),
       ),
       LogPage(repository: widget.repository),
+      PantryPage(repository: widget.repository),
       InsightsPage(repository: widget.repository),
       CarePage(repository: widget.repository),
     ];
@@ -117,6 +119,8 @@ class _HomeShellState extends State<HomeShell> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
           NavigationDestination(icon: Icon(Icons.edit_note), label: 'Log'),
+          NavigationDestination(
+              icon: Icon(Icons.kitchen_outlined), label: 'Pantry'),
           NavigationDestination(
               icon: Icon(Icons.insights), label: 'Insights'),
           NavigationDestination(icon: Icon(Icons.favorite), label: 'Care'),

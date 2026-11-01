@@ -12,10 +12,21 @@ import 'verdict_engine.dart';
 /// profile. The verdict reports what the label data says; it is never
 /// a safety judgment, and the disclaimer says so on every result.
 class ScanPage extends StatefulWidget {
-  const ScanPage({super.key, required this.repository, this.initialBarcode});
+  const ScanPage({
+    super.key,
+    required this.repository,
+    this.initialBarcode,
+    this.onAddToPantry,
+  });
 
   final LogRepository repository;
   final String? initialBarcode;
+
+  /// When set (the Pantry scan-to-pantry flow), the result card offers
+  /// "Add to pantry" with the scanned product and its verdict, and the
+  /// page closes after the add.
+  final Future<void> Function(CachedProduct product, Verdict verdict)?
+      onAddToPantry;
 
   @override
   State<ScanPage> createState() => _ScanPageState();
@@ -140,6 +151,19 @@ class _ScanPageState extends State<ScanPage> {
           'Logged as a meal (Snack). Edit it any time in the Log tab.',
         ),
       ),
+    );
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _addToPantry() async {
+    final product = _product;
+    final verdict = _verdict;
+    final callback = widget.onAddToPantry;
+    if (product == null || verdict == null || callback == null) return;
+    await callback(product, verdict);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Added to pantry: ${product.displayName}')),
     );
     Navigator.of(context).pop();
   }
@@ -414,6 +438,14 @@ class _ScanPageState extends State<ScanPage> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
+        if (widget.onAddToPantry != null) ...[
+          FilledButton.icon(
+            onPressed: _addToPantry,
+            icon: const Icon(Icons.kitchen_outlined),
+            label: const Text('Add to pantry'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
         FilledButton.icon(
           onPressed: _logAsMeal,
           icon: const Icon(Icons.restaurant),
