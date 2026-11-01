@@ -353,7 +353,7 @@ class _ScanPageState extends State<ScanPage> {
     final verdict = _verdict!;
     final (verdictColor, verdictIcon) = switch (verdict.level) {
       VerdictLevel.contains => (scheme.error, Icons.block),
-      VerdictLevel.caution => (const Color(0xFFB07D10), Icons.warning_amber),
+      VerdictLevel.caution => (context.tokens.caution, Icons.warning_amber),
       VerdictLevel.noListedFound => (scheme.primary, Icons.check_circle),
     };
     return Column(

@@ -554,6 +554,28 @@ class LogRepository {
         .map((rows) => rows.map(_pantryFromRow).toList());
   }
 
+  // App settings ---------------------------------------------------------------
+
+  Future<String?> getSetting(String key) async {
+    final row = await (_db.select(_db.appSettingsRows)
+          ..where((t) => t.key.equals(key)))
+        .getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> setSetting(String key, String value) async {
+    await _db.into(_db.appSettingsRows).insertOnConflictUpdate(
+          AppSettingsRowsCompanion.insert(key: key, value: Value(value)),
+        );
+  }
+
+  Stream<String?> watchSetting(String key) {
+    return (_db.select(_db.appSettingsRows)
+          ..where((t) => t.key.equals(key)))
+        .watchSingleOrNull()
+        .map((row) => row?.value);
+  }
+
   // Backup dump and restore --------------------------------------------------
   //
   // Whole-store serialization for the encrypted backup (device

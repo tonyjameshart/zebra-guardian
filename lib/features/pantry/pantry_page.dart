@@ -6,6 +6,7 @@ import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
 import '../../core/models/product.dart';
 import '../../theme.dart';
+import '../../theme/zebra_mascot.dart';
 import '../scan/scan_page.dart';
 import '../scan/verdict_engine.dart';
 import 'pantry.dart';
@@ -230,9 +231,16 @@ class _PantryPageState extends State<PantryPage> {
             ),
             const SizedBox(height: AppSpacing.lg),
             if (items.isEmpty)
-              const Text(
-                'Nothing in the pantry yet. Scan a staple you keep at '
-                'home, or add it by hand.',
+              const Column(
+                children: [
+                  ZebraMascot(size: 110),
+                  SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Nothing in the pantry yet. Scan a staple you keep '
+                    'at home, or add it by hand.',
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               )
             else
               for (final item in items) ...[
@@ -335,7 +343,7 @@ class _PantryPageState extends State<PantryPage> {
         final theme = Theme.of(context);
         final color = switch (verdict.level) {
           VerdictLevel.contains => theme.colorScheme.error,
-          VerdictLevel.caution => const Color(0xFFB07D10),
+          VerdictLevel.caution => context.tokens.caution,
           VerdictLevel.noListedFound => theme.colorScheme.primary,
         };
         return Row(

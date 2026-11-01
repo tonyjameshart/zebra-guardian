@@ -4,6 +4,7 @@ import '../../core/database/log_repository.dart';
 import '../../core/models/product.dart';
 import '../../core/patterns/pattern_detector.dart';
 import '../../theme.dart';
+import '../../theme/zebra_mascot.dart';
 
 /// Today: the dashboard. A greeting, the streak, today's counts, one
 /// tap to scan, one tap to log, favorites and repeat-last for the meals
@@ -292,7 +293,7 @@ class _TodayPageState extends State<TodayPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.waving_hand, size: 32, color: theme.colorScheme.primary),
+            const ZebraMascot(size: 110),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Welcome to Zebra Guardian',
@@ -332,7 +333,7 @@ class _TodayPageState extends State<TodayPage> {
               Icons.local_fire_department,
               size: 36,
               color: data.streak > 0
-                  ? const Color(0xFFD97A2B)
+                  ? theme.colorScheme.tertiary
                   : theme.colorScheme.outline,
             ),
             const SizedBox(width: AppSpacing.md),

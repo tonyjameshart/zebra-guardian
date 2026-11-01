@@ -6,6 +6,7 @@ import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
 import '../../theme.dart';
 import '../packs/condition_pack.dart';
+import 'theme_picker.dart';
 import 'watchlist_section.dart';
 
 /// Profile: the user's condition pack and allergy watch list. Stored
@@ -13,9 +14,18 @@ import 'watchlist_section.dart';
 /// scanner's label verdicts and the meal-log heads-up; it is never
 /// medical advice, and nothing here leaves the device.
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key, required this.repository});
+  const ProfilePage({
+    super.key,
+    required this.repository,
+    required this.themeId,
+    required this.onThemeChanged,
+  });
 
   final LogRepository repository;
+
+  /// The active app theme and the way to change it (Settings).
+  final AppThemeId themeId;
+  final ValueChanged<AppThemeId> onThemeChanged;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -70,6 +80,18 @@ class _ProfilePageState extends State<ProfilePage> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
+          Text('App theme', style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
+          const Text(
+            'The look of the whole app. Your choice is saved on this '
+            'device and applies everywhere at once.',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ThemePicker(
+            selected: widget.themeId,
+            onChanged: widget.onThemeChanged,
+          ),
+          const SizedBox(height: AppSpacing.lg),
           Text('Condition pack', style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
           const Text(

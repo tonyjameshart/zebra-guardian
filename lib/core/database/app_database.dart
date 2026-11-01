@@ -110,6 +110,16 @@ class WatchedTriggerRows extends Table {
   Set<Column> get primaryKey => {name};
 }
 
+/// App settings as key/value rows (theme choice, onboarding state).
+/// Small, local, and inside the encrypted store like everything else.
+class AppSettingsRows extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
 /// Pantry inventory rows: what is on hand, how much, optional expiry.
 class PantryItemRows extends Table {
   TextColumn get id => text()();
@@ -151,13 +161,14 @@ class FavoriteRows extends Table {
     VitalLogs,
     WatchedTriggerRows,
     PantryItemRows,
+    AppSettingsRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -174,6 +185,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) {
             await m.createTable(pantryItemRows);
+          }
+          if (from < 5) {
+            await m.createTable(appSettingsRows);
           }
         },
       );

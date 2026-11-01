@@ -140,11 +140,31 @@ Future<Uint8List> buildDoctorReportPdf(DoctorReportModel model) async {
         ),
       ),
       build: (context) => [
-        pw.Text(model.title, style: pw.TextStyle(
-          fontSize: 24,
-          fontWeight: pw.FontWeight.bold,
-          color: const PdfColor.fromInt(0xFF44532E),
-        )),
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.center,
+          children: [
+            pw.Text(model.title, style: pw.TextStyle(
+              fontSize: 24,
+              fontWeight: pw.FontWeight.bold,
+              color: const PdfColor.fromInt(0xFF44532E),
+            )),
+            pw.SizedBox(width: 10),
+            // A small zebra-stripe motif: the report stays in a clean
+            // print style regardless of the app theme.
+            pw.CustomPaint(
+              size: const PdfPoint(30, 20),
+              painter: (canvas, size) {
+                canvas.setFillColor(const PdfColor.fromInt(0xFF4A3428));
+                for (var i = 0; i < 3; i++) {
+                  final x = 2.0 + i * 10.0;
+                  final height = i.isEven ? size.y : size.y * 0.7;
+                  canvas.drawRect(x, 0, 4.5, height);
+                  canvas.fillPath();
+                }
+              },
+            ),
+          ],
+        ),
         pw.SizedBox(height: 8),
         pw.Text(model.patientLine),
         pw.Text(model.generatedLine),
