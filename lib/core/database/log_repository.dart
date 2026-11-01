@@ -66,6 +66,9 @@ class InsightsData {
     required this.mealCount,
     required this.episodeCount,
     required this.weekCounts,
+    this.symptoms = const [],
+    this.meals = const [],
+    this.medications = const [],
   });
 
   final List<PatternFinding> findings;
@@ -73,6 +76,12 @@ class InsightsData {
   final int mealCount;
   final int episodeCount;
   final List<int> weekCounts;
+
+  /// Raw entries for the insights engine pack (correlations, clusters,
+  /// exposure confidence, medication effectiveness).
+  final List<SymptomEntry> symptoms;
+  final List<MealEntry> meals;
+  final List<MedicationEntry> medications;
 }
 
 /// The one door between the UI and the store. Pages speak in core model
@@ -1078,6 +1087,9 @@ class LogRepository {
             mealCount: meals!.length,
             episodeCount: episodes,
             weekCounts: StreakCalculator.countsPerDay(allTimes, days: 7),
+            symptoms: symptoms!,
+            meals: meals!,
+            medications: medications!,
           ),
         );
       }

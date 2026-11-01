@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../core/patterns/insights_engine.dart';
 import '../../core/patterns/pattern_detector.dart';
 import '../../theme.dart';
 
@@ -14,6 +15,80 @@ class InsightsPage extends StatefulWidget {
 
   @override
   State<InsightsPage> createState() => _InsightsPageState();
+}
+
+/// The evidence pack: trigger correlations, symptom clusters, the
+/// exposure confidence score for the latest significant episode, and
+/// medication before/after averages. All candidate patterns, in the
+/// same careful language as the rest of Insights.
+Widget _evidenceSection(BuildContext context, InsightsData data) {
+  final correlations = const TriggerCorrelationEngine()
+      .correlate(symptoms: data.symptoms, meals: data.meals);
+  final clusters = const SymptomClusterDetector().detect(data.symptoms);
+  final exposure = const ExposureConfidenceScorer().latestEpisodeScore(
+    symptoms: data.symptoms,
+    meals: data.meals,
+    historyMatched: data.findings.isNotEmpty,
+  );
+  final effectiveness = const TreatmentEffectivenessAnalyzer()
+      .analyzeMedications(symptoms: data.symptoms, medications: data.medications);
+
+  if (correlations.isEmpty &&
+      clusters.isEmpty &&
+      exposure == null &&
+      effectiveness.isEmpty) {
+    return const SizedBox.shrink();
+  }
+
+  Widget line(IconData icon, String title, String body) => Card(
+        child: ListTile(
+          leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+          title: Text(title),
+          subtitle: Text(body),
+        ),
+      );
+
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        'Evidence pack',
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      for (final c in correlations.take(5))
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: line(Icons.link, '${c.trigger} (${c.kind})', c.summary),
+        ),
+      if (clusters.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: line(
+            Icons.calendar_month,
+            'Symptom cluster',
+            'Most recent: ${clusters.last.summary}',
+          ),
+        ),
+      if (exposure != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: line(
+            Icons.speed,
+            'Latest episode confidence: ${exposure.level}',
+            'Score ${exposure.score.toStringAsFixed(2)} out of 1.00. '
+                '${exposure.factors.join(' ')} '
+                'A score weighs how the log lines up; it is not proof '
+                'of an exposure.',
+          ),
+        ),
+      for (final e in effectiveness)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: line(Icons.medication, e.name, e.summary),
+        ),
+    ],
+  );
 }
 
 class _InsightsPageState extends State<InsightsPage> {
@@ -110,6 +185,8 @@ class _InsightsPageState extends State<InsightsPage> {
                     ),
                   ),
                 ),
+            const SizedBox(height: 16),
+            _evidenceSection(context, data),
             const SizedBox(height: 16),
             const Text(
               'Patterns are candidates for discussion with your care '
