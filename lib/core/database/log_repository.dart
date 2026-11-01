@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 
+import '../../features/medications/medication_schedule.dart';
 import '../../features/pantry/pantry.dart';
 import '../models/allergy_profile.dart';
 import '../models/log_entries.dart';
@@ -24,6 +25,7 @@ class TodayData {
     required this.favorites,
     required this.hasHistory,
     required this.recentVitals,
+    required this.dueDoses,
   });
 
   final List<SymptomEntry> todaySymptoms;
@@ -38,6 +40,9 @@ class TodayData {
 
   /// Most recent vitals readings, newest first (up to 5).
   final List<VitalsEntry> recentVitals;
+
+  /// Today's medication due list (medication pack), in time order.
+  final List<DueDose> dueDoses;
 }
 
 /// One trigger on the user's watchlist (MCAS pack). Watched triggers
@@ -195,6 +200,7 @@ class LogRepository {
     required String name,
     required String dose,
     String notes = '',
+    String status = 'taken',
     DateTime? at,
   }) async {
     final entry = MedicationEntry(
@@ -203,6 +209,7 @@ class LogRepository {
       name: name,
       dose: dose,
       notes: notes,
+      status: status,
     );
     await _db
         .into(_db.medicationLogs)
@@ -213,6 +220,7 @@ class LogRepository {
             name: entry.name,
             dose: entry.dose,
             notes: Value(entry.notes),
+            status: Value(entry.status),
           ),
         );
     return entry;
@@ -230,6 +238,7 @@ class LogRepository {
             name: r.name,
             dose: r.dose,
             notes: r.notes,
+            status: r.status,
           ),
         )
         .toList();
@@ -639,6 +648,9 @@ class LogRepository {
           },
       ],
       'pantryItems': [for (final item in await pantryItems()) item.toJson()],
+      'medicationSchedules': [
+        for (final s in await medicationSchedules()) s.toJson(),
+      ],
     };
   }
 
@@ -661,6 +673,7 @@ class LogRepository {
       await _db.delete(_db.favoriteRows).go();
       await _db.delete(_db.watchedTriggerRows).go();
       await _db.delete(_db.pantryItemRows).go();
+      await _db.delete(_db.medicationScheduleRows).go();
 
       for (final json in rows('symptoms')) {
         final e = SymptomEntry.fromJson(json);
@@ -697,6 +710,7 @@ class LogRepository {
                 name: e.name,
                 dose: e.dose,
                 notes: Value(e.notes),
+                status: Value(e.status),
               ),
             );
       }
@@ -766,6 +780,20 @@ class LogRepository {
               ),
             );
       }
+      for (final json in rows('medicationSchedules')) {
+        final schedule = MedicationSchedule.fromJson(json);
+        await _db.into(_db.medicationScheduleRows).insert(
+              MedicationScheduleRowsCompanion.insert(
+                id: schedule.id,
+                name: schedule.name,
+                dose: Value(schedule.dose),
+                times: Value(jsonEncode(schedule.times)),
+                glutenStatus: Value(schedule.glutenStatus.storageKey),
+                active: Value(schedule.active),
+                createdAt: schedule.createdAt,
+              ),
+            );
+      }
     });
   }
 
@@ -821,10 +849,72 @@ class LogRepository {
               name: r.name,
               dose: r.dose,
               notes: r.notes,
+              status: r.status,
             ),
           )
           .toList(),
     );
+  }
+
+  // Medication schedules (medication pack) -------------------------------------
+
+  MedicationSchedule _scheduleFromRow(MedicationScheduleRow row) =>
+      MedicationSchedule(
+        id: row.id,
+        name: row.name,
+        dose: row.dose,
+        times: (jsonDecode(row.times) as List).cast<String>(),
+        glutenStatus: MedGlutenStatus.fromStorage(row.glutenStatus),
+        active: row.active,
+        createdAt: row.createdAt,
+      );
+
+  Future<MedicationSchedule> addMedicationSchedule({
+    required String name,
+    required String dose,
+    required List<String> times,
+    MedGlutenStatus glutenStatus = MedGlutenStatus.notChecked,
+  }) async {
+    final schedule = MedicationSchedule(
+      id: _newId(),
+      name: name,
+      dose: dose,
+      times: [...times]..sort(),
+      glutenStatus: glutenStatus,
+      active: true,
+      createdAt: DateTime.now(),
+    );
+    await _db.into(_db.medicationScheduleRows).insert(
+          MedicationScheduleRowsCompanion.insert(
+            id: schedule.id,
+            name: schedule.name,
+            dose: Value(schedule.dose),
+            times: Value(jsonEncode(schedule.times)),
+            glutenStatus: Value(schedule.glutenStatus.storageKey),
+            active: Value(schedule.active),
+            createdAt: schedule.createdAt,
+          ),
+        );
+    return schedule;
+  }
+
+  Future<List<MedicationSchedule>> medicationSchedules() async {
+    final rows = await (_db.select(_db.medicationScheduleRows)
+          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+        .get();
+    return rows.map(_scheduleFromRow).toList();
+  }
+
+  Future<void> deleteMedicationSchedule(String id) =>
+      (_db.delete(_db.medicationScheduleRows)
+            ..where((t) => t.id.equals(id)))
+          .go();
+
+  Stream<List<MedicationSchedule>> watchMedicationSchedules() {
+    return (_db.select(_db.medicationScheduleRows)
+          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+        .watch()
+        .map((rows) => rows.map(_scheduleFromRow).toList());
   }
 
   Stream<AllergyProfile> watchProfile() {
@@ -868,6 +958,7 @@ class LogRepository {
     List<MedicationEntry>? medications;
     List<FavoriteItem>? favorites;
     List<VitalsEntry>? vitals;
+    List<MedicationSchedule>? schedules;
 
     void emitIfReady() {
       if (symptoms != null &&
@@ -875,6 +966,7 @@ class LogRepository {
           medications != null &&
           favorites != null &&
           vitals != null &&
+          schedules != null &&
           !controller.isClosed) {
         final now = DateTime.now();
         bool isToday(DateTime t) =>
@@ -904,12 +996,17 @@ class LogRepository {
             favorites: favorites!,
             hasHistory: allTimes.isNotEmpty,
             recentVitals: vitals!.take(5).toList(),
+            dueDoses: computeDueList(
+              schedules: schedules!,
+              medicationLogs: medications!,
+              now: now,
+            ),
           ),
         );
       }
     }
 
-    StreamSubscription? sub1, sub2, sub3, sub4, sub5;
+    StreamSubscription? sub1, sub2, sub3, sub4, sub5, sub6;
 
     controller = StreamController<TodayData>(
       onListen: () {
@@ -933,6 +1030,10 @@ class LogRepository {
           vitals = v;
           emitIfReady();
         }, onError: controller.addError);
+        sub6 = watchMedicationSchedules().listen((s) {
+          schedules = s;
+          emitIfReady();
+        }, onError: controller.addError);
       },
       onCancel: () {
         sub1?.cancel();
@@ -940,6 +1041,7 @@ class LogRepository {
         sub3?.cancel();
         sub4?.cancel();
         sub5?.cancel();
+        sub6?.cancel();
       },
     );
 

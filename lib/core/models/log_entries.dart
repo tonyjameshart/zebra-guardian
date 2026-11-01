@@ -145,6 +145,7 @@ class MedicationEntry {
     required this.name,
     required this.dose,
     this.notes = '',
+    this.status = 'taken',
   });
 
   final String id;
@@ -153,12 +154,17 @@ class MedicationEntry {
   final String dose;
   final String notes;
 
+  /// 'taken' or 'skipped' (medication pack). Older entries and other
+  /// callers default to 'taken'.
+  final String status;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'timestamp': timestamp.toUtc().toIso8601String(),
         'name': name,
         'dose': dose,
         'notes': notes,
+        'status': status,
       };
 
   factory MedicationEntry.fromJson(Map<String, dynamic> json) =>
@@ -168,5 +174,6 @@ class MedicationEntry {
         name: json['name'] as String,
         dose: json['dose'] as String,
         notes: (json['notes'] as String?) ?? '',
+        status: (json['status'] as String?) ?? 'taken',
       );
 }

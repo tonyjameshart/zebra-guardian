@@ -5,6 +5,7 @@ import '../../core/models/product.dart';
 import '../../core/patterns/pattern_detector.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
+import '../medications/medication_schedule.dart';
 
 /// Today: the dashboard. A greeting, the streak, today's counts, one
 /// tap to scan, one tap to log, favorites and repeat-last for the meals
@@ -158,6 +159,10 @@ class _TodayPageState extends State<TodayPage> {
             _scanCard(context),
             const SizedBox(height: AppSpacing.md),
             _quickLogRow(context),
+            if (data.dueDoses.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              _dueCard(context, data.dueDoses),
+            ],
             if (data.hasHistory) ...[
               if (data.findings.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.md),
@@ -363,6 +368,90 @@ class _TodayPageState extends State<TodayPage> {
     );
   }
 
+  Widget _dueCard(BuildContext context, List<DueDose> doses) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.medication,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  'Medications today',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            for (final dose in doses)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Row(
+                  children: [
+                    Icon(
+                      switch (dose.state) {
+                        DoseState.taken => Icons.check_circle,
+                        DoseState.skipped => Icons.skip_next,
+                        DoseState.due => Icons.alarm,
+                        DoseState.upcoming => Icons.schedule,
+                      },
+                      size: 20,
+                      color: dose.state == DoseState.due
+                          ? context.tokens.caution
+                          : theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        '${dose.label} · ${_time(dose.scheduledAt)}'
+                        '${dose.schedule.glutenStatus == MedGlutenStatus.containsGluten ? ' · contains gluten' : ''}',
+                      ),
+                    ),
+                    if (dose.state == DoseState.due ||
+                        dose.state == DoseState.upcoming) ...[
+                      TextButton(
+                        onPressed: () async {
+                          await widget.repository.logMedication(
+                            name: dose.schedule.name,
+                            dose: dose.schedule.dose,
+                            status: 'taken',
+                          );
+                          _snack('Taken: ${dose.label}');
+                        },
+                        child: const Text('Taken'),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          await widget.repository.logMedication(
+                            name: dose.schedule.name,
+                            dose: dose.schedule.dose,
+                            status: 'skipped',
+                          );
+                          _snack('Skipped: ${dose.label}');
+                        },
+                        child: const Text('Skip'),
+                      ),
+                    ] else
+                      Text(
+                        dose.state == DoseState.taken ? 'Taken' : 'Skipped',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _scanCard(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
@@ -509,7 +598,9 @@ class _TodayPageState extends State<TodayPage> {
           ListTile(
             leading: const Icon(Icons.medication),
             title: Text(e.dose.isEmpty ? e.name : '${e.name} ${e.dose}'),
-            subtitle: Text(_time(e.timestamp)),
+            subtitle: Text(
+              '${_time(e.timestamp)}${e.status == 'skipped' ? ' · skipped' : ''}',
+            ),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
               onPressed: () => widget.repository.deleteMedication(e.id),

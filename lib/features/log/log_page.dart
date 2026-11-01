@@ -6,6 +6,7 @@ import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
 import '../../core/models/log_entries.dart';
 import '../../core/models/product.dart';
+import '../medications/medication_schedules_section.dart';
 import '../packs/condition_pack.dart';
 import '../scan/verdict_engine.dart';
 
@@ -47,6 +48,7 @@ class _LogPageState extends State<LogPage> {
 
   final TextEditingController _medNameController = TextEditingController();
   final TextEditingController _medDoseController = TextEditingController();
+  String _medStatus = 'taken';
 
   AllergyProfile _profile = AllergyProfile.defaults();
   List<MealEntry> _recentMeals = const [];
@@ -208,8 +210,9 @@ class _LogPageState extends State<LogPage> {
     await widget.repository.logMedication(
       name: name,
       dose: _medDoseController.text.trim(),
+      status: _medStatus,
     );
-    _snack('Logged: $name');
+    _snack('Logged: $name ($_medStatus)');
     _medNameController.clear();
     _medDoseController.clear();
   }
@@ -404,11 +407,29 @@ class _LogPageState extends State<LogPage> {
           controller: _medDoseController,
           decoration: const InputDecoration(labelText: 'Dose (optional)'),
         ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            ChoiceChip(
+              label: const Text('Taken'),
+              selected: _medStatus == 'taken',
+              onSelected: (_) => setState(() => _medStatus = 'taken'),
+            ),
+            ChoiceChip(
+              label: const Text('Skipped'),
+              selected: _medStatus == 'skipped',
+              onSelected: (_) => setState(() => _medStatus = 'skipped'),
+            ),
+          ],
+        ),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _saveMedication,
           child: const Text('Log medication'),
         ),
+        const Divider(height: 48),
+        MedicationSchedulesSection(repository: widget.repository),
         const Divider(height: 48),
         Text('Log vitals', style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),

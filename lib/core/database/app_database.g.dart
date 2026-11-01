@@ -867,8 +867,25 @@ class $MedicationLogsTable extends MedicationLogs
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
-  List<GeneratedColumn> get $columns => [id, timestamp, name, dose, notes];
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('taken'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    timestamp,
+    name,
+    dose,
+    notes,
+    status,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -916,6 +933,12 @@ class $MedicationLogsTable extends MedicationLogs
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
     return context;
   }
 
@@ -945,6 +968,10 @@ class $MedicationLogsTable extends MedicationLogs
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
     );
   }
 
@@ -960,12 +987,16 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
   final String name;
   final String dose;
   final String notes;
+
+  /// 'taken' or 'skipped' (medication pack, schema v6).
+  final String status;
   const MedicationLog({
     required this.id,
     required this.timestamp,
     required this.name,
     required this.dose,
     required this.notes,
+    required this.status,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -975,6 +1006,7 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
     map['name'] = Variable<String>(name);
     map['dose'] = Variable<String>(dose);
     map['notes'] = Variable<String>(notes);
+    map['status'] = Variable<String>(status);
     return map;
   }
 
@@ -985,6 +1017,7 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
       name: Value(name),
       dose: Value(dose),
       notes: Value(notes),
+      status: Value(status),
     );
   }
 
@@ -999,6 +1032,7 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
       name: serializer.fromJson<String>(json['name']),
       dose: serializer.fromJson<String>(json['dose']),
       notes: serializer.fromJson<String>(json['notes']),
+      status: serializer.fromJson<String>(json['status']),
     );
   }
   @override
@@ -1010,6 +1044,7 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
       'name': serializer.toJson<String>(name),
       'dose': serializer.toJson<String>(dose),
       'notes': serializer.toJson<String>(notes),
+      'status': serializer.toJson<String>(status),
     };
   }
 
@@ -1019,12 +1054,14 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
     String? name,
     String? dose,
     String? notes,
+    String? status,
   }) => MedicationLog(
     id: id ?? this.id,
     timestamp: timestamp ?? this.timestamp,
     name: name ?? this.name,
     dose: dose ?? this.dose,
     notes: notes ?? this.notes,
+    status: status ?? this.status,
   );
   MedicationLog copyWithCompanion(MedicationLogsCompanion data) {
     return MedicationLog(
@@ -1033,6 +1070,7 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
       name: data.name.present ? data.name.value : this.name,
       dose: data.dose.present ? data.dose.value : this.dose,
       notes: data.notes.present ? data.notes.value : this.notes,
+      status: data.status.present ? data.status.value : this.status,
     );
   }
 
@@ -1043,13 +1081,14 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
           ..write('timestamp: $timestamp, ')
           ..write('name: $name, ')
           ..write('dose: $dose, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('status: $status')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, timestamp, name, dose, notes);
+  int get hashCode => Object.hash(id, timestamp, name, dose, notes, status);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1058,7 +1097,8 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
           other.timestamp == this.timestamp &&
           other.name == this.name &&
           other.dose == this.dose &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.status == this.status);
 }
 
 class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
@@ -1067,6 +1107,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
   final Value<String> name;
   final Value<String> dose;
   final Value<String> notes;
+  final Value<String> status;
   final Value<int> rowid;
   const MedicationLogsCompanion({
     this.id = const Value.absent(),
@@ -1074,6 +1115,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     this.name = const Value.absent(),
     this.dose = const Value.absent(),
     this.notes = const Value.absent(),
+    this.status = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MedicationLogsCompanion.insert({
@@ -1082,6 +1124,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     required String name,
     required String dose,
     this.notes = const Value.absent(),
+    this.status = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        timestamp = Value(timestamp),
@@ -1093,6 +1136,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     Expression<String>? name,
     Expression<String>? dose,
     Expression<String>? notes,
+    Expression<String>? status,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1101,6 +1145,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
       if (name != null) 'name': name,
       if (dose != null) 'dose': dose,
       if (notes != null) 'notes': notes,
+      if (status != null) 'status': status,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1111,6 +1156,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     Value<String>? name,
     Value<String>? dose,
     Value<String>? notes,
+    Value<String>? status,
     Value<int>? rowid,
   }) {
     return MedicationLogsCompanion(
@@ -1119,6 +1165,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
       name: name ?? this.name,
       dose: dose ?? this.dose,
       notes: notes ?? this.notes,
+      status: status ?? this.status,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1141,6 +1188,9 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1155,6 +1205,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
           ..write('name: $name, ')
           ..write('dose: $dose, ')
           ..write('notes: $notes, ')
+          ..write('status: $status, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3724,6 +3775,459 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
   }
 }
 
+class $MedicationScheduleRowsTable extends MedicationScheduleRows
+    with TableInfo<$MedicationScheduleRowsTable, MedicationScheduleRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MedicationScheduleRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _doseMeta = const VerificationMeta('dose');
+  @override
+  late final GeneratedColumn<String> dose = GeneratedColumn<String>(
+    'dose',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _timesMeta = const VerificationMeta('times');
+  @override
+  late final GeneratedColumn<String> times = GeneratedColumn<String>(
+    'times',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _glutenStatusMeta = const VerificationMeta(
+    'glutenStatus',
+  );
+  @override
+  late final GeneratedColumn<String> glutenStatus = GeneratedColumn<String>(
+    'gluten_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('not_checked'),
+  );
+  static const VerificationMeta _activeMeta = const VerificationMeta('active');
+  @override
+  late final GeneratedColumn<bool> active = GeneratedColumn<bool>(
+    'active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    dose,
+    times,
+    glutenStatus,
+    active,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'medication_schedule_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MedicationScheduleRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('dose')) {
+      context.handle(
+        _doseMeta,
+        dose.isAcceptableOrUnknown(data['dose']!, _doseMeta),
+      );
+    }
+    if (data.containsKey('times')) {
+      context.handle(
+        _timesMeta,
+        times.isAcceptableOrUnknown(data['times']!, _timesMeta),
+      );
+    }
+    if (data.containsKey('gluten_status')) {
+      context.handle(
+        _glutenStatusMeta,
+        glutenStatus.isAcceptableOrUnknown(
+          data['gluten_status']!,
+          _glutenStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('active')) {
+      context.handle(
+        _activeMeta,
+        active.isAcceptableOrUnknown(data['active']!, _activeMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MedicationScheduleRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MedicationScheduleRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      dose: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dose'],
+      )!,
+      times: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}times'],
+      )!,
+      glutenStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}gluten_status'],
+      )!,
+      active: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}active'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MedicationScheduleRowsTable createAlias(String alias) {
+    return $MedicationScheduleRowsTable(attachedDatabase, alias);
+  }
+}
+
+class MedicationScheduleRow extends DataClass
+    implements Insertable<MedicationScheduleRow> {
+  final String id;
+  final String name;
+  final String dose;
+  final String times;
+  final String glutenStatus;
+  final bool active;
+  final DateTime createdAt;
+  const MedicationScheduleRow({
+    required this.id,
+    required this.name,
+    required this.dose,
+    required this.times,
+    required this.glutenStatus,
+    required this.active,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['dose'] = Variable<String>(dose);
+    map['times'] = Variable<String>(times);
+    map['gluten_status'] = Variable<String>(glutenStatus);
+    map['active'] = Variable<bool>(active);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  MedicationScheduleRowsCompanion toCompanion(bool nullToAbsent) {
+    return MedicationScheduleRowsCompanion(
+      id: Value(id),
+      name: Value(name),
+      dose: Value(dose),
+      times: Value(times),
+      glutenStatus: Value(glutenStatus),
+      active: Value(active),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory MedicationScheduleRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MedicationScheduleRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      dose: serializer.fromJson<String>(json['dose']),
+      times: serializer.fromJson<String>(json['times']),
+      glutenStatus: serializer.fromJson<String>(json['glutenStatus']),
+      active: serializer.fromJson<bool>(json['active']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'dose': serializer.toJson<String>(dose),
+      'times': serializer.toJson<String>(times),
+      'glutenStatus': serializer.toJson<String>(glutenStatus),
+      'active': serializer.toJson<bool>(active),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  MedicationScheduleRow copyWith({
+    String? id,
+    String? name,
+    String? dose,
+    String? times,
+    String? glutenStatus,
+    bool? active,
+    DateTime? createdAt,
+  }) => MedicationScheduleRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    dose: dose ?? this.dose,
+    times: times ?? this.times,
+    glutenStatus: glutenStatus ?? this.glutenStatus,
+    active: active ?? this.active,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  MedicationScheduleRow copyWithCompanion(
+    MedicationScheduleRowsCompanion data,
+  ) {
+    return MedicationScheduleRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      dose: data.dose.present ? data.dose.value : this.dose,
+      times: data.times.present ? data.times.value : this.times,
+      glutenStatus: data.glutenStatus.present
+          ? data.glutenStatus.value
+          : this.glutenStatus,
+      active: data.active.present ? data.active.value : this.active,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MedicationScheduleRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('dose: $dose, ')
+          ..write('times: $times, ')
+          ..write('glutenStatus: $glutenStatus, ')
+          ..write('active: $active, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, dose, times, glutenStatus, active, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MedicationScheduleRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.dose == this.dose &&
+          other.times == this.times &&
+          other.glutenStatus == this.glutenStatus &&
+          other.active == this.active &&
+          other.createdAt == this.createdAt);
+}
+
+class MedicationScheduleRowsCompanion
+    extends UpdateCompanion<MedicationScheduleRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> dose;
+  final Value<String> times;
+  final Value<String> glutenStatus;
+  final Value<bool> active;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const MedicationScheduleRowsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.dose = const Value.absent(),
+    this.times = const Value.absent(),
+    this.glutenStatus = const Value.absent(),
+    this.active = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MedicationScheduleRowsCompanion.insert({
+    required String id,
+    required String name,
+    this.dose = const Value.absent(),
+    this.times = const Value.absent(),
+    this.glutenStatus = const Value.absent(),
+    this.active = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<MedicationScheduleRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? dose,
+    Expression<String>? times,
+    Expression<String>? glutenStatus,
+    Expression<bool>? active,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (dose != null) 'dose': dose,
+      if (times != null) 'times': times,
+      if (glutenStatus != null) 'gluten_status': glutenStatus,
+      if (active != null) 'active': active,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MedicationScheduleRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? dose,
+    Value<String>? times,
+    Value<String>? glutenStatus,
+    Value<bool>? active,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return MedicationScheduleRowsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      dose: dose ?? this.dose,
+      times: times ?? this.times,
+      glutenStatus: glutenStatus ?? this.glutenStatus,
+      active: active ?? this.active,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (dose.present) {
+      map['dose'] = Variable<String>(dose.value);
+    }
+    if (times.present) {
+      map['times'] = Variable<String>(times.value);
+    }
+    if (glutenStatus.present) {
+      map['gluten_status'] = Variable<String>(glutenStatus.value);
+    }
+    if (active.present) {
+      map['active'] = Variable<bool>(active.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MedicationScheduleRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('dose: $dose, ')
+          ..write('times: $times, ')
+          ..write('glutenStatus: $glutenStatus, ')
+          ..write('active: $active, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3743,6 +4247,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AppSettingsRowsTable appSettingsRows = $AppSettingsRowsTable(
     this,
   );
+  late final $MedicationScheduleRowsTable medicationScheduleRows =
+      $MedicationScheduleRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3758,6 +4264,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     watchedTriggerRows,
     pantryItemRows,
     appSettingsRows,
+    medicationScheduleRows,
   ];
 }
 
@@ -4220,6 +4727,7 @@ typedef $$MedicationLogsTableCreateCompanionBuilder =
       required String name,
       required String dose,
       Value<String> notes,
+      Value<String> status,
       Value<int> rowid,
     });
 typedef $$MedicationLogsTableUpdateCompanionBuilder =
@@ -4229,6 +4737,7 @@ typedef $$MedicationLogsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<String> dose,
       Value<String> notes,
+      Value<String> status,
       Value<int> rowid,
     });
 
@@ -4263,6 +4772,11 @@ class $$MedicationLogsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4300,6 +4814,11 @@ class $$MedicationLogsTableOrderingComposer
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MedicationLogsTableAnnotationComposer
@@ -4325,6 +4844,9 @@ class $$MedicationLogsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
 }
 
 class $$MedicationLogsTableTableManager
@@ -4365,6 +4887,7 @@ class $$MedicationLogsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> dose = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String> status = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MedicationLogsCompanion(
                 id: id,
@@ -4372,6 +4895,7 @@ class $$MedicationLogsTableTableManager
                 name: name,
                 dose: dose,
                 notes: notes,
+                status: status,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4381,6 +4905,7 @@ class $$MedicationLogsTableTableManager
                 required String name,
                 required String dose,
                 Value<String> notes = const Value.absent(),
+                Value<String> status = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MedicationLogsCompanion.insert(
                 id: id,
@@ -4388,6 +4913,7 @@ class $$MedicationLogsTableTableManager
                 name: name,
                 dose: dose,
                 notes: notes,
+                status: status,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5948,6 +6474,277 @@ typedef $$AppSettingsRowsTableProcessedTableManager =
       AppSettingsRow,
       PrefetchHooks Function()
     >;
+typedef $$MedicationScheduleRowsTableCreateCompanionBuilder =
+    MedicationScheduleRowsCompanion Function({
+      required String id,
+      required String name,
+      Value<String> dose,
+      Value<String> times,
+      Value<String> glutenStatus,
+      Value<bool> active,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$MedicationScheduleRowsTableUpdateCompanionBuilder =
+    MedicationScheduleRowsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> dose,
+      Value<String> times,
+      Value<String> glutenStatus,
+      Value<bool> active,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$MedicationScheduleRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $MedicationScheduleRowsTable> {
+  $$MedicationScheduleRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dose => $composableBuilder(
+    column: $table.dose,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get times => $composableBuilder(
+    column: $table.times,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get glutenStatus => $composableBuilder(
+    column: $table.glutenStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MedicationScheduleRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MedicationScheduleRowsTable> {
+  $$MedicationScheduleRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dose => $composableBuilder(
+    column: $table.dose,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get times => $composableBuilder(
+    column: $table.times,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get glutenStatus => $composableBuilder(
+    column: $table.glutenStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MedicationScheduleRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MedicationScheduleRowsTable> {
+  $$MedicationScheduleRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get dose =>
+      $composableBuilder(column: $table.dose, builder: (column) => column);
+
+  GeneratedColumn<String> get times =>
+      $composableBuilder(column: $table.times, builder: (column) => column);
+
+  GeneratedColumn<String> get glutenStatus => $composableBuilder(
+    column: $table.glutenStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get active =>
+      $composableBuilder(column: $table.active, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$MedicationScheduleRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MedicationScheduleRowsTable,
+          MedicationScheduleRow,
+          $$MedicationScheduleRowsTableFilterComposer,
+          $$MedicationScheduleRowsTableOrderingComposer,
+          $$MedicationScheduleRowsTableAnnotationComposer,
+          $$MedicationScheduleRowsTableCreateCompanionBuilder,
+          $$MedicationScheduleRowsTableUpdateCompanionBuilder,
+          (
+            MedicationScheduleRow,
+            BaseReferences<
+              _$AppDatabase,
+              $MedicationScheduleRowsTable,
+              MedicationScheduleRow
+            >,
+          ),
+          MedicationScheduleRow,
+          PrefetchHooks Function()
+        > {
+  $$MedicationScheduleRowsTableTableManager(
+    _$AppDatabase db,
+    $MedicationScheduleRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MedicationScheduleRowsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$MedicationScheduleRowsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$MedicationScheduleRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> dose = const Value.absent(),
+                Value<String> times = const Value.absent(),
+                Value<String> glutenStatus = const Value.absent(),
+                Value<bool> active = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MedicationScheduleRowsCompanion(
+                id: id,
+                name: name,
+                dose: dose,
+                times: times,
+                glutenStatus: glutenStatus,
+                active: active,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> dose = const Value.absent(),
+                Value<String> times = const Value.absent(),
+                Value<String> glutenStatus = const Value.absent(),
+                Value<bool> active = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => MedicationScheduleRowsCompanion.insert(
+                id: id,
+                name: name,
+                dose: dose,
+                times: times,
+                glutenStatus: glutenStatus,
+                active: active,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $MedicationScheduleRowsTable,
+                    MedicationScheduleRow
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MedicationScheduleRowsTable,
+                    MedicationScheduleRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MedicationScheduleRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MedicationScheduleRowsTable,
+      MedicationScheduleRow,
+      $$MedicationScheduleRowsTableFilterComposer,
+      $$MedicationScheduleRowsTableOrderingComposer,
+      $$MedicationScheduleRowsTableAnnotationComposer,
+      $$MedicationScheduleRowsTableCreateCompanionBuilder,
+      $$MedicationScheduleRowsTableUpdateCompanionBuilder,
+      (
+        MedicationScheduleRow,
+        BaseReferences<
+          _$AppDatabase,
+          $MedicationScheduleRowsTable,
+          MedicationScheduleRow
+        >,
+      ),
+      MedicationScheduleRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5972,4 +6769,9 @@ class $AppDatabaseManager {
       $$PantryItemRowsTableTableManager(_db, _db.pantryItemRows);
   $$AppSettingsRowsTableTableManager get appSettingsRows =>
       $$AppSettingsRowsTableTableManager(_db, _db.appSettingsRows);
+  $$MedicationScheduleRowsTableTableManager get medicationScheduleRows =>
+      $$MedicationScheduleRowsTableTableManager(
+        _db,
+        _db.medicationScheduleRows,
+      );
 }

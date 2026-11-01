@@ -45,6 +45,26 @@ class MedicationLogs extends Table {
   TextColumn get dose => text()();
   TextColumn get notes => text().withDefault(const Constant(''))();
 
+  /// 'taken' or 'skipped' (medication pack, schema v6).
+  TextColumn get status => text().withDefault(const Constant('taken'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Scheduled medications (medication pack): name, dose, times of day
+/// as a JSON list of "HH:mm" strings, and the user's recorded
+/// gluten-status flag for the medication.
+class MedicationScheduleRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get dose => text().withDefault(const Constant(''))();
+  TextColumn get times => text().withDefault(const Constant('[]'))();
+  TextColumn get glutenStatus =>
+      text().withDefault(const Constant('not_checked'))();
+  BoolColumn get active => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -162,13 +182,14 @@ class FavoriteRows extends Table {
     WatchedTriggerRows,
     PantryItemRows,
     AppSettingsRows,
+    MedicationScheduleRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -188,6 +209,10 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 5) {
             await m.createTable(appSettingsRows);
+          }
+          if (from < 6) {
+            await m.createTable(medicationScheduleRows);
+            await m.addColumn(medicationLogs, medicationLogs.status);
           }
         },
       );
