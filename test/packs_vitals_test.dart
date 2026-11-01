@@ -6,8 +6,10 @@ import 'package:zebra_guardian/features/packs/condition_pack.dart';
 
 void main() {
   group('condition packs', () {
-    test('three packs ship, with distinct ids', () {
-      expect(allPacks.map((p) => p.id), ['celiac', 'pots', 'mcas']);
+    test('packs ship with distinct ids, celiac, POTS, MCAS first', () {
+      final ids = allPacks.map((p) => p.id).toList();
+      expect(ids.toSet().length, ids.length, reason: 'ids are distinct');
+      expect(ids.take(3), ['celiac', 'pots', 'mcas']);
       for (final pack in allPacks) {
         expect(pack.symptomOptions, isNotEmpty);
         expect(pack.factorOptions, isNotEmpty);
