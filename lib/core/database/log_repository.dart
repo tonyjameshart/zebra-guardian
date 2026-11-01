@@ -472,6 +472,184 @@ class LogRepository {
   Future<void> deleteFavorite(String id) =>
       (_db.delete(_db.favoriteRows)..where((t) => t.id.equals(id))).go();
 
+  // Backup dump and restore --------------------------------------------------
+  //
+  // Whole-store serialization for the encrypted backup (device
+  // transfer). Dump speaks in the core models' JSON shapes, never raw
+  // rows, so a backup stays readable across schema versions that keep
+  // the model fields.
+
+  Future<Map<String, dynamic>> dumpAllData() async {
+    final profileRow = await (_db.select(
+      _db.allergyProfileRows,
+    )..where((t) => t.id.equals(1))).getSingleOrNull();
+    final cacheRows = await _db.select(_db.productCacheRows).get();
+    return {
+      'symptoms': [for (final e in await symptoms()) e.toJson()],
+      'meals': [for (final e in await meals()) e.toJson()],
+      'medications': [for (final e in await medications()) e.toJson()],
+      'vitals': [for (final e in await vitals()) e.toJson()],
+      'profile': profileRow == null
+          ? null
+          : {
+              'packId': profileRow.packId,
+              'allergenKeys': (jsonDecode(profileRow.allergens) as List)
+                  .cast<String>(),
+              'customAllergens':
+                  (jsonDecode(profileRow.customAllergens) as List)
+                      .cast<String>(),
+            },
+      'productCache': [
+        for (final row in cacheRows)
+          CachedProduct(
+            barcode: row.barcode,
+            name: row.name,
+            brands: row.brands,
+            label: LabelData(
+              ingredientsText: row.ingredientsText,
+              allergenKeys:
+                  (jsonDecode(row.allergenKeys) as List).cast<String>().toSet(),
+              traceKeys:
+                  (jsonDecode(row.traceKeys) as List).cast<String>().toSet(),
+              hasAllergenData: row.hasAllergenData,
+            ),
+            fetchedAt: row.fetchedAt,
+          ).toJson(),
+      ],
+      'favorites': [
+        for (final f in await favorites())
+          {
+            'id': f.id,
+            'kind': f.kind,
+            'label': f.label,
+            'payload': f.payload,
+            'createdAt': f.createdAt.toUtc().toIso8601String(),
+          },
+      ],
+      'watchedTriggers': [
+        for (final w in await watchedTriggers())
+          {
+            'name': w.name,
+            'category': w.category,
+            'watchedAt': w.watchedAt.toUtc().toIso8601String(),
+          },
+      ],
+    };
+  }
+
+  /// Replaces the entire store with [data] from a backup dump, in one
+  /// transaction: either the whole restore lands or none of it does.
+  /// Callers must fully validate and decrypt the backup before calling
+  /// this; nothing here prompts or confirms.
+  Future<void> restoreAllData(Map<String, dynamic> data) async {
+    List<Map<String, dynamic>> rows(String key) => [
+          for (final raw in (data[key] as List?) ?? const [])
+            (raw as Map).cast<String, dynamic>(),
+        ];
+    await _db.transaction(() async {
+      await _db.delete(_db.symptomLogs).go();
+      await _db.delete(_db.mealLogs).go();
+      await _db.delete(_db.medicationLogs).go();
+      await _db.delete(_db.vitalLogs).go();
+      await _db.delete(_db.allergyProfileRows).go();
+      await _db.delete(_db.productCacheRows).go();
+      await _db.delete(_db.favoriteRows).go();
+      await _db.delete(_db.watchedTriggerRows).go();
+
+      for (final json in rows('symptoms')) {
+        final e = SymptomEntry.fromJson(json);
+        await _db.into(_db.symptomLogs).insert(
+              SymptomLogsCompanion.insert(
+                id: e.id,
+                timestamp: e.timestamp,
+                symptom: e.symptom,
+                severity: e.severity,
+                notes: Value(e.notes),
+              ),
+            );
+      }
+      for (final json in rows('meals')) {
+        final e = MealEntry.fromJson(json);
+        await _db.into(_db.mealLogs).insert(
+              MealLogsCompanion.insert(
+                id: e.id,
+                timestamp: e.timestamp,
+                mealType: e.mealType,
+                foods: jsonEncode(e.foods),
+                glutenFree: Value(e.glutenFree),
+                ateOut: Value(e.ateOut),
+                notes: Value(e.notes),
+              ),
+            );
+      }
+      for (final json in rows('medications')) {
+        final e = MedicationEntry.fromJson(json);
+        await _db.into(_db.medicationLogs).insert(
+              MedicationLogsCompanion.insert(
+                id: e.id,
+                timestamp: e.timestamp,
+                name: e.name,
+                dose: e.dose,
+                notes: Value(e.notes),
+              ),
+            );
+      }
+      for (final json in rows('vitals')) {
+        final e = VitalsEntry.fromJson(json);
+        await _db.into(_db.vitalLogs).insert(
+              VitalLogsCompanion.insert(
+                id: e.id,
+                timestamp: e.timestamp,
+                position: Value(e.position),
+                heartRate: Value(e.heartRate),
+                systolic: Value(e.systolic),
+                diastolic: Value(e.diastolic),
+                notes: Value(e.notes),
+              ),
+            );
+      }
+      final profileJson = data['profile'];
+      if (profileJson is Map) {
+        final profile =
+            AllergyProfile.fromJson(profileJson.cast<String, dynamic>());
+        await _db.into(_db.allergyProfileRows).insert(
+              AllergyProfileRowsCompanion.insert(
+                id: const Value(1),
+                packId: Value(profile.packId),
+                allergens: Value(jsonEncode(profile.allergenKeys.toList())),
+                customAllergens: Value(jsonEncode(profile.customAllergens)),
+                updatedAt: Value(DateTime.now()),
+              ),
+            );
+      }
+      for (final json in rows('productCache')) {
+        await cacheProduct(CachedProduct.fromJson(json));
+      }
+      for (final json in rows('favorites')) {
+        await _db.into(_db.favoriteRows).insert(
+              FavoriteRowsCompanion.insert(
+                id: json['id'] as String,
+                kind: json['kind'] as String,
+                label: json['label'] as String,
+                payload: jsonEncode(
+                  (json['payload'] as Map).cast<String, dynamic>(),
+                ),
+                createdAt: DateTime.parse(json['createdAt'] as String),
+              ),
+            );
+      }
+      for (final json in rows('watchedTriggers')) {
+        await _db.into(_db.watchedTriggerRows).insert(
+              WatchedTriggerRowsCompanion.insert(
+                name: json['name'] as String,
+                category: Value((json['category'] as String?) ?? ''),
+                watchedAt: DateTime.parse(json['watchedAt'] as String),
+              ),
+            );
+      }
+    });
+  }
+
   // Streams ------------------------------------------------------------------
 
   Stream<List<SymptomEntry>> watchSymptoms() {

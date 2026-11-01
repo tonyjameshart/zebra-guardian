@@ -8,6 +8,7 @@ import '../../theme.dart';
 import '../evidence/doctor_report.dart';
 import '../evidence/doctor_report_pdf.dart';
 import '../evidence/fhir_export_service.dart';
+import 'backup_section.dart';
 import 'doctor_report_pdf_page.dart';
 
 enum _ExportFormat { doctorReport, fhirJson }
@@ -180,6 +181,8 @@ class _CarePageState extends State<CarePage> {
               ),
             ),
           ),
+        const Divider(height: 48),
+        BackupSection(repository: widget.repository),
       ],
     );
   }
