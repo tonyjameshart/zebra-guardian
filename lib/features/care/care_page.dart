@@ -53,8 +53,7 @@ class _CarePageState extends State<CarePage> {
         generatedAt: now,
       );
     } else {
-      result = const FhirExportService().exportJson(
-        patientName: 'Me',
+      result = const FhirExportService().buildBundleJson(
         symptoms: symptoms,
         meals: meals,
         medications: medications,
@@ -113,7 +112,9 @@ class _CarePageState extends State<CarePage> {
         const Text(
           'Build an evidence export on this device for your care team. '
           'Choose between a Doctor Report (Markdown summary) or a '
-          'standard FHIR R4 JSON collection bundle.',
+          'standard FHIR R4 JSON collection bundle. The FHIR bundle is '
+          'de-identified: the patient is listed only as '
+          '"zebra-guardian-user".',
         ),
         const SizedBox(height: AppSpacing.md),
         SegmentedButton<_ExportFormat>(
