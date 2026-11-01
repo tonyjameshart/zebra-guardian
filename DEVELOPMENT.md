@@ -16,9 +16,11 @@ medication), JSON serializable.
 generalized from the GG\_PRO engine characterized by tests on 2026-10-26.
 The categorizer deliberately fixes GG\_PRO's exact, case-sensitive
 matching.
-* lib/features: today / log / insights / care shells; packs
-(condition\_pack.dart, celiac flagship); evidence (doctor\_report.dart);
-pantry (placeholder model, Phase 2 folds Celiac Pantry in here).
+* lib/features: today / log / insights / care / pantry shells; packs
+(condition\_pack.dart, 8 packs as of 2026-11-01); evidence
+(doctor\_report.dart markdown, doctor\_report\_pdf.dart PDF,
+fhir\_export\_service.dart); medications (schedule pack); theme tokens
+in lib/theme.dart with the zebra mascot in lib/theme/zebra\_mascot.dart.
 
 ## Next build steps, in order
 
@@ -35,6 +37,35 @@ the GG\_PRO FhirExportService (branch cosmo/hardening-2026-10-26).
 
 ## Progress log
 
+- 2026-11-01: Nine-item build day (each its own commit, analyze clean
+and full tests passing at every step; tests grew 37 to 93).
+Checkpoint 6e417dc first committed previously uncommitted work found
+in the tree (an earlier FHIR export, pattern category summaries, OFF
+timeout handling). Then: (1) POTS and MCAS packs, vitals logging with
+body position (schema v3), histamine trigger watchlist wired into
+factor logging (052bcb8). (2) On-device PDF Doctor Report with preview,
+print, and share (eb1730d). (3) Encrypted backup and restore:
+PBKDF2-HMAC-SHA256 (120k) plus AES-GCM, ZGBK format header, decrypt
+and validate fully before any write (eb375eb). (4) Pantry module with
+quantities, expiry, scan-to-pantry, and label verdicts (schema v4)
+(c149166). (5) Theme system: design tokens in lib/theme.dart, three
+pre-installed themes (Cute and Soft, Retro Fantasy, Clinical Clean),
+original zebra mascot drawn in code per theme, onboarding theme choice
+with previews, Settings picker in Profile (schema v5, 59fac36).
+(6) Medication pack from GG_PRO: schedules with times of day and a
+per-med gluten-status flag, Today due list, taken/skipped logging
+(schema v6) (bcd077f). (7) Condition catalog packs from the GG_PRO
+catalog: CVID, EDS, mastocytosis, Marfan, Loeys-Dietz, deepening for
+celiac, POTS, MCAS, EN and ES symptom labels (67d0935). (8) Insights
+engine pack: trigger correlation, exposure confidence scorer (weights
+0.4 ingredients / 0.3 timing / 0.2 tags / 0.1 history, high at 0.7),
+symptom cluster detector, treatment effectiveness analyzer, all
+surfaced as candidate findings (6c039ee). (9) FHIR R4 export replaced
+with the GG_PRO hardening-branch mapping: de-identified collection
+Bundle, anonymous patient id "zebra-guardian-user", urn:uuid fullUrls,
+flare Conditions at severity 4+, candidate finding observations; the
+GG_PRO Bristol mapping is dormant until a Bristol log type exists
+(cba6671).
 - 2026-10-28 (evening): Upgrade pass, Tony's direction ("seems flat,
 not fully there"): design system + dashboard, allergy profile, barcode
 scanning with label verdicts. New: lib/theme.dart (warm Material 3 on
