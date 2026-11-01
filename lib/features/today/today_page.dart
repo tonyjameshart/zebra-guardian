@@ -220,6 +220,56 @@ class _TodayPageState extends State<TodayPage> {
                   ),
                 ),
               ],
+              if (data.recentVitals.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.monitor_heart_outlined,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Text(
+                              'Recent vitals',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        for (final v in data.recentVitals)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpacing.xs,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(child: Text(v.summary)),
+                                Text(
+                                  _time(v.timestamp),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall,
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline),
+                                  iconSize: 20,
+                                  onPressed: () =>
+                                      widget.repository.deleteVitals(v.id),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               Text(
                 'Logged today',

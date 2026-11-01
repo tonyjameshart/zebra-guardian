@@ -82,6 +82,34 @@ class ProductCacheRows extends Table {
   Set<Column> get primaryKey => {barcode};
 }
 
+/// Vitals readings: heart rate and blood pressure with the body
+/// position at the time (lying, sitting, standing), so positional
+/// changes can be captured for the POTS pack.
+class VitalLogs extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get timestamp => dateTime()();
+  TextColumn get position =>
+      text().withDefault(const Constant('Sitting'))();
+  IntColumn get heartRate => integer().nullable()();
+  IntColumn get systolic => integer().nullable()();
+  IntColumn get diastolic => integer().nullable()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Triggers the user is watching (MCAS histamine trigger watchlist).
+/// Presence of a row means the trigger is on the user's watchlist.
+class WatchedTriggerRows extends Table {
+  TextColumn get name => text()();
+  TextColumn get category => text().withDefault(const Constant(''))();
+  DateTimeColumn get watchedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {name};
+}
+
 /// One-tap re-log templates: favorite meals and favorite scanned
 /// products. Payload is JSON whose shape depends on kind.
 class FavoriteRows extends Table {
@@ -107,13 +135,15 @@ class FavoriteRows extends Table {
     AllergyProfileRows,
     ProductCacheRows,
     FavoriteRows,
+    VitalLogs,
+    WatchedTriggerRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -123,6 +153,10 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(allergyProfileRows);
             await m.createTable(productCacheRows);
             await m.createTable(favoriteRows);
+          }
+          if (from < 3) {
+            await m.createTable(vitalLogs);
+            await m.createTable(watchedTriggerRows);
           }
         },
       );

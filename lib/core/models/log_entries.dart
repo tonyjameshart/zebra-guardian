@@ -79,6 +79,65 @@ class MealEntry {
       );
 }
 
+/// A vitals reading: heart rate and blood pressure captured with the
+/// body position at the time, so positional changes (lying, sitting,
+/// standing) can be compared. Any single value may be missing; a
+/// reading is whatever the user measured.
+class VitalsEntry {
+  const VitalsEntry({
+    required this.id,
+    required this.timestamp,
+    required this.position,
+    this.heartRate,
+    this.systolic,
+    this.diastolic,
+    this.notes = '',
+  });
+
+  final String id;
+  final DateTime timestamp;
+
+  /// Body position when measured: 'Lying', 'Sitting', or 'Standing'.
+  final String position;
+
+  /// Beats per minute, when measured.
+  final int? heartRate;
+
+  /// Blood pressure, mmHg, when measured.
+  final int? systolic;
+  final int? diastolic;
+  final String notes;
+
+  /// One-line display, e.g. "Standing: 104 bpm, 118/76".
+  String get summary {
+    final extras = <String>[
+      if (heartRate != null) '$heartRate bpm',
+      if (systolic != null && diastolic != null) '$systolic/$diastolic',
+    ];
+    return extras.isEmpty ? position : '$position: ${extras.join(', ')}';
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'timestamp': timestamp.toUtc().toIso8601String(),
+        'position': position,
+        'heartRate': heartRate,
+        'systolic': systolic,
+        'diastolic': diastolic,
+        'notes': notes,
+      };
+
+  factory VitalsEntry.fromJson(Map<String, dynamic> json) => VitalsEntry(
+        id: json['id'] as String,
+        timestamp: DateTime.parse(json['timestamp'] as String),
+        position: (json['position'] as String?) ?? 'Sitting',
+        heartRate: json['heartRate'] as int?,
+        systolic: json['systolic'] as int?,
+        diastolic: json['diastolic'] as int?,
+        notes: (json['notes'] as String?) ?? '',
+      );
+}
+
 class MedicationEntry {
   const MedicationEntry({
     required this.id,

@@ -2381,6 +2381,733 @@ class FavoriteRowsCompanion extends UpdateCompanion<FavoriteRow> {
   }
 }
 
+class $VitalLogsTable extends VitalLogs
+    with TableInfo<$VitalLogsTable, VitalLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VitalLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _timestampMeta = const VerificationMeta(
+    'timestamp',
+  );
+  @override
+  late final GeneratedColumn<DateTime> timestamp = GeneratedColumn<DateTime>(
+    'timestamp',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<String> position = GeneratedColumn<String>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Sitting'),
+  );
+  static const VerificationMeta _heartRateMeta = const VerificationMeta(
+    'heartRate',
+  );
+  @override
+  late final GeneratedColumn<int> heartRate = GeneratedColumn<int>(
+    'heart_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _systolicMeta = const VerificationMeta(
+    'systolic',
+  );
+  @override
+  late final GeneratedColumn<int> systolic = GeneratedColumn<int>(
+    'systolic',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _diastolicMeta = const VerificationMeta(
+    'diastolic',
+  );
+  @override
+  late final GeneratedColumn<int> diastolic = GeneratedColumn<int>(
+    'diastolic',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    timestamp,
+    position,
+    heartRate,
+    systolic,
+    diastolic,
+    notes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'vital_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VitalLog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('timestamp')) {
+      context.handle(
+        _timestampMeta,
+        timestamp.isAcceptableOrUnknown(data['timestamp']!, _timestampMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timestampMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    if (data.containsKey('heart_rate')) {
+      context.handle(
+        _heartRateMeta,
+        heartRate.isAcceptableOrUnknown(data['heart_rate']!, _heartRateMeta),
+      );
+    }
+    if (data.containsKey('systolic')) {
+      context.handle(
+        _systolicMeta,
+        systolic.isAcceptableOrUnknown(data['systolic']!, _systolicMeta),
+      );
+    }
+    if (data.containsKey('diastolic')) {
+      context.handle(
+        _diastolicMeta,
+        diastolic.isAcceptableOrUnknown(data['diastolic']!, _diastolicMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VitalLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VitalLog(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      timestamp: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}timestamp'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}position'],
+      )!,
+      heartRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}heart_rate'],
+      ),
+      systolic: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}systolic'],
+      ),
+      diastolic: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}diastolic'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+    );
+  }
+
+  @override
+  $VitalLogsTable createAlias(String alias) {
+    return $VitalLogsTable(attachedDatabase, alias);
+  }
+}
+
+class VitalLog extends DataClass implements Insertable<VitalLog> {
+  final String id;
+  final DateTime timestamp;
+  final String position;
+  final int? heartRate;
+  final int? systolic;
+  final int? diastolic;
+  final String notes;
+  const VitalLog({
+    required this.id,
+    required this.timestamp,
+    required this.position,
+    this.heartRate,
+    this.systolic,
+    this.diastolic,
+    required this.notes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['timestamp'] = Variable<DateTime>(timestamp);
+    map['position'] = Variable<String>(position);
+    if (!nullToAbsent || heartRate != null) {
+      map['heart_rate'] = Variable<int>(heartRate);
+    }
+    if (!nullToAbsent || systolic != null) {
+      map['systolic'] = Variable<int>(systolic);
+    }
+    if (!nullToAbsent || diastolic != null) {
+      map['diastolic'] = Variable<int>(diastolic);
+    }
+    map['notes'] = Variable<String>(notes);
+    return map;
+  }
+
+  VitalLogsCompanion toCompanion(bool nullToAbsent) {
+    return VitalLogsCompanion(
+      id: Value(id),
+      timestamp: Value(timestamp),
+      position: Value(position),
+      heartRate: heartRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heartRate),
+      systolic: systolic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(systolic),
+      diastolic: diastolic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(diastolic),
+      notes: Value(notes),
+    );
+  }
+
+  factory VitalLog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VitalLog(
+      id: serializer.fromJson<String>(json['id']),
+      timestamp: serializer.fromJson<DateTime>(json['timestamp']),
+      position: serializer.fromJson<String>(json['position']),
+      heartRate: serializer.fromJson<int?>(json['heartRate']),
+      systolic: serializer.fromJson<int?>(json['systolic']),
+      diastolic: serializer.fromJson<int?>(json['diastolic']),
+      notes: serializer.fromJson<String>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'timestamp': serializer.toJson<DateTime>(timestamp),
+      'position': serializer.toJson<String>(position),
+      'heartRate': serializer.toJson<int?>(heartRate),
+      'systolic': serializer.toJson<int?>(systolic),
+      'diastolic': serializer.toJson<int?>(diastolic),
+      'notes': serializer.toJson<String>(notes),
+    };
+  }
+
+  VitalLog copyWith({
+    String? id,
+    DateTime? timestamp,
+    String? position,
+    Value<int?> heartRate = const Value.absent(),
+    Value<int?> systolic = const Value.absent(),
+    Value<int?> diastolic = const Value.absent(),
+    String? notes,
+  }) => VitalLog(
+    id: id ?? this.id,
+    timestamp: timestamp ?? this.timestamp,
+    position: position ?? this.position,
+    heartRate: heartRate.present ? heartRate.value : this.heartRate,
+    systolic: systolic.present ? systolic.value : this.systolic,
+    diastolic: diastolic.present ? diastolic.value : this.diastolic,
+    notes: notes ?? this.notes,
+  );
+  VitalLog copyWithCompanion(VitalLogsCompanion data) {
+    return VitalLog(
+      id: data.id.present ? data.id.value : this.id,
+      timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
+      position: data.position.present ? data.position.value : this.position,
+      heartRate: data.heartRate.present ? data.heartRate.value : this.heartRate,
+      systolic: data.systolic.present ? data.systolic.value : this.systolic,
+      diastolic: data.diastolic.present ? data.diastolic.value : this.diastolic,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VitalLog(')
+          ..write('id: $id, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('position: $position, ')
+          ..write('heartRate: $heartRate, ')
+          ..write('systolic: $systolic, ')
+          ..write('diastolic: $diastolic, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    timestamp,
+    position,
+    heartRate,
+    systolic,
+    diastolic,
+    notes,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VitalLog &&
+          other.id == this.id &&
+          other.timestamp == this.timestamp &&
+          other.position == this.position &&
+          other.heartRate == this.heartRate &&
+          other.systolic == this.systolic &&
+          other.diastolic == this.diastolic &&
+          other.notes == this.notes);
+}
+
+class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
+  final Value<String> id;
+  final Value<DateTime> timestamp;
+  final Value<String> position;
+  final Value<int?> heartRate;
+  final Value<int?> systolic;
+  final Value<int?> diastolic;
+  final Value<String> notes;
+  final Value<int> rowid;
+  const VitalLogsCompanion({
+    this.id = const Value.absent(),
+    this.timestamp = const Value.absent(),
+    this.position = const Value.absent(),
+    this.heartRate = const Value.absent(),
+    this.systolic = const Value.absent(),
+    this.diastolic = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  VitalLogsCompanion.insert({
+    required String id,
+    required DateTime timestamp,
+    this.position = const Value.absent(),
+    this.heartRate = const Value.absent(),
+    this.systolic = const Value.absent(),
+    this.diastolic = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       timestamp = Value(timestamp);
+  static Insertable<VitalLog> custom({
+    Expression<String>? id,
+    Expression<DateTime>? timestamp,
+    Expression<String>? position,
+    Expression<int>? heartRate,
+    Expression<int>? systolic,
+    Expression<int>? diastolic,
+    Expression<String>? notes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (timestamp != null) 'timestamp': timestamp,
+      if (position != null) 'position': position,
+      if (heartRate != null) 'heart_rate': heartRate,
+      if (systolic != null) 'systolic': systolic,
+      if (diastolic != null) 'diastolic': diastolic,
+      if (notes != null) 'notes': notes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  VitalLogsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? timestamp,
+    Value<String>? position,
+    Value<int?>? heartRate,
+    Value<int?>? systolic,
+    Value<int?>? diastolic,
+    Value<String>? notes,
+    Value<int>? rowid,
+  }) {
+    return VitalLogsCompanion(
+      id: id ?? this.id,
+      timestamp: timestamp ?? this.timestamp,
+      position: position ?? this.position,
+      heartRate: heartRate ?? this.heartRate,
+      systolic: systolic ?? this.systolic,
+      diastolic: diastolic ?? this.diastolic,
+      notes: notes ?? this.notes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (timestamp.present) {
+      map['timestamp'] = Variable<DateTime>(timestamp.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<String>(position.value);
+    }
+    if (heartRate.present) {
+      map['heart_rate'] = Variable<int>(heartRate.value);
+    }
+    if (systolic.present) {
+      map['systolic'] = Variable<int>(systolic.value);
+    }
+    if (diastolic.present) {
+      map['diastolic'] = Variable<int>(diastolic.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VitalLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('position: $position, ')
+          ..write('heartRate: $heartRate, ')
+          ..write('systolic: $systolic, ')
+          ..write('diastolic: $diastolic, ')
+          ..write('notes: $notes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $WatchedTriggerRowsTable extends WatchedTriggerRows
+    with TableInfo<$WatchedTriggerRowsTable, WatchedTriggerRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WatchedTriggerRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _watchedAtMeta = const VerificationMeta(
+    'watchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> watchedAt = GeneratedColumn<DateTime>(
+    'watched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [name, category, watchedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'watched_trigger_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WatchedTriggerRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('watched_at')) {
+      context.handle(
+        _watchedAtMeta,
+        watchedAt.isAcceptableOrUnknown(data['watched_at']!, _watchedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_watchedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {name};
+  @override
+  WatchedTriggerRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WatchedTriggerRow(
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      watchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}watched_at'],
+      )!,
+    );
+  }
+
+  @override
+  $WatchedTriggerRowsTable createAlias(String alias) {
+    return $WatchedTriggerRowsTable(attachedDatabase, alias);
+  }
+}
+
+class WatchedTriggerRow extends DataClass
+    implements Insertable<WatchedTriggerRow> {
+  final String name;
+  final String category;
+  final DateTime watchedAt;
+  const WatchedTriggerRow({
+    required this.name,
+    required this.category,
+    required this.watchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['name'] = Variable<String>(name);
+    map['category'] = Variable<String>(category);
+    map['watched_at'] = Variable<DateTime>(watchedAt);
+    return map;
+  }
+
+  WatchedTriggerRowsCompanion toCompanion(bool nullToAbsent) {
+    return WatchedTriggerRowsCompanion(
+      name: Value(name),
+      category: Value(category),
+      watchedAt: Value(watchedAt),
+    );
+  }
+
+  factory WatchedTriggerRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WatchedTriggerRow(
+      name: serializer.fromJson<String>(json['name']),
+      category: serializer.fromJson<String>(json['category']),
+      watchedAt: serializer.fromJson<DateTime>(json['watchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'name': serializer.toJson<String>(name),
+      'category': serializer.toJson<String>(category),
+      'watchedAt': serializer.toJson<DateTime>(watchedAt),
+    };
+  }
+
+  WatchedTriggerRow copyWith({
+    String? name,
+    String? category,
+    DateTime? watchedAt,
+  }) => WatchedTriggerRow(
+    name: name ?? this.name,
+    category: category ?? this.category,
+    watchedAt: watchedAt ?? this.watchedAt,
+  );
+  WatchedTriggerRow copyWithCompanion(WatchedTriggerRowsCompanion data) {
+    return WatchedTriggerRow(
+      name: data.name.present ? data.name.value : this.name,
+      category: data.category.present ? data.category.value : this.category,
+      watchedAt: data.watchedAt.present ? data.watchedAt.value : this.watchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WatchedTriggerRow(')
+          ..write('name: $name, ')
+          ..write('category: $category, ')
+          ..write('watchedAt: $watchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(name, category, watchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WatchedTriggerRow &&
+          other.name == this.name &&
+          other.category == this.category &&
+          other.watchedAt == this.watchedAt);
+}
+
+class WatchedTriggerRowsCompanion extends UpdateCompanion<WatchedTriggerRow> {
+  final Value<String> name;
+  final Value<String> category;
+  final Value<DateTime> watchedAt;
+  final Value<int> rowid;
+  const WatchedTriggerRowsCompanion({
+    this.name = const Value.absent(),
+    this.category = const Value.absent(),
+    this.watchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WatchedTriggerRowsCompanion.insert({
+    required String name,
+    this.category = const Value.absent(),
+    required DateTime watchedAt,
+    this.rowid = const Value.absent(),
+  }) : name = Value(name),
+       watchedAt = Value(watchedAt);
+  static Insertable<WatchedTriggerRow> custom({
+    Expression<String>? name,
+    Expression<String>? category,
+    Expression<DateTime>? watchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (name != null) 'name': name,
+      if (category != null) 'category': category,
+      if (watchedAt != null) 'watched_at': watchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WatchedTriggerRowsCompanion copyWith({
+    Value<String>? name,
+    Value<String>? category,
+    Value<DateTime>? watchedAt,
+    Value<int>? rowid,
+  }) {
+    return WatchedTriggerRowsCompanion(
+      name: name ?? this.name,
+      category: category ?? this.category,
+      watchedAt: watchedAt ?? this.watchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (watchedAt.present) {
+      map['watched_at'] = Variable<DateTime>(watchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WatchedTriggerRowsCompanion(')
+          ..write('name: $name, ')
+          ..write('category: $category, ')
+          ..write('watchedAt: $watchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2393,6 +3120,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $FavoriteRowsTable favoriteRows = $FavoriteRowsTable(this);
+  late final $VitalLogsTable vitalLogs = $VitalLogsTable(this);
+  late final $WatchedTriggerRowsTable watchedTriggerRows =
+      $WatchedTriggerRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2404,6 +3134,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     allergyProfileRows,
     productCacheRows,
     favoriteRows,
+    vitalLogs,
+    watchedTriggerRows,
   ];
 }
 
@@ -3777,6 +4509,433 @@ typedef $$FavoriteRowsTableProcessedTableManager =
       FavoriteRow,
       PrefetchHooks Function()
     >;
+typedef $$VitalLogsTableCreateCompanionBuilder =
+    VitalLogsCompanion Function({
+      required String id,
+      required DateTime timestamp,
+      Value<String> position,
+      Value<int?> heartRate,
+      Value<int?> systolic,
+      Value<int?> diastolic,
+      Value<String> notes,
+      Value<int> rowid,
+    });
+typedef $$VitalLogsTableUpdateCompanionBuilder =
+    VitalLogsCompanion Function({
+      Value<String> id,
+      Value<DateTime> timestamp,
+      Value<String> position,
+      Value<int?> heartRate,
+      Value<int?> systolic,
+      Value<int?> diastolic,
+      Value<String> notes,
+      Value<int> rowid,
+    });
+
+class $$VitalLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $VitalLogsTable> {
+  $$VitalLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get heartRate => $composableBuilder(
+    column: $table.heartRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get systolic => $composableBuilder(
+    column: $table.systolic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get diastolic => $composableBuilder(
+    column: $table.diastolic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$VitalLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $VitalLogsTable> {
+  $$VitalLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get heartRate => $composableBuilder(
+    column: $table.heartRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get systolic => $composableBuilder(
+    column: $table.systolic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get diastolic => $composableBuilder(
+    column: $table.diastolic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$VitalLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VitalLogsTable> {
+  $$VitalLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get timestamp =>
+      $composableBuilder(column: $table.timestamp, builder: (column) => column);
+
+  GeneratedColumn<String> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<int> get heartRate =>
+      $composableBuilder(column: $table.heartRate, builder: (column) => column);
+
+  GeneratedColumn<int> get systolic =>
+      $composableBuilder(column: $table.systolic, builder: (column) => column);
+
+  GeneratedColumn<int> get diastolic =>
+      $composableBuilder(column: $table.diastolic, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+}
+
+class $$VitalLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VitalLogsTable,
+          VitalLog,
+          $$VitalLogsTableFilterComposer,
+          $$VitalLogsTableOrderingComposer,
+          $$VitalLogsTableAnnotationComposer,
+          $$VitalLogsTableCreateCompanionBuilder,
+          $$VitalLogsTableUpdateCompanionBuilder,
+          (VitalLog, BaseReferences<_$AppDatabase, $VitalLogsTable, VitalLog>),
+          VitalLog,
+          PrefetchHooks Function()
+        > {
+  $$VitalLogsTableTableManager(_$AppDatabase db, $VitalLogsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VitalLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VitalLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VitalLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> timestamp = const Value.absent(),
+                Value<String> position = const Value.absent(),
+                Value<int?> heartRate = const Value.absent(),
+                Value<int?> systolic = const Value.absent(),
+                Value<int?> diastolic = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => VitalLogsCompanion(
+                id: id,
+                timestamp: timestamp,
+                position: position,
+                heartRate: heartRate,
+                systolic: systolic,
+                diastolic: diastolic,
+                notes: notes,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime timestamp,
+                Value<String> position = const Value.absent(),
+                Value<int?> heartRate = const Value.absent(),
+                Value<int?> systolic = const Value.absent(),
+                Value<int?> diastolic = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => VitalLogsCompanion.insert(
+                id: id,
+                timestamp: timestamp,
+                position: position,
+                heartRate: heartRate,
+                systolic: systolic,
+                diastolic: diastolic,
+                notes: notes,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$VitalLogsTable, VitalLog>(table),
+                  BaseReferences<_$AppDatabase, $VitalLogsTable, VitalLog>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$VitalLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VitalLogsTable,
+      VitalLog,
+      $$VitalLogsTableFilterComposer,
+      $$VitalLogsTableOrderingComposer,
+      $$VitalLogsTableAnnotationComposer,
+      $$VitalLogsTableCreateCompanionBuilder,
+      $$VitalLogsTableUpdateCompanionBuilder,
+      (VitalLog, BaseReferences<_$AppDatabase, $VitalLogsTable, VitalLog>),
+      VitalLog,
+      PrefetchHooks Function()
+    >;
+typedef $$WatchedTriggerRowsTableCreateCompanionBuilder =
+    WatchedTriggerRowsCompanion Function({
+      required String name,
+      Value<String> category,
+      required DateTime watchedAt,
+      Value<int> rowid,
+    });
+typedef $$WatchedTriggerRowsTableUpdateCompanionBuilder =
+    WatchedTriggerRowsCompanion Function({
+      Value<String> name,
+      Value<String> category,
+      Value<DateTime> watchedAt,
+      Value<int> rowid,
+    });
+
+class $$WatchedTriggerRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $WatchedTriggerRowsTable> {
+  $$WatchedTriggerRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get watchedAt => $composableBuilder(
+    column: $table.watchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$WatchedTriggerRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $WatchedTriggerRowsTable> {
+  $$WatchedTriggerRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get watchedAt => $composableBuilder(
+    column: $table.watchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WatchedTriggerRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WatchedTriggerRowsTable> {
+  $$WatchedTriggerRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get watchedAt =>
+      $composableBuilder(column: $table.watchedAt, builder: (column) => column);
+}
+
+class $$WatchedTriggerRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WatchedTriggerRowsTable,
+          WatchedTriggerRow,
+          $$WatchedTriggerRowsTableFilterComposer,
+          $$WatchedTriggerRowsTableOrderingComposer,
+          $$WatchedTriggerRowsTableAnnotationComposer,
+          $$WatchedTriggerRowsTableCreateCompanionBuilder,
+          $$WatchedTriggerRowsTableUpdateCompanionBuilder,
+          (
+            WatchedTriggerRow,
+            BaseReferences<
+              _$AppDatabase,
+              $WatchedTriggerRowsTable,
+              WatchedTriggerRow
+            >,
+          ),
+          WatchedTriggerRow,
+          PrefetchHooks Function()
+        > {
+  $$WatchedTriggerRowsTableTableManager(
+    _$AppDatabase db,
+    $WatchedTriggerRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WatchedTriggerRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WatchedTriggerRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WatchedTriggerRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> name = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<DateTime> watchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WatchedTriggerRowsCompanion(
+                name: name,
+                category: category,
+                watchedAt: watchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String name,
+                Value<String> category = const Value.absent(),
+                required DateTime watchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => WatchedTriggerRowsCompanion.insert(
+                name: name,
+                category: category,
+                watchedAt: watchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$WatchedTriggerRowsTable, WatchedTriggerRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $WatchedTriggerRowsTable,
+                    WatchedTriggerRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WatchedTriggerRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WatchedTriggerRowsTable,
+      WatchedTriggerRow,
+      $$WatchedTriggerRowsTableFilterComposer,
+      $$WatchedTriggerRowsTableOrderingComposer,
+      $$WatchedTriggerRowsTableAnnotationComposer,
+      $$WatchedTriggerRowsTableCreateCompanionBuilder,
+      $$WatchedTriggerRowsTableUpdateCompanionBuilder,
+      (
+        WatchedTriggerRow,
+        BaseReferences<
+          _$AppDatabase,
+          $WatchedTriggerRowsTable,
+          WatchedTriggerRow
+        >,
+      ),
+      WatchedTriggerRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3793,4 +4952,8 @@ class $AppDatabaseManager {
       $$ProductCacheRowsTableTableManager(_db, _db.productCacheRows);
   $$FavoriteRowsTableTableManager get favoriteRows =>
       $$FavoriteRowsTableTableManager(_db, _db.favoriteRows);
+  $$VitalLogsTableTableManager get vitalLogs =>
+      $$VitalLogsTableTableManager(_db, _db.vitalLogs);
+  $$WatchedTriggerRowsTableTableManager get watchedTriggerRows =>
+      $$WatchedTriggerRowsTableTableManager(_db, _db.watchedTriggerRows);
 }

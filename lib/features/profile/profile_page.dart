@@ -6,6 +6,7 @@ import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
 import '../../theme.dart';
 import '../packs/condition_pack.dart';
+import 'watchlist_section.dart';
 
 /// Profile: the user's condition pack and allergy watch list. Stored
 /// only in the encrypted on-device store. The profile drives the
@@ -71,17 +72,53 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           Text('Condition pack', style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
+          const Text(
+            'The active pack sets the symptom and factor chips in the '
+            'Log tab. Packs plug into the same tracker; your logs stay '
+            'put when you switch.',
+          ),
+          const SizedBox(height: AppSpacing.sm),
           Card(
-            child: ListTile(
-              leading: const Icon(Icons.shield_outlined),
-              title: Text(celiacPack.name),
-              subtitle: const Text(
-                'Preloaded. More packs (POTS, MCAS, and others) plug into '
-                'the same tracker as they ship.',
-              ),
-              trailing: const Chip(label: Text('Active')),
+            child: Column(
+              children: [
+                for (final pack in allPacks)
+                  ListTile(
+                    leading: const Icon(Icons.shield_outlined),
+                    title: Text(pack.name),
+                    subtitle: Text(
+                      '${pack.symptomOptions.length} symptoms, '
+                      '${pack.factorOptions.length} factors preloaded.',
+                    ),
+                    trailing: pack.id == profile.packId
+                        ? const Chip(label: Text('Active'))
+                        : null,
+                    onTap: _saving || pack.id == profile.packId
+                        ? null
+                        : () => _save(profile.copyWith(packId: pack.id)),
+                  ),
+              ],
             ),
           ),
+          if (packById(profile.packId).triggerCategories.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              'Histamine trigger watchlist',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            const Text(
+              'Triggers people with MCAS commonly track. Turn on the '
+              'ones you want to keep an eye on; watched triggers appear '
+              'as one-tap factor chips in the Log tab. This list is '
+              'general information only. It is not a finding about you, '
+              'and it is not medical advice.',
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            WatchlistSection(
+              repository: widget.repository,
+              pack: packById(profile.packId),
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
           Text('Watch these allergens', style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),

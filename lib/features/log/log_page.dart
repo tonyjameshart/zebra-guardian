@@ -29,6 +29,15 @@ class LogPage extends StatefulWidget {
 class _LogPageState extends State<LogPage> {
   String? _symptom;
   int _severity = 3;
+  final Set<String> _factors = {};
+
+  String _vitalsPosition = 'Sitting';
+  final TextEditingController _heartRateController = TextEditingController();
+  final TextEditingController _systolicController = TextEditingController();
+  final TextEditingController _diastolicController = TextEditingController();
+
+  List<WatchedTrigger> _watchedTriggers = const [];
+  StreamSubscription<List<WatchedTrigger>>? _watchedSub;
 
   String _mealType = 'Lunch';
   final TextEditingController _foodsController = TextEditingController();
@@ -71,6 +80,9 @@ class _LogPageState extends State<LogPage> {
         );
       }
     });
+    _watchedSub = widget.repository.watchWatchedTriggers().listen((w) {
+      if (mounted) setState(() => _watchedTriggers = w);
+    });
     _foodsController.addListener(() => setState(() {}));
   }
 
@@ -79,9 +91,13 @@ class _LogPageState extends State<LogPage> {
     _profileSub?.cancel();
     _mealsSub?.cancel();
     _favoritesSub?.cancel();
+    _watchedSub?.cancel();
     _foodsController.dispose();
     _medNameController.dispose();
     _medDoseController.dispose();
+    _heartRateController.dispose();
+    _systolicController.dispose();
+    _diastolicController.dispose();
     super.dispose();
   }
 
@@ -95,9 +111,44 @@ class _LogPageState extends State<LogPage> {
   Future<void> _saveSymptom() async {
     final symptom = _symptom;
     if (symptom == null) return;
-    await widget.repository.logSymptom(symptom: symptom, severity: _severity);
+    final factors = _factors.toList()..sort();
+    await widget.repository.logSymptom(
+      symptom: symptom,
+      severity: _severity,
+      notes: factors.isEmpty ? '' : 'Factors: ${factors.join(', ')}',
+    );
     _snack('Logged: $symptom, severity $_severity of 5');
-    setState(() => _symptom = null);
+    setState(() {
+      _symptom = null;
+      _factors.clear();
+    });
+  }
+
+  int? _parseVital(TextEditingController controller) {
+    final value = int.tryParse(controller.text.trim());
+    if (value == null || value <= 0) return null;
+    return value;
+  }
+
+  Future<void> _saveVitals() async {
+    final heartRate = _parseVital(_heartRateController);
+    final systolic = _parseVital(_systolicController);
+    final diastolic = _parseVital(_diastolicController);
+    if (heartRate == null && systolic == null && diastolic == null) {
+      _snack('Enter at least one value: heart rate or blood pressure.');
+      return;
+    }
+    await widget.repository.logVitals(
+      position: _vitalsPosition,
+      heartRate: heartRate,
+      systolic: systolic,
+      diastolic: diastolic,
+    );
+    _snack('Logged vitals: $_vitalsPosition');
+    _heartRateController.clear();
+    _systolicController.clear();
+    _diastolicController.clear();
+    setState(() {});
   }
 
   List<String> get _typedFoods => _foodsController.text
@@ -256,11 +307,32 @@ class _LogPageState extends State<LogPage> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final symptom in celiacPack.symptomOptions)
+            for (final symptom in packById(_profile.packId).symptomOptions)
               ChoiceChip(
                 label: Text(symptom),
                 selected: _symptom == symptom,
                 onSelected: (_) => setState(() => _symptom = symptom),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        const Text('What was going on? (optional factors)'),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final factor in _factorOptions())
+              FilterChip(
+                label: Text(factor),
+                selected: _factors.contains(factor),
+                onSelected: (selected) => setState(() {
+                  if (selected) {
+                    _factors.add(factor);
+                  } else {
+                    _factors.remove(factor);
+                  }
+                }),
               ),
           ],
         ),
@@ -337,7 +409,76 @@ class _LogPageState extends State<LogPage> {
           onPressed: _saveMedication,
           child: const Text('Log medication'),
         ),
+        const Divider(height: 48),
+        Text('Log vitals', style: theme.textTheme.headlineSmall),
+        const SizedBox(height: 8),
+        const Text(
+          'Heart rate and blood pressure, with your body position, so '
+          'position changes can be compared later.',
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final position in const ['Lying', 'Sitting', 'Standing'])
+              ChoiceChip(
+                label: Text(position),
+                selected: _vitalsPosition == position,
+                onSelected: (_) => setState(() => _vitalsPosition = position),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _heartRateController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Heart rate (bpm)',
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _systolicController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Systolic'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _diastolicController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Diastolic'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: _saveVitals,
+          child: const Text('Log vitals'),
+        ),
       ],
     );
+  }
+
+  /// Factor chips for the symptom log: the active pack's factors plus
+  /// any watched triggers from the MCAS watchlist, so a watched trigger
+  /// is one tap to log. Deduplicated, pack order first.
+  List<String> _factorOptions() {
+    final seen = <String>{};
+    final options = <String>[];
+    for (final factor in packById(_profile.packId).factorOptions) {
+      if (seen.add(factor.toLowerCase())) options.add(factor);
+    }
+    for (final trigger in _watchedTriggers) {
+      if (seen.add(trigger.name.toLowerCase())) options.add(trigger.name);
+    }
+    return options;
   }
 }

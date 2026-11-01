@@ -22,6 +22,7 @@ class TodayData {
     required this.findings,
     required this.favorites,
     required this.hasHistory,
+    required this.recentVitals,
   });
 
   final List<SymptomEntry> todaySymptoms;
@@ -33,6 +34,23 @@ class TodayData {
   final List<PatternFinding> findings;
   final List<FavoriteItem> favorites;
   final bool hasHistory;
+
+  /// Most recent vitals readings, newest first (up to 5).
+  final List<VitalsEntry> recentVitals;
+}
+
+/// One trigger on the user's watchlist (MCAS pack). Watched triggers
+/// surface as one-tap factor chips in the Log tab.
+class WatchedTrigger {
+  const WatchedTrigger({
+    required this.name,
+    required this.category,
+    required this.watchedAt,
+  });
+
+  final String name;
+  final String category;
+  final DateTime watchedAt;
 }
 
 class InsightsData {
@@ -218,6 +236,121 @@ class LogRepository {
 
   Future<void> deleteMedication(String id) =>
       (_db.delete(_db.medicationLogs)..where((t) => t.id.equals(id))).go();
+
+  // Vitals -----------------------------------------------------------------
+
+  Future<VitalsEntry> logVitals({
+    required String position,
+    int? heartRate,
+    int? systolic,
+    int? diastolic,
+    String notes = '',
+    DateTime? at,
+  }) async {
+    final entry = VitalsEntry(
+      id: _newId(),
+      timestamp: at ?? DateTime.now(),
+      position: position,
+      heartRate: heartRate,
+      systolic: systolic,
+      diastolic: diastolic,
+      notes: notes,
+    );
+    await _db.into(_db.vitalLogs).insert(
+          VitalLogsCompanion.insert(
+            id: entry.id,
+            timestamp: entry.timestamp,
+            position: Value(entry.position),
+            heartRate: Value(entry.heartRate),
+            systolic: Value(entry.systolic),
+            diastolic: Value(entry.diastolic),
+            notes: Value(entry.notes),
+          ),
+        );
+    return entry;
+  }
+
+  Future<List<VitalsEntry>> vitals() async {
+    final rows = await (_db.select(
+      _db.vitalLogs,
+    )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).get();
+    return rows.map(_vitalsFromRow).toList();
+  }
+
+  Future<void> deleteVitals(String id) =>
+      (_db.delete(_db.vitalLogs)..where((t) => t.id.equals(id))).go();
+
+  VitalsEntry _vitalsFromRow(VitalLog row) => VitalsEntry(
+        id: row.id,
+        timestamp: row.timestamp,
+        position: row.position,
+        heartRate: row.heartRate,
+        systolic: row.systolic,
+        diastolic: row.diastolic,
+        notes: row.notes,
+      );
+
+  Stream<List<VitalsEntry>> watchVitals() {
+    return (_db.select(
+      _db.vitalLogs,
+    )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).watch().map(
+          (rows) => rows.map(_vitalsFromRow).toList(),
+        );
+  }
+
+  // Watched triggers (MCAS watchlist) ----------------------------------------
+
+  Future<List<WatchedTrigger>> watchedTriggers() async {
+    final rows = await (_db.select(
+      _db.watchedTriggerRows,
+    )..orderBy([(t) => OrderingTerm.asc(t.name)])).get();
+    return rows
+        .map(
+          (r) => WatchedTrigger(
+            name: r.name,
+            category: r.category,
+            watchedAt: r.watchedAt,
+          ),
+        )
+        .toList();
+  }
+
+  /// Adds or removes a trigger from the watchlist.
+  Future<void> setTriggerWatched({
+    required String name,
+    required String category,
+    required bool watched,
+  }) async {
+    if (watched) {
+      await _db.into(_db.watchedTriggerRows).insertOnConflictUpdate(
+            WatchedTriggerRowsCompanion.insert(
+              name: name,
+              category: Value(category),
+              watchedAt: DateTime.now(),
+            ),
+          );
+    } else {
+      await (_db.delete(_db.watchedTriggerRows)
+            ..where((t) => t.name.equals(name)))
+          .go();
+    }
+  }
+
+  Stream<List<WatchedTrigger>> watchWatchedTriggers() {
+    return (_db.select(
+      _db.watchedTriggerRows,
+    )..orderBy([(t) => OrderingTerm.asc(t.name)])).watch().map(
+          (rows) => rows
+              .map(
+                (r) => WatchedTrigger(
+                  name: r.name,
+                  category: r.category,
+                  watchedAt: r.watchedAt,
+                ),
+              )
+              .toList(),
+        );
+  }
 
   // Allergy profile ----------------------------------------------------------
 
@@ -437,12 +570,14 @@ class LogRepository {
     List<MealEntry>? meals;
     List<MedicationEntry>? medications;
     List<FavoriteItem>? favorites;
+    List<VitalsEntry>? vitals;
 
     void emitIfReady() {
       if (symptoms != null &&
           meals != null &&
           medications != null &&
           favorites != null &&
+          vitals != null &&
           !controller.isClosed) {
         final now = DateTime.now();
         bool isToday(DateTime t) =>
@@ -451,6 +586,7 @@ class LogRepository {
           for (final e in symptoms!) e.timestamp,
           for (final e in meals!) e.timestamp,
           for (final e in medications!) e.timestamp,
+          for (final e in vitals!) e.timestamp,
         ];
         controller.add(
           TodayData(
@@ -470,12 +606,13 @@ class LogRepository {
             ),
             favorites: favorites!,
             hasHistory: allTimes.isNotEmpty,
+            recentVitals: vitals!.take(5).toList(),
           ),
         );
       }
     }
 
-    StreamSubscription? sub1, sub2, sub3, sub4;
+    StreamSubscription? sub1, sub2, sub3, sub4, sub5;
 
     controller = StreamController<TodayData>(
       onListen: () {
@@ -495,12 +632,17 @@ class LogRepository {
           favorites = f;
           emitIfReady();
         }, onError: controller.addError);
+        sub5 = watchVitals().listen((v) {
+          vitals = v;
+          emitIfReady();
+        }, onError: controller.addError);
       },
       onCancel: () {
         sub1?.cancel();
         sub2?.cancel();
         sub3?.cancel();
         sub4?.cancel();
+        sub5?.cancel();
       },
     );
 
