@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
@@ -20,19 +22,21 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   AllergyProfile? _profile;
+  StreamSubscription<AllergyProfile>? _sub;
   final TextEditingController _customController = TextEditingController();
   bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    widget.repository.profile().then((p) {
+    _sub = widget.repository.watchProfile().listen((p) {
       if (mounted) setState(() => _profile = p);
     });
   }
 
   @override
   void dispose() {
+    _sub?.cancel();
     _customController.dispose();
     super.dispose();
   }
@@ -121,12 +125,14 @@ class _ProfilePageState extends State<ProfilePage> {
                   label: Text(custom),
                   onDeleted: _saving
                       ? null
-                      : () => _save(profile.copyWith(
+                      : () => _save(
+                          profile.copyWith(
                             customAllergens: [
                               for (final c in profile.customAllergens)
                                 if (c != custom) c,
                             ],
-                          )),
+                          ),
+                        ),
                 ),
             ],
           ),
@@ -163,14 +169,15 @@ class _ProfilePageState extends State<ProfilePage> {
   void _addCustom(AllergyProfile profile) {
     final value = _customController.text.trim();
     if (value.isEmpty) return;
-    if (profile.customAllergens
-        .any((c) => c.toLowerCase() == value.toLowerCase())) {
+    if (profile.customAllergens.any(
+      (c) => c.toLowerCase() == value.toLowerCase(),
+    )) {
       _customController.clear();
       return;
     }
     _customController.clear();
-    _save(profile.copyWith(
-      customAllergens: [...profile.customAllergens, value],
-    ));
+    _save(
+      profile.copyWith(customAllergens: [...profile.customAllergens, value]),
+    );
   }
 }

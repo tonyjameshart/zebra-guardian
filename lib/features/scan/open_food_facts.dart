@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -26,8 +27,9 @@ Set<String> _mapTags(dynamic raw) {
   final keys = <String>{};
   for (final tag in raw) {
     if (tag is! String) continue;
-    final stripped =
-        tag.contains(':') ? tag.substring(tag.indexOf(':') + 1) : tag;
+    final stripped = tag.contains(':')
+        ? tag.substring(tag.indexOf(':') + 1)
+        : tag;
     final key = _tagToKey[stripped.toLowerCase()];
     if (key != null) keys.add(key);
   }
@@ -72,34 +74,52 @@ CachedProduct? parseOpenFoodFacts(String barcode, Map<String, dynamic> json) {
 /// work offline and the cache is checked first.
 class ProductLookupService {
   ProductLookupService(this._repository, {http.Client? client})
-      : _client = client ?? http.Client();
+    : _client = client ?? http.Client();
 
   final LogRepository _repository;
   final http.Client _client;
 
-  static const String _endpoint = 'https://world.openfoodfacts.org/api/v2/product/';
+  static const String _endpoint =
+      'https://world.openfoodfacts.org/api/v2/product/';
+  static const Duration timeoutDuration = Duration(seconds: 10);
 
   /// Returns the product (from cache when present), or null when the
   /// barcode is unknown to Open Food Facts and not cached. Throws on
-  /// network failure so the caller can offer the manual path.
+  /// network failure or timeout so the caller can offer the manual path.
   Future<CachedProduct?> lookup(String barcode) async {
     final cached = await _repository.cachedProduct(barcode);
     if (cached != null) return cached;
 
     final uri = Uri.parse('$_endpoint$barcode.json');
-    final response = await _client.get(
-      uri,
-      headers: const {'User-Agent': 'ZebraGuardian/1.0 (barcode lookup)'},
-    );
-    if (response.statusCode != 200) {
-      throw StateError('Lookup failed with HTTP ${response.statusCode}');
+    try {
+      final response = await _client
+          .get(
+            uri,
+            headers: const {'User-Agent': 'ZebraGuardian/1.0 (barcode lookup)'},
+          )
+          .timeout(timeoutDuration);
+
+      if (response.statusCode == 429) {
+        throw StateError('Rate limit exceeded. Please try again in a moment.');
+      } else if (response.statusCode >= 500) {
+        throw StateError(
+          'Open Food Facts service is temporarily unavailable (HTTP ${response.statusCode}).',
+        );
+      } else if (response.statusCode != 200) {
+        throw StateError('Lookup failed with HTTP ${response.statusCode}');
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) return null;
+      final product = parseOpenFoodFacts(barcode, decoded);
+      if (product != null) {
+        await _repository.cacheProduct(product);
+      }
+      return product;
+    } on TimeoutException {
+      throw TimeoutException(
+        'Lookup timed out after ${timeoutDuration.inSeconds} seconds. Check your connection.',
+      );
     }
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) return null;
-    final product = parseOpenFoodFacts(barcode, decoded);
-    if (product != null) {
-      await _repository.cacheProduct(product);
-    }
-    return product;
   }
 }

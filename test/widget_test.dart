@@ -6,12 +6,15 @@ import 'package:zebra_guardian/main.dart';
 
 void main() {
   testWidgets('app shell shows the four main tabs', (tester) async {
-    final repository = LogRepository(AppDatabase(NativeDatabase.memory()));
+    final db = AppDatabase(NativeDatabase.memory());
+    final repository = LogRepository(db);
     await tester.pumpWidget(ZebraGuardianApp(repository: repository));
+    await tester.pumpAndSettle();
     expect(find.text('Zebra Guardian'), findsOneWidget);
     expect(find.text('Today'), findsWidgets);
     expect(find.text('Log'), findsOneWidget);
     expect(find.text('Insights'), findsOneWidget);
     expect(find.text('Care'), findsOneWidget);
+    await db.close();
   });
 }

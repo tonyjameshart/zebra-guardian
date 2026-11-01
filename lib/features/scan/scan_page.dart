@@ -120,20 +120,26 @@ class _ScanPageState extends State<ScanPage> {
     final product = _product;
     final verdict = _verdict;
     if (product == null || verdict == null) return;
-    final hasGlutenHit = verdict.matches
-        .any((m) => m.allergenLabel == 'Gluten' || m.allergenLabel == 'Wheat');
+    final hasGlutenHit = verdict.matches.any(
+      (m) => m.allergenLabel == 'Gluten' || m.allergenLabel == 'Wheat',
+    );
     await widget.repository.logMeal(
       mealType: 'Snack',
       foods: [product.displayName],
       glutenFree: !hasGlutenHit,
       ateOut: false,
-      notes: 'Scanned barcode ${product.barcode}. '
+      notes:
+          'Scanned barcode ${product.barcode}. '
           'Label check: ${verdict.headline}. '
           'Source: Open Food Facts${_fromCache ? ' (saved on device)' : ''}.',
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Logged as a meal (Snack). Edit it any time in the Log tab.')),
+      const SnackBar(
+        content: Text(
+          'Logged as a meal (Snack). Edit it any time in the Log tab.',
+        ),
+      ),
     );
     Navigator.of(context).pop();
   }
@@ -165,33 +171,33 @@ class _ScanPageState extends State<ScanPage> {
           const SizedBox(height: AppSpacing.lg),
           switch (_phase) {
             _Phase.scanning => const Text(
-                'Point the camera at a barcode, or type the number below. '
-                'Only the barcode digits leave the device, to look the '
-                'product up; results are saved on the device.',
-              ),
+              'Point the camera at a barcode, or type the number below. '
+              'Only the barcode digits leave the device, to look the '
+              'product up; results are saved on the device.',
+            ),
             _Phase.loading => const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(AppSpacing.lg),
-                  child: CircularProgressIndicator(),
-                ),
+              child: Padding(
+                padding: EdgeInsets.all(AppSpacing.lg),
+                child: CircularProgressIndicator(),
               ),
+            ),
             _Phase.result => _resultCard(context),
             _Phase.notFound => _messageCard(
-                context,
-                Icons.search_off,
-                'We could not find this barcode.',
-                'Barcode ${_barcode ?? ''} is not in the product database '
-                    'yet. You can still log the food manually in the Log tab.',
-              ),
+              context,
+              Icons.search_off,
+              'We could not find this barcode.',
+              'Barcode ${_barcode ?? ''} is not in the product database '
+                  'yet. You can still log the food manually in the Log tab.',
+            ),
             _Phase.failed => _messageCard(
-                context,
-                Icons.wifi_off,
-                'The lookup did not go through.',
-                'You may be offline, and this barcode is not saved on the '
-                    'device yet. You can still log the food manually in '
-                    'the Log tab.'
-                    '${_error == null ? '' : '\n\nDetail: $_error'}',
-              ),
+              context,
+              Icons.wifi_off,
+              'The lookup did not go through.',
+              'You may be offline, and this barcode is not saved on the '
+                  'device yet. You can still log the food manually in '
+                  'the Log tab.'
+                  '${_error == null ? '' : '\n\nDetail: $_error'}',
+            ),
           },
         ],
       ),
@@ -343,17 +349,15 @@ class _ScanPageState extends State<ScanPage> {
                     Expanded(
                       child: Text(
                         verdict.headline,
-                        style: theme.textTheme.titleLarge
-                            ?.copyWith(color: verdictColor),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: verdictColor,
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                Text(
-                  product.displayName,
-                  style: theme.textTheme.titleMedium,
-                ),
+                Text(product.displayName, style: theme.textTheme.titleMedium),
                 Text('Barcode ${product.barcode}'),
                 for (final match in verdict.matches)
                   Padding(
@@ -361,9 +365,9 @@ class _ScanPageState extends State<ScanPage> {
                     child: Text(
                       match.matchedTerms.isEmpty
                           ? '${match.allergenLabel}: listed on the label data '
-                              '(${match.source}).'
+                                '(${match.source}).'
                           : '${match.allergenLabel}: found in the ingredients '
-                              '(${match.matchedTerms.join(', ')}).',
+                                '(${match.matchedTerms.join(', ')}).',
                     ),
                   ),
                 for (final caution in verdict.cautions)
@@ -401,8 +405,9 @@ class _ScanPageState extends State<ScanPage> {
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   VerdictEngine.disclaimer,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(fontStyle: FontStyle.italic),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontStyle: FontStyle.italic,
+                  ),
                 ),
               ],
             ),
@@ -438,7 +443,7 @@ class _ScanPageState extends State<ScanPage> {
     final theme = Theme.of(context);
     if (terms.isEmpty) return Text(text);
     final pattern = RegExp(
-      terms.map(RegExp.escape).join('|'),
+      terms.map((t) => r'\b' + RegExp.escape(t) + r'\b').join('|'),
       caseSensitive: false,
     );
     final spans = <TextSpan>[];
@@ -447,13 +452,15 @@ class _ScanPageState extends State<ScanPage> {
       if (match.start > last) {
         spans.add(TextSpan(text: text.substring(last, match.start)));
       }
-      spans.add(TextSpan(
-        text: text.substring(match.start, match.end),
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          color: theme.colorScheme.error,
+      spans.add(
+        TextSpan(
+          text: text.substring(match.start, match.end),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: theme.colorScheme.error,
+          ),
         ),
-      ));
+      );
       last = match.end;
     }
     if (last < text.length) spans.add(TextSpan(text: text.substring(last)));

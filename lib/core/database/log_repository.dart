@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -6,7 +7,49 @@ import 'package:drift/drift.dart';
 import '../models/allergy_profile.dart';
 import '../models/log_entries.dart';
 import '../models/product.dart';
+import '../patterns/pattern_detector.dart';
+import '../patterns/streak.dart';
 import 'app_database.dart';
+
+class TodayData {
+  const TodayData({
+    required this.todaySymptoms,
+    required this.todayMeals,
+    required this.todayMedications,
+    required this.lastSymptom,
+    required this.lastMeal,
+    required this.streak,
+    required this.findings,
+    required this.favorites,
+    required this.hasHistory,
+  });
+
+  final List<SymptomEntry> todaySymptoms;
+  final List<MealEntry> todayMeals;
+  final List<MedicationEntry> todayMedications;
+  final SymptomEntry? lastSymptom;
+  final MealEntry? lastMeal;
+  final int streak;
+  final List<PatternFinding> findings;
+  final List<FavoriteItem> favorites;
+  final bool hasHistory;
+}
+
+class InsightsData {
+  const InsightsData({
+    required this.findings,
+    required this.symptomCount,
+    required this.mealCount,
+    required this.episodeCount,
+    required this.weekCounts,
+  });
+
+  final List<PatternFinding> findings;
+  final int symptomCount;
+  final int mealCount;
+  final int episodeCount;
+  final List<int> weekCounts;
+}
 
 /// The one door between the UI and the store. Pages speak in core model
 /// objects (SymptomEntry, MealEntry, MedicationEntry); the repository
@@ -36,7 +79,9 @@ class LogRepository {
       severity: severity,
       notes: notes,
     );
-    await _db.into(_db.symptomLogs).insert(
+    await _db
+        .into(_db.symptomLogs)
+        .insert(
           SymptomLogsCompanion.insert(
             id: entry.id,
             timestamp: entry.timestamp,
@@ -49,17 +94,19 @@ class LogRepository {
   }
 
   Future<List<SymptomEntry>> symptoms() async {
-    final rows = await (_db.select(_db.symptomLogs)
-          ..orderBy([(t) => OrderingTerm.desc(t.timestamp)]))
-        .get();
+    final rows = await (_db.select(
+      _db.symptomLogs,
+    )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).get();
     return rows
-        .map((r) => SymptomEntry(
-              id: r.id,
-              timestamp: r.timestamp,
-              symptom: r.symptom,
-              severity: r.severity,
-              notes: r.notes,
-            ))
+        .map(
+          (r) => SymptomEntry(
+            id: r.id,
+            timestamp: r.timestamp,
+            symptom: r.symptom,
+            severity: r.severity,
+            notes: r.notes,
+          ),
+        )
         .toList();
   }
 
@@ -85,7 +132,9 @@ class LogRepository {
       ateOut: ateOut,
       notes: notes,
     );
-    await _db.into(_db.mealLogs).insert(
+    await _db
+        .into(_db.mealLogs)
+        .insert(
           MealLogsCompanion.insert(
             id: entry.id,
             timestamp: entry.timestamp,
@@ -100,19 +149,21 @@ class LogRepository {
   }
 
   Future<List<MealEntry>> meals() async {
-    final rows = await (_db.select(_db.mealLogs)
-          ..orderBy([(t) => OrderingTerm.desc(t.timestamp)]))
-        .get();
+    final rows = await (_db.select(
+      _db.mealLogs,
+    )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).get();
     return rows
-        .map((r) => MealEntry(
-              id: r.id,
-              timestamp: r.timestamp,
-              mealType: r.mealType,
-              foods: (jsonDecode(r.foods) as List).cast<String>(),
-              glutenFree: r.glutenFree,
-              ateOut: r.ateOut,
-              notes: r.notes,
-            ))
+        .map(
+          (r) => MealEntry(
+            id: r.id,
+            timestamp: r.timestamp,
+            mealType: r.mealType,
+            foods: (jsonDecode(r.foods) as List).cast<String>(),
+            glutenFree: r.glutenFree,
+            ateOut: r.ateOut,
+            notes: r.notes,
+          ),
+        )
         .toList();
   }
 
@@ -134,7 +185,9 @@ class LogRepository {
       dose: dose,
       notes: notes,
     );
-    await _db.into(_db.medicationLogs).insert(
+    await _db
+        .into(_db.medicationLogs)
+        .insert(
           MedicationLogsCompanion.insert(
             id: entry.id,
             timestamp: entry.timestamp,
@@ -147,17 +200,19 @@ class LogRepository {
   }
 
   Future<List<MedicationEntry>> medications() async {
-    final rows = await (_db.select(_db.medicationLogs)
-          ..orderBy([(t) => OrderingTerm.desc(t.timestamp)]))
-        .get();
+    final rows = await (_db.select(
+      _db.medicationLogs,
+    )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).get();
     return rows
-        .map((r) => MedicationEntry(
-              id: r.id,
-              timestamp: r.timestamp,
-              name: r.name,
-              dose: r.dose,
-              notes: r.notes,
-            ))
+        .map(
+          (r) => MedicationEntry(
+            id: r.id,
+            timestamp: r.timestamp,
+            name: r.name,
+            dose: r.dose,
+            notes: r.notes,
+          ),
+        )
         .toList();
   }
 
@@ -169,21 +224,21 @@ class LogRepository {
   /// The stored profile, or the celiac default (gluten + wheat) when
   /// the user has not set one up yet.
   Future<AllergyProfile> profile() async {
-    final row = await (_db.select(_db.allergyProfileRows)
-          ..where((t) => t.id.equals(1)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.allergyProfileRows,
+    )..where((t) => t.id.equals(1))).getSingleOrNull();
     if (row == null) return AllergyProfile.defaults();
     return AllergyProfile(
       packId: row.packId,
-      allergenKeys:
-          (jsonDecode(row.allergens) as List).cast<String>().toSet(),
-      customAllergens:
-          (jsonDecode(row.customAllergens) as List).cast<String>(),
+      allergenKeys: (jsonDecode(row.allergens) as List).cast<String>().toSet(),
+      customAllergens: (jsonDecode(row.customAllergens) as List).cast<String>(),
     );
   }
 
   Future<void> saveProfile(AllergyProfile profile) async {
-    await _db.into(_db.allergyProfileRows).insertOnConflictUpdate(
+    await _db
+        .into(_db.allergyProfileRows)
+        .insertOnConflictUpdate(
           AllergyProfileRowsCompanion.insert(
             id: const Value(1),
             packId: Value(profile.packId),
@@ -197,9 +252,9 @@ class LogRepository {
   // Product cache --------------------------------------------------------------
 
   Future<CachedProduct?> cachedProduct(String barcode) async {
-    final row = await (_db.select(_db.productCacheRows)
-          ..where((t) => t.barcode.equals(barcode)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.productCacheRows,
+    )..where((t) => t.barcode.equals(barcode))).getSingleOrNull();
     if (row == null) return null;
     return CachedProduct(
       barcode: row.barcode,
@@ -207,8 +262,9 @@ class LogRepository {
       brands: row.brands,
       label: LabelData(
         ingredientsText: row.ingredientsText,
-        allergenKeys:
-            (jsonDecode(row.allergenKeys) as List).cast<String>().toSet(),
+        allergenKeys: (jsonDecode(row.allergenKeys) as List)
+            .cast<String>()
+            .toSet(),
         traceKeys: (jsonDecode(row.traceKeys) as List).cast<String>().toSet(),
         hasAllergenData: row.hasAllergenData,
       ),
@@ -217,14 +273,17 @@ class LogRepository {
   }
 
   Future<void> cacheProduct(CachedProduct product) async {
-    await _db.into(_db.productCacheRows).insertOnConflictUpdate(
+    await _db
+        .into(_db.productCacheRows)
+        .insertOnConflictUpdate(
           ProductCacheRowsCompanion.insert(
             barcode: product.barcode,
             name: Value(product.name),
             brands: Value(product.brands),
             ingredientsText: Value(product.label.ingredientsText),
-            allergenKeys:
-                Value(jsonEncode(product.label.allergenKeys.toList())),
+            allergenKeys: Value(
+              jsonEncode(product.label.allergenKeys.toList()),
+            ),
             traceKeys: Value(jsonEncode(product.label.traceKeys.toList())),
             hasAllergenData: Value(product.label.hasAllergenData),
             fetchedAt: product.fetchedAt,
@@ -246,7 +305,9 @@ class LogRepository {
       payload: payload,
       createdAt: DateTime.now(),
     );
-    await _db.into(_db.favoriteRows).insert(
+    await _db
+        .into(_db.favoriteRows)
+        .insert(
           FavoriteRowsCompanion.insert(
             id: item.id,
             kind: item.kind,
@@ -259,20 +320,252 @@ class LogRepository {
   }
 
   Future<List<FavoriteItem>> favorites() async {
-    final rows = await (_db.select(_db.favoriteRows)
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-        .get();
+    final rows = await (_db.select(
+      _db.favoriteRows,
+    )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).get();
     return rows
-        .map((r) => FavoriteItem(
-              id: r.id,
-              kind: r.kind,
-              label: r.label,
-              payload: (jsonDecode(r.payload) as Map).cast<String, dynamic>(),
-              createdAt: r.createdAt,
-            ))
+        .map(
+          (r) => FavoriteItem(
+            id: r.id,
+            kind: r.kind,
+            label: r.label,
+            payload: (jsonDecode(r.payload) as Map).cast<String, dynamic>(),
+            createdAt: r.createdAt,
+          ),
+        )
         .toList();
   }
 
   Future<void> deleteFavorite(String id) =>
       (_db.delete(_db.favoriteRows)..where((t) => t.id.equals(id))).go();
+
+  // Streams ------------------------------------------------------------------
+
+  Stream<List<SymptomEntry>> watchSymptoms() {
+    return (_db.select(
+      _db.symptomLogs,
+    )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).watch().map(
+      (rows) => rows
+          .map(
+            (r) => SymptomEntry(
+              id: r.id,
+              timestamp: r.timestamp,
+              symptom: r.symptom,
+              severity: r.severity,
+              notes: r.notes,
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Stream<List<MealEntry>> watchMeals() {
+    return (_db.select(
+      _db.mealLogs,
+    )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).watch().map(
+      (rows) => rows
+          .map(
+            (r) => MealEntry(
+              id: r.id,
+              timestamp: r.timestamp,
+              mealType: r.mealType,
+              foods: (jsonDecode(r.foods) as List).cast<String>(),
+              glutenFree: r.glutenFree,
+              ateOut: r.ateOut,
+              notes: r.notes,
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Stream<List<MedicationEntry>> watchMedications() {
+    return (_db.select(
+      _db.medicationLogs,
+    )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).watch().map(
+      (rows) => rows
+          .map(
+            (r) => MedicationEntry(
+              id: r.id,
+              timestamp: r.timestamp,
+              name: r.name,
+              dose: r.dose,
+              notes: r.notes,
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Stream<AllergyProfile> watchProfile() {
+    return (_db.select(
+      _db.allergyProfileRows,
+    )..where((t) => t.id.equals(1))).watchSingleOrNull().map((row) {
+      if (row == null) return AllergyProfile.defaults();
+      return AllergyProfile(
+        packId: row.packId,
+        allergenKeys: (jsonDecode(row.allergens) as List)
+            .cast<String>()
+            .toSet(),
+        customAllergens: (jsonDecode(row.customAllergens) as List)
+            .cast<String>(),
+      );
+    });
+  }
+
+  Stream<List<FavoriteItem>> watchFavorites() {
+    return (_db.select(
+      _db.favoriteRows,
+    )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).watch().map(
+      (rows) => rows
+          .map(
+            (r) => FavoriteItem(
+              id: r.id,
+              kind: r.kind,
+              label: r.label,
+              payload: (jsonDecode(r.payload) as Map).cast<String, dynamic>(),
+              createdAt: r.createdAt,
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Stream<TodayData> watchTodayData() {
+    late StreamController<TodayData> controller;
+    List<SymptomEntry>? symptoms;
+    List<MealEntry>? meals;
+    List<MedicationEntry>? medications;
+    List<FavoriteItem>? favorites;
+
+    void emitIfReady() {
+      if (symptoms != null &&
+          meals != null &&
+          medications != null &&
+          favorites != null &&
+          !controller.isClosed) {
+        final now = DateTime.now();
+        bool isToday(DateTime t) =>
+            t.year == now.year && t.month == now.month && t.day == now.day;
+        final allTimes = [
+          for (final e in symptoms!) e.timestamp,
+          for (final e in meals!) e.timestamp,
+          for (final e in medications!) e.timestamp,
+        ];
+        controller.add(
+          TodayData(
+            todaySymptoms: symptoms!
+                .where((e) => isToday(e.timestamp))
+                .toList(),
+            todayMeals: meals!.where((e) => isToday(e.timestamp)).toList(),
+            todayMedications: medications!
+                .where((e) => isToday(e.timestamp))
+                .toList(),
+            lastSymptom: symptoms!.isEmpty ? null : symptoms!.first,
+            lastMeal: meals!.isEmpty ? null : meals!.first,
+            streak: StreakCalculator.currentStreak(allTimes, now: now),
+            findings: PatternDetector().detect(
+              symptoms: symptoms!,
+              meals: meals!,
+            ),
+            favorites: favorites!,
+            hasHistory: allTimes.isNotEmpty,
+          ),
+        );
+      }
+    }
+
+    StreamSubscription? sub1, sub2, sub3, sub4;
+
+    controller = StreamController<TodayData>(
+      onListen: () {
+        sub1 = watchSymptoms().listen((s) {
+          symptoms = s;
+          emitIfReady();
+        }, onError: controller.addError);
+        sub2 = watchMeals().listen((m) {
+          meals = m;
+          emitIfReady();
+        }, onError: controller.addError);
+        sub3 = watchMedications().listen((med) {
+          medications = med;
+          emitIfReady();
+        }, onError: controller.addError);
+        sub4 = watchFavorites().listen((f) {
+          favorites = f;
+          emitIfReady();
+        }, onError: controller.addError);
+      },
+      onCancel: () {
+        sub1?.cancel();
+        sub2?.cancel();
+        sub3?.cancel();
+        sub4?.cancel();
+      },
+    );
+
+    return controller.stream;
+  }
+
+  Stream<InsightsData> watchInsightsData() {
+    late StreamController<InsightsData> controller;
+    List<SymptomEntry>? symptoms;
+    List<MealEntry>? meals;
+    List<MedicationEntry>? medications;
+
+    void emitIfReady() {
+      if (symptoms != null &&
+          meals != null &&
+          medications != null &&
+          !controller.isClosed) {
+        final findings = PatternDetector().detect(
+          symptoms: symptoms!,
+          meals: meals!,
+        );
+        final episodes = symptoms!
+            .where((s) => s.severity >= PatternDetector.minSeverity)
+            .length;
+        final allTimes = [
+          for (final e in symptoms!) e.timestamp,
+          for (final e in meals!) e.timestamp,
+          for (final e in medications!) e.timestamp,
+        ];
+        controller.add(
+          InsightsData(
+            findings: findings,
+            symptomCount: symptoms!.length,
+            mealCount: meals!.length,
+            episodeCount: episodes,
+            weekCounts: StreakCalculator.countsPerDay(allTimes, days: 7),
+          ),
+        );
+      }
+    }
+
+    StreamSubscription? sub1, sub2, sub3;
+
+    controller = StreamController<InsightsData>(
+      onListen: () {
+        sub1 = watchSymptoms().listen((s) {
+          symptoms = s;
+          emitIfReady();
+        }, onError: controller.addError);
+        sub2 = watchMeals().listen((m) {
+          meals = m;
+          emitIfReady();
+        }, onError: controller.addError);
+        sub3 = watchMedications().listen((med) {
+          medications = med;
+          emitIfReady();
+        }, onError: controller.addError);
+      },
+      onCancel: () {
+        sub1?.cancel();
+        sub2?.cancel();
+        sub3?.cancel();
+      },
+    );
+
+    return controller.stream;
+  }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
@@ -41,6 +43,10 @@ class _LogPageState extends State<LogPage> {
   List<MealEntry> _recentMeals = const [];
   List<FavoriteItem> _mealFavorites = const [];
 
+  StreamSubscription<AllergyProfile>? _profileSub;
+  StreamSubscription<List<MealEntry>>? _mealsSub;
+  StreamSubscription<List<FavoriteItem>>? _favoritesSub;
+
   static const List<String> _mealTypes = [
     'Breakfast',
     'Lunch',
@@ -51,25 +57,28 @@ class _LogPageState extends State<LogPage> {
   @override
   void initState() {
     super.initState();
-    _loadExtras();
-    _foodsController.addListener(() => setState(() {}));
-  }
-
-  Future<void> _loadExtras() async {
-    final profile = await widget.repository.profile();
-    final meals = await widget.repository.meals();
-    final favorites = await widget.repository.favorites();
-    if (!mounted) return;
-    setState(() {
-      _profile = profile;
-      _recentMeals = meals.take(6).toList();
-      _mealFavorites =
-          favorites.where((f) => f.kind == 'meal').toList();
+    _profileSub = widget.repository.watchProfile().listen((p) {
+      if (mounted) setState(() => _profile = p);
     });
+    _mealsSub = widget.repository.watchMeals().listen((m) {
+      if (mounted) setState(() => _recentMeals = m.take(6).toList());
+    });
+    _favoritesSub = widget.repository.watchFavorites().listen((f) {
+      if (mounted) {
+        setState(
+          () =>
+              _mealFavorites = f.where((item) => item.kind == 'meal').toList(),
+        );
+      }
+    });
+    _foodsController.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
+    _profileSub?.cancel();
+    _mealsSub?.cancel();
+    _favoritesSub?.cancel();
     _foodsController.dispose();
     _medNameController.dispose();
     _medDoseController.dispose();
@@ -78,17 +87,15 @@ class _LogPageState extends State<LogPage> {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _saveSymptom() async {
     final symptom = _symptom;
     if (symptom == null) return;
-    await widget.repository.logSymptom(
-      symptom: symptom,
-      severity: _severity,
-    );
+    await widget.repository.logSymptom(symptom: symptom, severity: _severity);
     _snack('Logged: $symptom, severity $_severity of 5');
     setState(() => _symptom = null);
   }
@@ -122,7 +129,6 @@ class _LogPageState extends State<LogPage> {
     _snack('Logged: $_mealType');
     _foodsController.clear();
     setState(() => _saveAsFavorite = false);
-    _loadExtras();
   }
 
   Future<void> _relogFavorite(FavoriteItem favorite) async {
@@ -134,7 +140,6 @@ class _LogPageState extends State<LogPage> {
       ateOut: (payload['ateOut'] as bool?) ?? false,
     );
     _snack('Logged again: ${favorite.label}');
-    _loadExtras();
   }
 
   void _fillFromRecent(MealEntry meal) {
@@ -164,8 +169,7 @@ class _LogPageState extends State<LogPage> {
   List<Widget> _allergenHeadsUp(BuildContext context) {
     final text = _foodsController.text;
     if (text.trim().isEmpty) return const [];
-    final labels =
-        const VerdictEngine().profileLabelsIn(text, _profile);
+    final labels = const VerdictEngine().profileLabelsIn(text, _profile);
     if (labels.isEmpty) return const [];
     final theme = Theme.of(context);
     return [
@@ -179,8 +183,10 @@ class _LogPageState extends State<LogPage> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.warning_amber,
-                color: theme.colorScheme.onErrorContainer),
+            Icon(
+              Icons.warning_amber,
+              color: theme.colorScheme.onErrorContainer,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -286,8 +292,7 @@ class _LogPageState extends State<LogPage> {
             for (final type in _mealTypes)
               DropdownMenuItem(value: type, child: Text(type)),
           ],
-          onChanged: (value) =>
-              setState(() => _mealType = value ?? _mealType),
+          onChanged: (value) => setState(() => _mealType = value ?? _mealType),
         ),
         TextField(
           controller: _foodsController,
@@ -310,14 +315,12 @@ class _LogPageState extends State<LogPage> {
         CheckboxListTile(
           title: const Text('Save as a favorite for one-tap re-logging'),
           value: _saveAsFavorite,
-          onChanged: (value) => setState(() => _saveAsFavorite = value ?? false),
+          onChanged: (value) =>
+              setState(() => _saveAsFavorite = value ?? false),
           controlAffinity: ListTileControlAffinity.leading,
           contentPadding: EdgeInsets.zero,
         ),
-        FilledButton(
-          onPressed: _saveMeal,
-          child: const Text('Log meal'),
-        ),
+        FilledButton(onPressed: _saveMeal, child: const Text('Log meal')),
         const Divider(height: 48),
         Text('Log a medication', style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),

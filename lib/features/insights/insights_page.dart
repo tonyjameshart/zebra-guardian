@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
 import '../../core/patterns/pattern_detector.dart';
-import '../../core/patterns/streak.dart';
 import '../../theme.dart';
 
 /// Insights: the on-device pattern detector run over everything in the
@@ -18,55 +17,36 @@ class InsightsPage extends StatefulWidget {
 }
 
 class _InsightsPageState extends State<InsightsPage> {
-  late Future<_InsightsData> _data;
+  late Stream<InsightsData> _stream;
 
   @override
   void initState() {
     super.initState();
-    _data = _load();
-  }
-
-  Future<_InsightsData> _load() async {
-    final symptoms = await widget.repository.symptoms();
-    final meals = await widget.repository.meals();
-    final medications = await widget.repository.medications();
-    final findings =
-        PatternDetector().detect(symptoms: symptoms, meals: meals);
-    final episodes = symptoms
-        .where((s) => s.severity >= PatternDetector.minSeverity)
-        .length;
-    final allTimes = [
-      for (final e in symptoms) e.timestamp,
-      for (final e in meals) e.timestamp,
-      for (final e in medications) e.timestamp,
-    ];
-    return _InsightsData(
-      findings: findings,
-      symptomCount: symptoms.length,
-      mealCount: meals.length,
-      episodeCount: episodes,
-      weekCounts: StreakCalculator.countsPerDay(allTimes, days: 7),
-    );
+    _stream = widget.repository.watchInsightsData();
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<_InsightsData>(
-      future: _data,
+    return StreamBuilder<InsightsData>(
+      stream: _stream,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
           return Center(
-              child: Text('Could not load insights: ${snapshot.error}'));
+            child: Text('Could not load insights: ${snapshot.error}'),
+          );
         }
-        final data = snapshot.data!;
+        final data = snapshot.data;
+        if (data == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
         return ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Text('Insights',
-                style: Theme.of(context).textTheme.headlineSmall),
+            Text('Insights', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
             Text(
               'Based on ${data.symptomCount} symptoms and '
@@ -82,11 +62,11 @@ class _InsightsPageState extends State<InsightsPage> {
                   child: Text(
                     data.episodeCount < PatternDetector.minHits
                         ? 'No patterns yet. The detector needs at least '
-                            '${PatternDetector.minHits} significant episodes '
-                            '(severity 3 or more) before it can look for '
-                            'patterns. You have ${data.episodeCount}.'
+                              '${PatternDetector.minHits} significant episodes '
+                              '(severity 3 or more) before it can look for '
+                              'patterns. You have ${data.episodeCount}.'
                         : 'No candidate patterns detected yet. Keep logging; '
-                            'patterns usually take about a week of data.',
+                              'patterns usually take about a week of data.',
                   ),
                 ),
               )
@@ -100,17 +80,21 @@ class _InsightsPageState extends State<InsightsPage> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.insights,
-                              color: Theme.of(context).colorScheme.primary),
+                          Icon(
+                            Icons.insights,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                           const SizedBox(width: AppSpacing.md),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(finding.factor,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium),
+                                Text(
+                                  finding.factor,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.titleMedium,
+                                ),
                                 const SizedBox(height: AppSpacing.xs),
                                 Text(finding.summary),
                               ],
@@ -118,7 +102,8 @@ class _InsightsPageState extends State<InsightsPage> {
                           ),
                           Chip(
                             label: Text(
-                                '${finding.hits} of ${finding.episodes}'),
+                              '${finding.hits} of ${finding.episodes}',
+                            ),
                           ),
                         ],
                       ),
@@ -166,8 +151,7 @@ class _InsightsPageState extends State<InsightsPage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('${counts[i]}',
-                            style: theme.textTheme.bodySmall),
+                        Text('${counts[i]}', style: theme.textTheme.bodySmall),
                         const SizedBox(height: AppSpacing.xs),
                         Container(
                           height: maxCount == 0
@@ -183,9 +167,12 @@ class _InsightsPageState extends State<InsightsPage> {
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          letters[
-                              today.subtract(Duration(days: counts.length - 1 - i)).weekday -
-                                  1],
+                          letters[today
+                                  .subtract(
+                                    Duration(days: counts.length - 1 - i),
+                                  )
+                                  .weekday -
+                              1],
                           style: theme.textTheme.bodySmall,
                         ),
                       ],
@@ -198,20 +185,4 @@ class _InsightsPageState extends State<InsightsPage> {
       ),
     );
   }
-}
-
-class _InsightsData {
-  const _InsightsData({
-    required this.findings,
-    required this.symptomCount,
-    required this.mealCount,
-    required this.episodeCount,
-    required this.weekCounts,
-  });
-
-  final List<PatternFinding> findings;
-  final int symptomCount;
-  final int mealCount;
-  final int episodeCount;
-  final List<int> weekCounts;
 }

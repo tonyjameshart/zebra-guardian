@@ -1,4 +1,9 @@
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:zebra_guardian/core/database/app_database.dart';
+import 'package:zebra_guardian/core/database/log_repository.dart';
 import 'package:zebra_guardian/features/scan/open_food_facts.dart';
 
 void main() {
@@ -47,5 +52,26 @@ void main() {
       },
     });
     expect(product!.label.allergenKeys, {'shellfish', 'sesame'});
+  });
+
+  test('ProductLookupService handles HTTP 429 rate limits', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repo = LogRepository(db);
+    final mockClient = MockClient((request) async {
+      return http.Response('Too many requests', 429);
+    });
+    final service = ProductLookupService(repo, client: mockClient);
+
+    expect(
+      () => service.lookup('123'),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          contains('Rate limit exceeded'),
+        ),
+      ),
+    );
+    await db.close();
   });
 }

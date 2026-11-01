@@ -1,4 +1,5 @@
 import '../models/log_entries.dart';
+import 'symptom_categorizer.dart';
 
 /// A candidate pattern: a meal factor that preceded a notable share of the
 /// user's recent significant symptom episodes.
@@ -7,6 +8,7 @@ class PatternFinding {
     required this.factor,
     required this.hits,
     required this.episodes,
+    this.symptomCategory,
   });
 
   /// Human-readable factor name, e.g. "Restaurant meals".
@@ -16,8 +18,15 @@ class PatternFinding {
   final int hits;
   final int episodes;
 
-  String get summary =>
-      '$factor preceded $hits of your last $episodes significant symptom episodes.';
+  /// Optional predominant category of symptoms (e.g. "gastrointestinal").
+  final String? symptomCategory;
+
+  String get summary {
+    if (symptomCategory != null && symptomCategory != 'other') {
+      return '$factor preceded $hits of your last $episodes significant $symptomCategory symptom episodes.';
+    }
+    return '$factor preceded $hits of your last $episodes significant symptom episodes.';
+  }
 }
 
 /// On-device pattern detection, generalized from the GG_PRO / Zebra Evidence
@@ -41,39 +50,59 @@ class PatternDetector {
     required List<SymptomEntry> symptoms,
     required List<MealEntry> meals,
   }) {
-    final episodes = symptoms
-        .where((s) => s.severity >= minSeverity)
-        .toList()
+    final episodes = symptoms.where((s) => s.severity >= minSeverity).toList()
       ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
     final recent = episodes.take(recentEpisodes).toList();
     if (recent.length < minHits) return const [];
 
+    final categorizer = SymptomCategorizer();
+    final categoryCounts = <String, int>{};
+    for (final episode in recent) {
+      final category = categorizer.categorize(episode.symptom);
+      categoryCounts[category] = (categoryCounts[category] ?? 0) + 1;
+    }
+    String? predominantCategory;
+    categoryCounts.forEach((cat, count) {
+      if (count / recent.length >= 0.6 && cat != 'other') {
+        predominantCategory = cat;
+      }
+    });
+
     var nonGfHits = 0;
     var restaurantHits = 0;
     for (final episode in recent) {
-      final windowStart =
-          episode.timestamp.subtract(const Duration(hours: windowHours));
-      final inWindow = meals.where((m) =>
-          !m.timestamp.isBefore(windowStart) &&
-          !m.timestamp.isAfter(episode.timestamp));
+      final windowStart = episode.timestamp.subtract(
+        const Duration(hours: windowHours),
+      );
+      final inWindow = meals.where(
+        (m) =>
+            !m.timestamp.isBefore(windowStart) &&
+            !m.timestamp.isAfter(episode.timestamp),
+      );
       if (inWindow.any((m) => !m.glutenFree)) nonGfHits++;
       if (inWindow.any((m) => m.ateOut)) restaurantHits++;
     }
 
     final findings = <PatternFinding>[];
     if (nonGfHits >= minHits) {
-      findings.add(PatternFinding(
-        factor: 'Non-gluten-free meals',
-        hits: nonGfHits,
-        episodes: recent.length,
-      ));
+      findings.add(
+        PatternFinding(
+          factor: 'Non-gluten-free meals',
+          hits: nonGfHits,
+          episodes: recent.length,
+          symptomCategory: predominantCategory,
+        ),
+      );
     }
     if (restaurantHits >= minHits) {
-      findings.add(PatternFinding(
-        factor: 'Restaurant meals',
-        hits: restaurantHits,
-        episodes: recent.length,
-      ));
+      findings.add(
+        PatternFinding(
+          factor: 'Restaurant meals',
+          hits: restaurantHits,
+          episodes: recent.length,
+          symptomCategory: predominantCategory,
+        ),
+      );
     }
     findings.sort((a, b) => b.hits.compareTo(a.hits));
     return findings;

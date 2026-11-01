@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
-import '../../core/models/log_entries.dart';
 import '../../core/models/product.dart';
 import '../../core/patterns/pattern_detector.dart';
-import '../../core/patterns/streak.dart';
 import '../../theme.dart';
 
 /// Today: the dashboard. A greeting, the streak, today's counts, one
@@ -32,47 +30,19 @@ class TodayPage extends StatefulWidget {
 }
 
 class _TodayPageState extends State<TodayPage> {
-  late Future<_TodayData> _data;
+  late Stream<TodayData> _stream;
 
   @override
   void initState() {
     super.initState();
-    _data = _load();
+    _stream = widget.repository.watchTodayData();
   }
-
-  Future<_TodayData> _load() async {
-    final symptoms = await widget.repository.symptoms();
-    final meals = await widget.repository.meals();
-    final medications = await widget.repository.medications();
-    final favorites = await widget.repository.favorites();
-    final now = DateTime.now();
-    bool isToday(DateTime t) =>
-        t.year == now.year && t.month == now.month && t.day == now.day;
-    final allTimes = [
-      for (final e in symptoms) e.timestamp,
-      for (final e in meals) e.timestamp,
-      for (final e in medications) e.timestamp,
-    ];
-    return _TodayData(
-      todaySymptoms: symptoms.where((e) => isToday(e.timestamp)).toList(),
-      todayMeals: meals.where((e) => isToday(e.timestamp)).toList(),
-      todayMedications:
-          medications.where((e) => isToday(e.timestamp)).toList(),
-      lastSymptom: symptoms.isEmpty ? null : symptoms.first,
-      lastMeal: meals.isEmpty ? null : meals.first,
-      streak: StreakCalculator.currentStreak(allTimes, now: now),
-      findings: PatternDetector().detect(symptoms: symptoms, meals: meals),
-      favorites: favorites,
-      hasHistory: allTimes.isNotEmpty,
-    );
-  }
-
-  void _reload() => setState(() => _data = _load());
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _relogMeal({
@@ -88,7 +58,6 @@ class _TodayPageState extends State<TodayPage> {
       ateOut: ateOut,
     );
     _snack('Logged again: $mealType');
-    _reload();
   }
 
   Future<void> _relogFavorite(FavoriteItem favorite) async {
@@ -114,11 +83,26 @@ class _TodayPageState extends State<TodayPage> {
   }
 
   static const _months = [
-    'January', 'February', 'March', 'April', 'May', 'June', 'July',
-    'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
   static const _weekdays = [
-    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
     'Sunday',
   ];
 
@@ -136,16 +120,20 @@ class _TodayPageState extends State<TodayPage> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<_TodayData>(
-      future: _data,
+    return StreamBuilder<TodayData>(
+      stream: _stream,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
           return Center(child: Text('Could not load today: ${snapshot.error}'));
         }
-        final data = snapshot.data!;
+        final data = snapshot.data;
+        if (data == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
@@ -156,11 +144,13 @@ class _TodayPageState extends State<TodayPage> {
             Text(
               _dateLine(),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            if (!data.hasHistory) _welcomeCard(context) else ...[
+            if (!data.hasHistory)
+              _welcomeCard(context)
+            else ...[
               _streakCard(context, data),
               const SizedBox(height: AppSpacing.md),
             ],
@@ -174,8 +164,10 @@ class _TodayPageState extends State<TodayPage> {
               ],
               if (data.favorites.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.lg),
-                Text('Favorites',
-                    style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  'Favorites',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const SizedBox(height: AppSpacing.sm),
                 Wrap(
                   spacing: AppSpacing.sm,
@@ -250,11 +242,12 @@ class _TodayPageState extends State<TodayPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.waving_hand,
-                size: 32, color: theme.colorScheme.primary),
+            Icon(Icons.waving_hand, size: 32, color: theme.colorScheme.primary),
             const SizedBox(height: AppSpacing.sm),
-            Text('Welcome to Zebra Guardian',
-                style: theme.textTheme.titleLarge),
+            Text(
+              'Welcome to Zebra Guardian',
+              style: theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: AppSpacing.sm),
             const Text(
               'Log a symptom, a meal, or a medication, and the app starts '
@@ -274,9 +267,10 @@ class _TodayPageState extends State<TodayPage> {
     );
   }
 
-  Widget _streakCard(BuildContext context, _TodayData data) {
+  Widget _streakCard(BuildContext context, TodayData data) {
     final theme = Theme.of(context);
-    final todayCount = data.todaySymptoms.length +
+    final todayCount =
+        data.todaySymptoms.length +
         data.todayMeals.length +
         data.todayMedications.length;
     return Card(
@@ -306,8 +300,8 @@ class _TodayPageState extends State<TodayPage> {
                     todayCount == 0
                         ? 'Nothing logged yet today.'
                         : 'Today: ${data.todaySymptoms.length} symptoms, '
-                            '${data.todayMeals.length} meals, '
-                            '${data.todayMedications.length} medications.',
+                              '${data.todayMeals.length} meals, '
+                              '${data.todayMedications.length} medications.',
                   ),
                 ],
               ),
@@ -329,8 +323,11 @@ class _TodayPageState extends State<TodayPage> {
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Row(
             children: [
-              Icon(Icons.qr_code_scanner,
-                  size: 40, color: theme.colorScheme.onPrimaryContainer),
+              Icon(
+                Icons.qr_code_scanner,
+                size: 40,
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -351,8 +348,10 @@ class _TodayPageState extends State<TodayPage> {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right,
-                  color: theme.colorScheme.onPrimaryContainer),
+              Icon(
+                Icons.chevron_right,
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
             ],
           ),
         ),
@@ -395,8 +394,10 @@ class _TodayPageState extends State<TodayPage> {
     return Card(
       color: theme.colorScheme.secondaryContainer,
       child: ListTile(
-        leading: Icon(Icons.insights,
-            color: theme.colorScheme.onSecondaryContainer),
+        leading: Icon(
+          Icons.insights,
+          color: theme.colorScheme.onSecondaryContainer,
+        ),
         title: Text(
           'Pattern to watch',
           style: TextStyle(color: theme.colorScheme.onSecondaryContainer),
@@ -405,15 +406,18 @@ class _TodayPageState extends State<TodayPage> {
           finding.summary,
           style: TextStyle(color: theme.colorScheme.onSecondaryContainer),
         ),
-        trailing: Icon(Icons.chevron_right,
-            color: theme.colorScheme.onSecondaryContainer),
+        trailing: Icon(
+          Icons.chevron_right,
+          color: theme.colorScheme.onSecondaryContainer,
+        ),
         onTap: widget.onShowInsights,
       ),
     );
   }
 
-  Widget _todayEntries(BuildContext context, _TodayData data) {
-    final total = data.todaySymptoms.length +
+  Widget _todayEntries(BuildContext context, TodayData data) {
+    final total =
+        data.todaySymptoms.length +
         data.todayMeals.length +
         data.todayMedications.length;
     if (total == 0) {
@@ -430,10 +434,7 @@ class _TodayPageState extends State<TodayPage> {
             subtitle: Text(_time(e.timestamp)),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
-              onPressed: () async {
-                await widget.repository.deleteSymptom(e.id);
-                _reload();
-              },
+              onPressed: () => widget.repository.deleteSymptom(e.id),
             ),
           ),
         for (final e in data.todayMeals)
@@ -450,10 +451,7 @@ class _TodayPageState extends State<TodayPage> {
             ),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
-              onPressed: () async {
-                await widget.repository.deleteMeal(e.id);
-                _reload();
-              },
+              onPressed: () => widget.repository.deleteMeal(e.id),
             ),
           ),
         for (final e in data.todayMedications)
@@ -463,37 +461,10 @@ class _TodayPageState extends State<TodayPage> {
             subtitle: Text(_time(e.timestamp)),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
-              onPressed: () async {
-                await widget.repository.deleteMedication(e.id);
-                _reload();
-              },
+              onPressed: () => widget.repository.deleteMedication(e.id),
             ),
           ),
       ],
     );
   }
-}
-
-class _TodayData {
-  const _TodayData({
-    required this.todaySymptoms,
-    required this.todayMeals,
-    required this.todayMedications,
-    required this.lastSymptom,
-    required this.lastMeal,
-    required this.streak,
-    required this.findings,
-    required this.favorites,
-    required this.hasHistory,
-  });
-
-  final List<SymptomEntry> todaySymptoms;
-  final List<MealEntry> todayMeals;
-  final List<MedicationEntry> todayMedications;
-  final SymptomEntry? lastSymptom;
-  final MealEntry? lastMeal;
-  final int streak;
-  final List<PatternFinding> findings;
-  final List<FavoriteItem> favorites;
-  final bool hasHistory;
 }
