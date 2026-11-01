@@ -41,3 +41,6 @@ hooks:
   user_defines:
     sqlite3:
       source: sqlcipher
+
+dependency_overrides:
+  archive: 4.6.0
