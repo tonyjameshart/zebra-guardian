@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../core/models/log_entries.dart';
 import '../../core/patterns/pattern_detector.dart';
 import '../../theme.dart';
 import '../evidence/doctor_report.dart';
+import '../evidence/doctor_report_pdf.dart';
 import '../evidence/fhir_export_service.dart';
+import 'doctor_report_pdf_page.dart';
 
 enum _ExportFormat { doctorReport, fhirJson }
 
@@ -24,6 +27,9 @@ class _CarePageState extends State<CarePage> {
   _ExportFormat _format = _ExportFormat.doctorReport;
   String? _output;
   bool _busy = false;
+  List<SymptomEntry> _lastSymptoms = const [];
+  List<MealEntry> _lastMeals = const [];
+  List<PatternFinding> _lastFindings = const [];
 
   Future<void> _buildExport() async {
     setState(() => _busy = true);
@@ -32,6 +38,9 @@ class _CarePageState extends State<CarePage> {
     final medications = await widget.repository.medications();
     final findings = PatternDetector().detect(symptoms: symptoms, meals: meals);
     final now = DateTime.now();
+    _lastSymptoms = symptoms;
+    _lastMeals = meals;
+    _lastFindings = findings;
 
     String result;
     if (_format == _ExportFormat.doctorReport) {
@@ -58,6 +67,23 @@ class _CarePageState extends State<CarePage> {
       _output = result;
       _busy = false;
     });
+  }
+
+  /// Generates the printable PDF on-device (no network) and opens a
+  /// preview with print and share actions.
+  Future<void> _openPdf() async {
+    final model = buildDoctorReportModel(
+      displayName: 'Me',
+      symptoms: _lastSymptoms,
+      meals: _lastMeals,
+      findings: _lastFindings,
+      generatedAt: DateTime.now(),
+    );
+    final bytes = await buildDoctorReportPdf(model);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => DoctorReportPdfPage(bytes: bytes)),
+    );
   }
 
   void _copyToClipboard() {
@@ -131,6 +157,14 @@ class _CarePageState extends State<CarePage> {
                 tooltip: 'Copy to clipboard',
                 onPressed: _copyToClipboard,
               ),
+              if (_format == _ExportFormat.doctorReport) ...[
+                const SizedBox(width: AppSpacing.sm),
+                IconButton.filledTonal(
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  tooltip: 'Printable PDF',
+                  onPressed: _openPdf,
+                ),
+              ],
             ],
           ],
         ),
