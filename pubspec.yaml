@@ -32,6 +32,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/mascot/zebra_mascot.png
+    - assets/mascot/zebra_knight.png
 
 # Build the sqlite3 native library from SQLCipher sources, so the local
 # store is encrypted at rest (sqlite3 v3 source selection). The database
