@@ -1,4 +1,4 @@
-# Zebra Guardian: development notes
+﻿# Zebra Guardian: development notes
 
 Started 2026-10-27 by Cosmo at Tony's direction. One app for the chronic
 illness community, with focus on the rare-disease ("zebra") community:
@@ -53,6 +53,7 @@ the GG\_PRO FhirExportService (branch cosmo/hardening-2026-10-26).
   payoff), and a duplication scan (repeated lines are generated
   Drift code and one-line layout idioms; no shared-widget
   extraction was worth the risk this round).
+- 2026-11-02: App icon: custom zebra-head launcher icon from Tony's approved artwork. Full-bleed 1024x1024 master (app-icon-master.png, repo root): the source art's rounded-corner white exterior was flood-filled and edge-smeared to the sampled cream (#FFE9B8) so the shipped icon has no white corners. Android: legacy mipmaps (mdpi-xxxhdpi) regenerated from the master, plus an adaptive icon (mipmap-anydpi-v26/ic_launcher.xml) with the head as @mipmap/ic_launcher_foreground on @color/ic_launcher_background (#FFE9B8). iOS: all 15 AppIcon.appiconset PNGs regenerated from the same master (RGB, no alpha); Contents.json filenames unchanged and still matching.
 - 2026-11-01: Nine-item build day (each its own commit, analyze clean
 and full tests passing at every step; tests grew 37 to 93).
 Checkpoint 6e417dc first committed previously uncommitted work found
@@ -136,13 +137,13 @@ comments, UI copy, and store listings alike.
 
 Flutter is already up to date on channel stable
 
-Flutter 3.47.8 • channel stable • https://github.com/flutter/flutter.git
+Flutter 3.47.8 â€¢ channel stable â€¢ https://github.com/flutter/flutter.git
 
-Framework • revision 737ba8f885 (5 days ago) • 2026-10-22 21:37:31 -0700
+Framework â€¢ revision 737ba8f885 (5 days ago) â€¢ 2026-10-22 21:37:31 -0700
 
-Engine • hash dfd2e6cb7d319db05e3bf1503f3e2ac60f6288a2 (revision cf636b1dfb) (4 days ago) • 2026-10-23 02:13:38.000Z
+Engine â€¢ hash dfd2e6cb7d319db05e3bf1503f3e2ac60f6288a2 (revision cf636b1dfb) (4 days ago) â€¢ 2026-10-23 02:13:38.000Z
 
-Tools • Dart 3.13.7 • DevTools 2.60.0
+Tools â€¢ Dart 3.13.7 â€¢ DevTools 2.60.0
 
 PS D:\\code\\Mobile\_Apps\\flutter\_app\\Zebra\_Guardian> flutter pub get
 
@@ -232,15 +233,15 @@ PS D:\\code\\Mobile\_Apps\\flutter\_app\\Zebra\_Guardian> flutter doctor
 
 Doctor summary (to see all details, run flutter doctor -v):
 
-\[√] Flutter (Channel stable, 3.47.8, on Microsoft Windows \[Version 10.0.28020.3292], locale en-US)
+\[âˆš] Flutter (Channel stable, 3.47.8, on Microsoft Windows \[Version 10.0.28020.3292], locale en-US)
 
-\[√] Windows Version (Windows 11 or higher, 26H1, 2009)
+\[âˆš] Windows Version (Windows 11 or higher, 26H1, 2009)
 
 \[!] Android toolchain - develop for Android devices (Android SDK version 37.0.0)
 
 &#x20;   ! Some Android licenses not accepted. To resolve this, run: flutter doctor --android-licenses
 
-\[√] Chrome - develop for the web
+\[âˆš] Chrome - develop for the web
 
 \[X] Visual Studio - develop Windows apps
 
@@ -250,9 +251,9 @@ Doctor summary (to see all details, run flutter doctor -v):
 
 &#x20;     Please install the "Desktop development with C++" workload, including all of its default components
 
-\[√] Connected device (4 available)
+\[âˆš] Connected device (4 available)
 
-\[√] Network resources
+\[âˆš] Network resources
 
 
 
