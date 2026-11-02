@@ -51,6 +51,19 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
     _loadSettings();
   }
 
+  bool _artworkPrecached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_artworkPrecached) return;
+    _artworkPrecached = true;
+    // Warm the bundled mascot artwork so the first welcome card and
+    // later theme switches do not wait on an image decode.
+    precacheImage(const AssetImage(ZebraMascot.softAsset), context);
+    precacheImage(const AssetImage(ZebraMascot.knightAsset), context);
+  }
+
   Future<void> _loadSettings() async {
     final themeKey = await widget.repository.getSetting('theme_id');
     final onboarded =

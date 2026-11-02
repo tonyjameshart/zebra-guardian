@@ -37,6 +37,22 @@ the GG\_PRO FhirExportService (branch cosmo/hardening-2026-10-26).
 
 ## Progress log
 
+- 2026-11-02: Mascot artwork + refactor pass. The mascot is now
+  bundled artwork, not code-drawn: Cute and Soft shows the storybook
+  zebra (assets/mascot/zebra_mascot.png), Retro Fantasy shows the
+  armored pixel-knight zebra (assets/mascot/zebra_knight.png), and
+  Clinical Clean shows no mascot at all (ZebraMascot collapses to a
+  zero-size box under that theme; cards and empty states begin with
+  their text). Both images were resized to 720 px wide and
+  palette-optimized (storybook 640,343 to 55,903 bytes; knight
+  979,443 to 172,000 bytes) and are precached at startup so theme
+  switches do not flash. Analyzer clean and the full suite green.
+  Checked and deliberately left alone: the pages' eager ListViews
+  (list sizes are a day's entries or a pantry shelf, and pages mix
+  headers, actions, and items, so builders would be churn without
+  payoff), and a duplication scan (repeated lines are generated
+  Drift code and one-line layout idioms; no shared-widget
+  extraction was worth the risk this round).
 - 2026-11-01: Nine-item build day (each its own commit, analyze clean
 and full tests passing at every step; tests grew 37 to 93).
 Checkpoint 6e417dc first committed previously uncommitted work found
