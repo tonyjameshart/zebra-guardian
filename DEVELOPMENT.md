@@ -37,6 +37,18 @@ the GG\_PRO FhirExportService (branch cosmo/hardening-2026-10-26).
 
 ## Progress log
 
+- 2026-11-02: Pink mascot artwork (v6). At Tony's direction the
+  zebra's muzzle and inner ears are now a soft pink, and the
+  storybook zebra also has dark brown hooves matching the outline
+  (the knight already had them; the icon is head-only). All three
+  artworks were reprocessed the same way as the rounds before:
+  storybook and knight trimmed, resized to 720 px wide, and
+  palette-optimized at the same asset paths; the launcher icon was
+  rebuilt from the pink head artwork with the same full-bleed
+  flood-fill/smear method (master at repo root; Android legacy +
+  adaptive and all 15 iOS icons regenerated; adaptive background
+  cream re-sampled from the new artwork as #FFE8BB). Analyzer
+  clean and the full suite green.
 - 2026-11-02: Mascot artwork + refactor pass. The mascot is now
   bundled artwork, not code-drawn: Cute and Soft shows the storybook
   zebra (assets/mascot/zebra_mascot.png), Retro Fantasy shows the
