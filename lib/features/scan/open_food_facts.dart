@@ -86,10 +86,37 @@ class ProductLookupService {
   /// Returns the product (from cache when present), or null when the
   /// barcode is unknown to Open Food Facts and not cached. Throws on
   /// network failure or timeout so the caller can offer the manual path.
+  ///
+  /// A barcode Open Food Facts does not know is a normal miss, not an
+  /// error: the API answers it with HTTP 404 (and a "status": 0 body),
+  /// which maps to null here so the caller shows its not-found path.
+  /// UPC-A codes are sometimes stored under their zero-padded EAN-13
+  /// spelling, and the reverse, so both spellings are tried.
   Future<CachedProduct?> lookup(String barcode) async {
     final cached = await _repository.cachedProduct(barcode);
     if (cached != null) return cached;
 
+    for (final candidate in _spellings(barcode)) {
+      if (candidate != barcode) {
+        final altCached = await _repository.cachedProduct(candidate);
+        if (altCached != null) return altCached;
+      }
+      final product = await _fetch(candidate);
+      if (product != null) return product;
+    }
+    return null;
+  }
+
+  static List<String> _spellings(String barcode) {
+    final digits = barcode.trim();
+    if (digits.length == 12) return [digits, '0$digits'];
+    if (digits.length == 13 && digits.startsWith('0')) {
+      return [digits, digits.substring(1)];
+    }
+    return [digits];
+  }
+
+  Future<CachedProduct?> _fetch(String barcode) async {
     final uri = Uri.parse('$_endpoint$barcode.json');
     try {
       final response = await _client
@@ -99,6 +126,11 @@ class ProductLookupService {
           )
           .timeout(timeoutDuration);
 
+      if (response.statusCode == 404) {
+        // Unknown barcode. The body carries "status": 0; the miss is
+        // the answer, not a failure.
+        return null;
+      }
       if (response.statusCode == 429) {
         throw StateError('Rate limit exceeded. Please try again in a moment.');
       } else if (response.statusCode >= 500) {

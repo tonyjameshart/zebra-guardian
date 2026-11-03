@@ -74,4 +74,41 @@ void main() {
     );
     await db.close();
   });
+
+  test('an HTTP 404 miss returns null instead of throwing', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repo = LogRepository(db);
+    final mockClient = MockClient((request) async {
+      return http.Response('{"status": 0, "status_verbose": "product not found"}', 404);
+    });
+    final service = ProductLookupService(repo, client: mockClient);
+
+    expect(await service.lookup('830028000153'), isNull);
+    await db.close();
+  });
+
+  test('a UPC-A miss retries the zero-padded EAN-13 spelling', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repo = LogRepository(db);
+    final seen = <String>[];
+    final mockClient = MockClient((request) async {
+      seen.add(request.url.path);
+      if (request.url.path.endsWith('/0830028000153.json')) {
+        return http.Response(
+          '{"status": 1, "product": {"product_name": "Padded Gum", '
+          '"allergens_tags": []}}',
+          200,
+        );
+      }
+      return http.Response('{"status": 0}', 404);
+    });
+    final service = ProductLookupService(repo, client: mockClient);
+
+    final product = await service.lookup('830028000153');
+    expect(product, isNotNull);
+    expect(product!.name, 'Padded Gum');
+    expect(product.barcode, '0830028000153');
+    expect(seen.length, 2);
+    await db.close();
+  });
 }
