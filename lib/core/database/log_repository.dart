@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 
 import '../../features/medications/medication_schedule.dart';
 import '../../features/pantry/pantry.dart';
+import '../../features/recipes/recipe.dart';
 import '../models/allergy_profile.dart';
 import '../models/log_entries.dart';
 import '../models/product.dart';
@@ -660,6 +661,7 @@ class LogRepository {
       'medicationSchedules': [
         for (final s in await medicationSchedules()) s.toJson(),
       ],
+      'recipes': [for (final r in await recipes()) r.toJson()],
     };
   }
 
@@ -683,6 +685,7 @@ class LogRepository {
       await _db.delete(_db.watchedTriggerRows).go();
       await _db.delete(_db.pantryItemRows).go();
       await _db.delete(_db.medicationScheduleRows).go();
+      await _db.delete(_db.recipeRows).go();
 
       for (final json in rows('symptoms')) {
         final e = SymptomEntry.fromJson(json);
@@ -800,6 +803,20 @@ class LogRepository {
                 glutenStatus: Value(schedule.glutenStatus.storageKey),
                 active: Value(schedule.active),
                 createdAt: schedule.createdAt,
+              ),
+            );
+      }
+      for (final json in rows('recipes')) {
+        final recipe = Recipe.fromJson(json);
+        await _db.into(_db.recipeRows).insert(
+              RecipeRowsCompanion.insert(
+                id: recipe.id,
+                title: recipe.title,
+                source: Value(recipe.source),
+                ingredients: Value(_storeLines(recipe.ingredients)),
+                steps: Value(_storeLines(recipe.steps)),
+                notes: Value(recipe.notes),
+                createdAt: recipe.createdAt,
               ),
             );
       }
@@ -924,6 +941,89 @@ class LogRepository {
           ..orderBy([(t) => OrderingTerm.asc(t.name)]))
         .watch()
         .map((rows) => rows.map(_scheduleFromRow).toList());
+  }
+
+  // Recipes ---------------------------------------------------------------
+
+  Recipe _recipeFromRow(RecipeRow row) => Recipe(
+        id: row.id,
+        title: row.title,
+        source: row.source,
+        ingredients: _linesOf(row.ingredients),
+        steps: _linesOf(row.steps),
+        notes: row.notes,
+        createdAt: row.createdAt,
+      );
+
+  static List<String> _linesOf(String stored) => [
+        for (final line in stored.split('\n'))
+          if (line.trim().isNotEmpty) line.trim(),
+      ];
+
+  static String _storeLines(List<String> lines) => [
+        for (final line in lines)
+          if (line.trim().isNotEmpty) line.trim(),
+      ].join('\n');
+
+  Future<Recipe> addRecipe({
+    required String title,
+    String source = '',
+    List<String> ingredients = const [],
+    List<String> steps = const [],
+    String notes = '',
+    DateTime? at,
+  }) async {
+    final recipe = Recipe(
+      id: _newId(),
+      title: title,
+      source: source,
+      ingredients: ingredients,
+      steps: steps,
+      notes: notes,
+      createdAt: at ?? DateTime.now(),
+    );
+    await _db.into(_db.recipeRows).insert(
+          RecipeRowsCompanion.insert(
+            id: recipe.id,
+            title: recipe.title,
+            source: Value(recipe.source),
+            ingredients: Value(_storeLines(recipe.ingredients)),
+            steps: Value(_storeLines(recipe.steps)),
+            notes: Value(recipe.notes),
+            createdAt: recipe.createdAt,
+          ),
+        );
+    return recipe;
+  }
+
+  Future<void> updateRecipe(Recipe recipe) async {
+    await (_db.update(_db.recipeRows)..where((t) => t.id.equals(recipe.id)))
+        .write(
+      RecipeRowsCompanion(
+        title: Value(recipe.title),
+        source: Value(recipe.source),
+        ingredients: Value(_storeLines(recipe.ingredients)),
+        steps: Value(_storeLines(recipe.steps)),
+        notes: Value(recipe.notes),
+      ),
+    );
+  }
+
+  Future<List<Recipe>> recipes() async {
+    final rows = await (_db.select(_db.recipeRows)
+          ..orderBy([(t) => OrderingTerm.asc(t.title)]))
+        .get();
+    return rows.map(_recipeFromRow).toList();
+  }
+
+  Future<void> deleteRecipe(String id) =>
+      (_db.delete(_db.recipeRows)..where((t) => t.id.equals(id))).go();
+
+  Stream<List<Recipe>> watchRecipes() {
+    return (_db.select(_db.recipeRows)
+          ..orderBy([(t) => OrderingTerm.asc(t.title)]))
+        .watch()
+        .map((rows) => rows.map(_recipeFromRow).toList());
   }
 
   Stream<AllergyProfile> watchProfile() {

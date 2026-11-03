@@ -8,6 +8,7 @@ import '../../core/models/product.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
 import '../import/import_pantry_photo_page.dart';
+import '../recipes/recipes_page.dart';
 import '../scan/scan_page.dart';
 import '../scan/verdict_engine.dart';
 import 'pantry.dart';
@@ -244,6 +245,22 @@ class _PantryPageState extends State<PantryPage> {
               onPressed: _photoImport,
               icon: const Icon(Icons.photo_camera),
               label: const Text('Import from a packaging photo'),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.menu_book),
+                title: const Text('Recipes'),
+                subtitle: const Text(
+                  'Saved recipes, by hand or from a cookbook photo',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => RecipesPage(repository: widget.repository),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
             if (items.isEmpty)

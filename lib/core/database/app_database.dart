@@ -153,6 +153,22 @@ class PantryItemRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Saved recipes (schema v7): typed in by hand or imported from a
+/// cookbook or magazine photo. Ingredients and steps are stored as
+/// newline-joined text, one entry per line, in reading order.
+class RecipeRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+  TextColumn get source => text().withDefault(const Constant(''))();
+  TextColumn get ingredients => text().withDefault(const Constant(''))();
+  TextColumn get steps => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// One-tap re-log templates: favorite meals and favorite scanned
 /// products. Payload is JSON whose shape depends on kind.
 class FavoriteRows extends Table {
@@ -183,13 +199,14 @@ class FavoriteRows extends Table {
     PantryItemRows,
     AppSettingsRows,
     MedicationScheduleRows,
+    RecipeRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -213,6 +230,9 @@ class AppDatabase extends _$AppDatabase {
           if (from < 6) {
             await m.createTable(medicationScheduleRows);
             await m.addColumn(medicationLogs, medicationLogs.status);
+          }
+          if (from < 7) {
+            await m.createTable(recipeRows);
           }
         },
       );
