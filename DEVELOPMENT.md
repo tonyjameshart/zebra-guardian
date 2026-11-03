@@ -271,3 +271,19 @@ Doctor summary (to see all details, run flutter doctor -v):
 
 ! Doctor found issues in 2 categories.
 
+- 2026-11-03: BCBI readiness pass (v7). At Tony's direction, the app
+  was audited against what Brown's BCBI will evaluate for the RI
+  Innovation Voucher (FHIR validation, pattern detection scoring,
+  data standards). FHIR export v2: vitals now export as LOINC-coded
+  Observations (8867-4 heart rate, 85354-9 BP panel) with UCUM units
+  and body position; symptom severity is a structured component;
+  skipped medications export as "not-taken"; findings carry hits /
+  episodes / share components; a Provenance resource records the
+  on-device generation. New research package: tidy de-identified
+  CSV (no note text), a data dictionary CSV, and a data quality
+  report (coverage, completeness, adherence), all offered from the
+  Care page beside the Doctor Report and FHIR bundle. New detector
+  evaluation harness: episode-level scoring against supplied ground
+  truth labels (sensitivity, specificity, precision, F1) plus a
+  parser for the 90-day synthetic dataset format. Gap analysis:
+  ~/workspace/zebra-guardians/bcbi-readiness-2026-11-03.md.

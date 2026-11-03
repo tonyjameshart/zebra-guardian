@@ -4444,16 +4444,7 @@ class $$SymptomLogsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$SymptomLogsTable, SymptomLog>(table),
-                  BaseReferences<_$AppDatabase, $SymptomLogsTable, SymptomLog>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -4690,16 +4681,7 @@ class $$MealLogsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$MealLogsTable, MealLog>(table),
-                  BaseReferences<_$AppDatabase, $MealLogsTable, MealLog>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -4917,16 +4899,7 @@ class $$MedicationLogsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$MedicationLogsTable, MedicationLog>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $MedicationLogsTable,
-                    MedicationLog
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -5131,18 +5104,7 @@ class $$AllergyProfileRowsTableTableManager
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$AllergyProfileRowsTable, AllergyProfileRow>(
-                    table,
-                  ),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $AllergyProfileRowsTable,
-                    AllergyProfileRow
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -5415,16 +5377,7 @@ class $$ProductCacheRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$ProductCacheRowsTable, ProductCacheRow>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $ProductCacheRowsTable,
-                    ProductCacheRow
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -5624,16 +5577,7 @@ class $$FavoriteRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$FavoriteRowsTable, FavoriteRow>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $FavoriteRowsTable,
-                    FavoriteRow
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -5868,16 +5812,7 @@ class $$VitalLogsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$VitalLogsTable, VitalLog>(table),
-                  BaseReferences<_$AppDatabase, $VitalLogsTable, VitalLog>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -6045,18 +5980,7 @@ class $$WatchedTriggerRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$WatchedTriggerRowsTable, WatchedTriggerRow>(
-                    table,
-                  ),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $WatchedTriggerRowsTable,
-                    WatchedTriggerRow
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -6283,16 +6207,7 @@ class $$PantryItemRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$PantryItemRowsTable, PantryItemRow>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $PantryItemRowsTable,
-                    PantryItemRow
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -6441,16 +6356,7 @@ class $$AppSettingsRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$AppSettingsRowsTable, AppSettingsRow>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $AppSettingsRowsTable,
-                    AppSettingsRow
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -6705,19 +6611,7 @@ class $$MedicationScheduleRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<
-                    $MedicationScheduleRowsTable,
-                    MedicationScheduleRow
-                  >(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $MedicationScheduleRowsTable,
-                    MedicationScheduleRow
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),

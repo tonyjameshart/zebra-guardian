@@ -8,10 +8,11 @@ import '../../theme.dart';
 import '../evidence/doctor_report.dart';
 import '../evidence/doctor_report_pdf.dart';
 import '../evidence/fhir_export_service.dart';
+import '../evidence/research_export_service.dart';
 import 'backup_section.dart';
 import 'doctor_report_pdf_page.dart';
 
-enum _ExportFormat { doctorReport, fhirJson }
+enum _ExportFormat { doctorReport, fhirJson, researchCsv, dataQuality }
 
 /// Care: the care team evidence layer. Generates the Doctor Report or
 /// FHIR R4 JSON export from the local store completely on-device.
@@ -32,11 +33,19 @@ class _CarePageState extends State<CarePage> {
   List<MealEntry> _lastMeals = const [];
   List<PatternFinding> _lastFindings = const [];
 
+  String get _formatLabel => switch (_format) {
+        _ExportFormat.doctorReport => 'Doctor Report',
+        _ExportFormat.fhirJson => 'FHIR R4 JSON export',
+        _ExportFormat.researchCsv => 'Research CSV',
+        _ExportFormat.dataQuality => 'Data Quality Report',
+      };
+
   Future<void> _buildExport() async {
     setState(() => _busy = true);
     final symptoms = await widget.repository.symptoms();
     final meals = await widget.repository.meals();
     final medications = await widget.repository.medications();
+    final vitals = await widget.repository.vitals();
     final findings = PatternDetector().detect(symptoms: symptoms, meals: meals);
     final now = DateTime.now();
     _lastSymptoms = symptoms;
@@ -44,22 +53,56 @@ class _CarePageState extends State<CarePage> {
     _lastFindings = findings;
 
     String result;
-    if (_format == _ExportFormat.doctorReport) {
-      result = buildDoctorReport(
-        displayName: 'Me',
-        symptoms: symptoms,
-        meals: meals,
-        findings: findings,
-        generatedAt: now,
-      );
-    } else {
-      result = const FhirExportService().buildBundleJson(
-        symptoms: symptoms,
-        meals: meals,
-        medications: medications,
-        findings: findings,
-        generatedAt: now,
-      );
+    switch (_format) {
+      case _ExportFormat.doctorReport:
+        result = buildDoctorReport(
+          displayName: 'Me',
+          symptoms: symptoms,
+          meals: meals,
+          findings: findings,
+          generatedAt: now,
+        );
+      case _ExportFormat.fhirJson:
+        result = const FhirExportService().buildBundleJson(
+          symptoms: symptoms,
+          meals: meals,
+          medications: medications,
+          vitals: vitals,
+          findings: findings,
+          generatedAt: now,
+        );
+      case _ExportFormat.researchCsv:
+        result = const ResearchExportService().buildResearchCsv(
+          symptoms: symptoms,
+          meals: meals,
+          medications: medications,
+          vitals: vitals,
+        );
+      case _ExportFormat.dataQuality:
+        final bundle = const FhirExportService().buildBundle(
+          symptoms: symptoms,
+          meals: meals,
+          medications: medications,
+          vitals: vitals,
+          findings: findings,
+          generatedAt: now,
+        );
+        final counts = <String, int>{};
+        for (final entry in bundle['entry'] as List<dynamic>) {
+          final resource =
+              (entry as Map<String, dynamic>)['resource'] as Map<String, dynamic>;
+          final type = resource['resourceType'] as String;
+          counts[type] = (counts[type] ?? 0) + 1;
+        }
+        result = const ResearchExportService().buildDataQualityReport(
+          symptoms: symptoms,
+          meals: meals,
+          medications: medications,
+          vitals: vitals,
+          findingsCount: findings.length,
+          fhirResourceCounts: counts,
+          generatedAt: now,
+        );
     }
 
     if (!mounted) return;
@@ -91,13 +134,7 @@ class _CarePageState extends State<CarePage> {
     if (output == null) return;
     Clipboard.setData(ClipboardData(text: output));
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          _format == _ExportFormat.doctorReport
-              ? 'Doctor Report copied to clipboard.'
-              : 'FHIR R4 JSON export copied to clipboard.',
-        ),
-      ),
+      SnackBar(content: Text('$_formatLabel copied to clipboard.')),
     );
   }
 
@@ -110,24 +147,37 @@ class _CarePageState extends State<CarePage> {
         Text('Care Team Evidence', style: theme.textTheme.headlineSmall),
         const SizedBox(height: AppSpacing.sm),
         const Text(
-          'Build an evidence export on this device for your care team. '
-          'Choose between a Doctor Report (Markdown summary) or a '
-          'standard FHIR R4 JSON collection bundle. The FHIR bundle is '
-          'de-identified: the patient is listed only as '
-          '"zebra-guardian-user".',
+          'Build an evidence export on this device for your care team '
+          'or a research team. Doctor Report is a readable summary. '
+          'FHIR R4 is the standard bundle, now including vitals. '
+          'Research CSV is a de-identified tidy table with no note '
+          'text. Data Quality measures coverage and completeness. '
+          'Every export is de-identified: the patient is listed only '
+          'as "zebra-guardian-user".',
         ),
         const SizedBox(height: AppSpacing.md),
         SegmentedButton<_ExportFormat>(
+          showSelectedIcon: false,
           segments: const [
             ButtonSegment(
               value: _ExportFormat.doctorReport,
-              label: Text('Doctor Report'),
+              label: Text('Report'),
               icon: Icon(Icons.description_outlined),
             ),
             ButtonSegment(
               value: _ExportFormat.fhirJson,
-              label: Text('FHIR R4 JSON'),
+              label: Text('FHIR R4'),
               icon: Icon(Icons.code),
+            ),
+            ButtonSegment(
+              value: _ExportFormat.researchCsv,
+              label: Text('CSV'),
+              icon: Icon(Icons.table_chart_outlined),
+            ),
+            ButtonSegment(
+              value: _ExportFormat.dataQuality,
+              label: Text('Quality'),
+              icon: Icon(Icons.fact_check_outlined),
             ),
           ],
           selected: {_format},
@@ -145,11 +195,7 @@ class _CarePageState extends State<CarePage> {
               child: FilledButton.icon(
                 onPressed: _busy ? null : _buildExport,
                 icon: const Icon(Icons.auto_awesome),
-                label: Text(
-                  _format == _ExportFormat.doctorReport
-                      ? 'Build Doctor Report'
-                      : 'Generate FHIR R4 Bundle',
-                ),
+                label: Text('Build $_formatLabel'),
               ),
             ),
             if (_output != null) ...[
