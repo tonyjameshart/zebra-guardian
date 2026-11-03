@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
 import '../../theme.dart';
+import '../import/import_medications_page.dart';
 import 'medication_schedule.dart';
 
 /// Medication schedules manager (medication pack): the user's
@@ -178,7 +179,25 @@ class _MedicationSchedulesSectionState
           icon: const Icon(Icons.add),
           label: const Text('Add a scheduled medication'),
         ),
+        const SizedBox(height: AppSpacing.sm),
+        OutlinedButton.icon(
+          onPressed: _import,
+          icon: const Icon(Icons.upload_file),
+          label: const Text('Import from a MyChart PDF'),
+        ),
       ],
+    );
+  }
+
+  Future<void> _import() async {
+    final count = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) => ImportMedicationsPage(repository: widget.repository),
+      ),
+    );
+    if (!mounted || count == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Imported $count medications.')),
     );
   }
 }
