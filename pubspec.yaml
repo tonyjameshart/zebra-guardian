@@ -17,6 +17,7 @@ dependencies:
   path: ^1.9.0
   mobile_scanner: ^7.5.0
   dart_pdf_reader: ^2.2.0
+  google_mlkit_text_recognition: ^0.15.0
   http: ^1.2.0
   pdf: ^3.11.0
   printing: ^5.13.0

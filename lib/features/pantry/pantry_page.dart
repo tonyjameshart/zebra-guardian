@@ -7,6 +7,7 @@ import '../../core/models/allergy_profile.dart';
 import '../../core/models/product.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
+import '../import/import_pantry_photo_page.dart';
 import '../scan/scan_page.dart';
 import '../scan/verdict_engine.dart';
 import 'pantry.dart';
@@ -63,6 +64,15 @@ class _PantryPageState extends State<PantryPage> {
         ),
       ),
     );
+  }
+
+  Future<void> _photoImport() async {
+    final name = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => ImportPantryPhotoPage(repository: widget.repository),
+      ),
+    );
+    if (name != null) _snack('Added to pantry: $name');
   }
 
   Future<void> _manualAdd() async {
@@ -228,6 +238,12 @@ class _PantryPageState extends State<PantryPage> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton.icon(
+              onPressed: _photoImport,
+              icon: const Icon(Icons.photo_camera),
+              label: const Text('Import from a packaging photo'),
             ),
             const SizedBox(height: AppSpacing.lg),
             if (items.isEmpty)
