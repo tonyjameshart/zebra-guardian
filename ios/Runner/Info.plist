@@ -43,10 +43,22 @@
 					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
 					<key>UISceneStoryboardFile</key>
 					<string>Main</string>
-				</dict>
+					<key>NSCameraUsageDescription</key>
+	<string>Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
 			</array>
-		</dict>
-	</dict>
+			<key>NSCameraUsageDescription</key>
+	<string>Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+		<key>NSCameraUsageDescription</key>
+	<string>Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
@@ -66,5 +78,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

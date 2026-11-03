@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
 import '../../theme.dart';
+import '../billing/entitlement.dart';
+import '../billing/plus_page.dart';
 import '../packs/condition_pack.dart';
 import 'theme_picker.dart';
 import 'watchlist_section.dart';
@@ -34,8 +36,10 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   AllergyProfile? _profile;
   StreamSubscription<AllergyProfile>? _sub;
+  StreamSubscription<String?>? _tierSub;
   final TextEditingController _customController = TextEditingController();
   bool _saving = false;
+  Entitlement _entitlement = const Entitlement();
 
   @override
   void initState() {
@@ -43,11 +47,45 @@ class _ProfilePageState extends State<ProfilePage> {
     _sub = widget.repository.watchProfile().listen((p) {
       if (mounted) setState(() => _profile = p);
     });
+    _tierSub = widget.repository.watchSetting(kEntitlementTierKey).listen((tier) {
+      if (mounted) {
+        setState(() {
+          _entitlement = Entitlement(tier: EntitlementTier.fromStorage(tier));
+        });
+      }
+    });
+  }
+
+  Future<void> _openPlus() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PlusPage(repository: widget.repository),
+      ),
+    );
+  }
+
+  void _onPackTap(AllergyProfile profile, ConditionPack pack) {
+    if (_saving || pack.id == profile.packId) return;
+    if (!canUsePack(
+      _entitlement,
+      packId: pack.id,
+      activePackId: profile.packId,
+    )) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('That condition pack is part of Plus.'),
+        ),
+      );
+      _openPlus();
+      return;
+    }
+    _save(profile.copyWith(packId: pack.id));
   }
 
   @override
   void dispose() {
     _sub?.cancel();
+    _tierSub?.cancel();
     _customController.dispose();
     super.dispose();
   }
@@ -80,6 +118,26 @@ class _ProfilePageState extends State<ProfilePage> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
+          Text('Zebra Guardian Plus', style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.workspace_premium_outlined),
+              title: Text(
+                _entitlement.isPlus
+                    ? 'Plus active: ${_entitlement.label}'
+                    : 'Free plan',
+              ),
+              subtitle: const Text(
+                'Plus unlocks every condition pack and the advanced '
+                'evidence exports. Logging and the Doctor Report stay '
+                'free.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _openPlus,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
           Text('App theme', style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
           const Text(
@@ -109,14 +167,17 @@ class _ProfilePageState extends State<ProfilePage> {
                     title: Text(pack.name),
                     subtitle: Text(
                       '${pack.symptomOptions.length} symptoms, '
-                      '${pack.factorOptions.length} factors preloaded.',
+                      '${pack.factorOptions.length} factors preloaded.'
+                      '${packRequiresPlus(pack.id) ? ' Plus.' : ''}',
                     ),
                     trailing: pack.id == profile.packId
                         ? const Chip(label: Text('Active'))
-                        : null,
-                    onTap: _saving || pack.id == profile.packId
+                        : packRequiresPlus(pack.id) && !_entitlement.isPlus
+                            ? const Icon(Icons.lock_outline)
+                            : null,
+                    onTap: pack.id == profile.packId
                         ? null
-                        : () => _save(profile.copyWith(packId: pack.id)),
+                        : () => _onPackTap(profile, pack),
                   ),
               ],
             ),

@@ -5,6 +5,8 @@ import '../../core/database/log_repository.dart';
 import '../../core/models/log_entries.dart';
 import '../../core/patterns/pattern_detector.dart';
 import '../../theme.dart';
+import '../billing/entitlement.dart';
+import '../billing/plus_page.dart';
 import '../evidence/doctor_report.dart';
 import '../evidence/doctor_report_pdf.dart';
 import '../evidence/fhir_export_service.dart';
@@ -13,6 +15,13 @@ import 'backup_section.dart';
 import 'doctor_report_pdf_page.dart';
 
 enum _ExportFormat { doctorReport, fhirJson, researchCsv, dataQuality }
+
+EvidenceExportKind _kindFor(_ExportFormat format) => switch (format) {
+      _ExportFormat.doctorReport => EvidenceExportKind.doctorReport,
+      _ExportFormat.fhirJson => EvidenceExportKind.fhir,
+      _ExportFormat.researchCsv => EvidenceExportKind.researchCsv,
+      _ExportFormat.dataQuality => EvidenceExportKind.dataQuality,
+    };
 
 /// Care: the care team evidence layer. Generates the Doctor Report or
 /// FHIR R4 JSON export from the local store completely on-device.
@@ -29,6 +38,33 @@ class _CarePageState extends State<CarePage> {
   _ExportFormat _format = _ExportFormat.doctorReport;
   String? _output;
   bool _busy = false;
+  Entitlement _entitlement = const Entitlement();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.repository.getSetting(kEntitlementTierKey).then((tier) {
+      if (!mounted) return;
+      setState(() {
+        _entitlement = Entitlement(tier: EntitlementTier.fromStorage(tier));
+      });
+    });
+  }
+
+  bool get _formatLocked => !canUseExport(_entitlement, _kindFor(_format));
+
+  Future<void> _openPlus() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PlusPage(repository: widget.repository),
+      ),
+    );
+    final tier = await widget.repository.getSetting(kEntitlementTierKey);
+    if (!mounted) return;
+    setState(() {
+      _entitlement = Entitlement(tier: EntitlementTier.fromStorage(tier));
+    });
+  }
   List<SymptomEntry> _lastSymptoms = const [];
   List<MealEntry> _lastMeals = const [];
   List<PatternFinding> _lastFindings = const [];
@@ -41,6 +77,10 @@ class _CarePageState extends State<CarePage> {
       };
 
   Future<void> _buildExport() async {
+    if (_formatLocked) {
+      await _openPlus();
+      return;
+    }
     setState(() => _busy = true);
     final symptoms = await widget.repository.symptoms();
     final meals = await widget.repository.meals();
@@ -189,13 +229,37 @@ class _CarePageState extends State<CarePage> {
           },
         ),
         const SizedBox(height: AppSpacing.md),
+        if (_formatLocked)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'This export is a Plus feature. The Doctor Report '
+                    'stays free; FHIR R4, Research CSV, and Data '
+                    'Quality are part of Plus.',
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  FilledButton.icon(
+                    onPressed: _openPlus,
+                    icon: const Icon(Icons.lock_open_outlined),
+                    label: const Text('See Zebra Guardian Plus'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         Row(
           children: [
             Expanded(
               child: FilledButton.icon(
                 onPressed: _busy ? null : _buildExport,
                 icon: const Icon(Icons.auto_awesome),
-                label: Text('Build $_formatLabel'),
+                label: Text(
+                  _formatLocked ? 'Unlock $_formatLabel with Plus' : 'Build $_formatLabel',
+                ),
               ),
             ),
             if (_output != null) ...[
