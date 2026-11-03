@@ -246,8 +246,20 @@ class _ScanPageState extends State<ScanPage> {
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.lg),
                     child: Text(
-                      'Camera is not available here. '
-                      'Type the barcode number below instead.',
+                      switch (error.errorCode) {
+                        MobileScannerErrorCode.permissionDenied =>
+                          'Camera permission is off. Turn it on in '
+                              'Settings, Apps, Zebra Guardian, Permissions, '
+                              'Camera, then Allow. Or type the barcode '
+                              'number below.',
+                        MobileScannerErrorCode.unsupported =>
+                          'This device reports no usable camera. '
+                              'Type the barcode number below instead.',
+                        _ =>
+                          'The camera hit a problem '
+                              '(${error.errorCode.name}). Type the barcode '
+                              'number below, or leave and reopen this tab.',
+                      },
                       textAlign: TextAlign.center,
                       style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
