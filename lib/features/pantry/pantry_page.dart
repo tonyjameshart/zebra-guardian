@@ -8,6 +8,7 @@ import '../../core/models/product.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
 import '../import/import_pantry_photo_page.dart';
+import '../voice/voice_text_field.dart';
 import '../recipes/recipes_page.dart';
 import '../scan/scan_page.dart';
 import '../scan/verdict_engine.dart';
@@ -30,6 +31,36 @@ class _PantryPageState extends State<PantryPage> {
   AllergyProfile _profile = AllergyProfile.defaults();
   StreamSubscription<AllergyProfile>? _profileSub;
 
+  // Search + facet state for the design's pantry controls. The app
+  // has no category field on pantry items, so the chips are real
+  // inventory facets derived from quantity, expiry and origin,
+  // not invented categories.
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+  String _facet = 'All';
+  static const List<String> _facets = [
+    'All',
+    'Low stock',
+    'Expiring',
+    'Scanned',
+    'By hand',
+  ];
+
+  bool _matches(PantryItem item) {
+    if (_query.isNotEmpty && !item.name.toLowerCase().contains(_query)) {
+      return false;
+    }
+    return switch (_facet) {
+      'Low stock' => item.quantity <= 1,
+      'Expiring' => item.expiryDate != null &&
+          item.expiryDate!
+              .isBefore(DateTime.now().add(const Duration(days: 30))),
+      'Scanned' => item.barcode != null,
+      'By hand' => item.barcode == null,
+      _ => true,
+    };
+  }
+
   @override
   void initState() {
     super.initState();
@@ -41,6 +72,7 @@ class _PantryPageState extends State<PantryPage> {
   @override
   void dispose() {
     _profileSub?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -211,6 +243,8 @@ class _PantryPageState extends State<PantryPage> {
       stream: widget.repository.watchPantryItems(),
       builder: (context, snapshot) {
         final items = snapshot.data ?? const <PantryItem>[];
+        final visible = items.where(_matches).toList();
+        final lowItems = items.where((i) => i.quantity <= 1).toList();
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
@@ -263,6 +297,29 @@ class _PantryPageState extends State<PantryPage> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
+            VoiceTextField(
+              controller: _searchController,
+              labelText: 'Search your pantry',
+              hintText: 'e.g. rice flour',
+              prefixIcon: const Icon(Icons.search),
+              onChanged: (value) => setState(() {
+                _query = value.trim().toLowerCase();
+              }),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final facet in _facets)
+                  ChoiceChip(
+                    label: Text(facet),
+                    selected: _facet == facet,
+                    onSelected: (_) => setState(() => _facet = facet),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
             if (items.isEmpty)
               const Column(
                 children: [
@@ -275,11 +332,19 @@ class _PantryPageState extends State<PantryPage> {
                   ),
                 ],
               )
+            else if (visible.isEmpty)
+              const Text(
+                'Nothing in the pantry matches that search or group yet.',
+              )
             else
-              for (final item in items) ...[
+              for (final item in visible) ...[
                 _itemCard(context, item),
                 const SizedBox(height: AppSpacing.sm),
               ],
+            if (lowItems.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              _runningLowCard(context, lowItems),
+            ],
           ],
         );
       },
@@ -304,6 +369,8 @@ class _PantryPageState extends State<PantryPage> {
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
+                _statusPill(context, item),
+                const SizedBox(width: AppSpacing.xs),
                 IconButton(
                   icon: const Icon(Icons.edit_outlined),
                   tooltip: 'Edit',
@@ -354,6 +421,110 @@ class _PantryPageState extends State<PantryPage> {
             ),
             if (item.barcode != null) _verdictLine(context, item),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Running Low card (design), built from real quantities on
+  /// hand: anything at one or fewer counts as running low.
+  Widget _runningLowCard(BuildContext context, List<PantryItem> lowItems) {
+    final ink = context.tokens.ink;
+    final shown = lowItems
+        .take(3)
+        .map((i) => '${i.name} (${i.quantityLabel} left)')
+        .join(', ');
+    final more = lowItems.length > 3
+        ? ', and ${lowItems.length - 3} more'
+        : '';
+    return Card(
+      color: context.tokens.mustard,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: [
+            Icon(Icons.inventory_2_outlined, color: ink),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Running low',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(color: ink),
+                  ),
+                  Text(
+                    '$shown$more',
+                    style: TextStyle(color: ink.withValues(alpha: 0.75)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Status pill on an item row (design): the label verdict for a
+  /// scanned item, or Low for anything down to its last one.
+  /// Priority: Contains, then Caution, then Low, then the clean
+  /// label result. The clean pill says "No listed", never "safe".
+  Widget _statusPill(BuildContext context, PantryItem item) {
+    if (item.barcode == null) {
+      return item.quantity <= 1
+          ? _pill(context, 'Low', context.tokens.mustard, context.tokens.ink)
+          : const SizedBox.shrink();
+    }
+    return FutureBuilder<CachedProduct?>(
+      future: widget.repository.cachedProduct(item.barcode!),
+      builder: (context, snapshot) {
+        final product = snapshot.data;
+        if (product == null) {
+          return item.quantity <= 1
+              ? _pill(
+                  context, 'Low', context.tokens.mustard, context.tokens.ink)
+              : const SizedBox.shrink();
+        }
+        final verdict = const VerdictEngine().evaluate(
+          product.label,
+          _profile,
+        );
+        return switch (verdict.level) {
+          VerdictLevel.contains => _pill(
+              context, 'Contains', context.tokens.terracotta, Colors.white),
+          VerdictLevel.caution => _pill(
+              context, 'Caution', context.tokens.mustard, context.tokens.ink),
+          VerdictLevel.noListedFound => item.quantity <= 1
+              ? _pill(context, 'Low', context.tokens.mustard,
+                  context.tokens.ink)
+              : _pill(
+                  context,
+                  'No listed',
+                  Theme.of(context).colorScheme.secondaryContainer,
+                  context.tokens.ink,
+                ),
+        };
+      },
+    );
+  }
+
+  Widget _pill(BuildContext context, String label, Color bg, Color fg) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: fg,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

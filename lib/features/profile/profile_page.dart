@@ -7,6 +7,7 @@ import '../../core/models/allergy_profile.dart';
 import '../../theme.dart';
 import '../billing/entitlement.dart';
 import '../billing/plus_page.dart';
+import '../voice/voice_text_field.dart';
 import '../packs/condition_pack.dart';
 import 'theme_picker.dart';
 import 'watchlist_section.dart';
@@ -118,39 +119,84 @@ class _ProfilePageState extends State<ProfilePage> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          Text('Zebra Guardian Plus', style: theme.textTheme.titleMedium),
-          const SizedBox(height: AppSpacing.sm),
+          // Allergy profile summary (design): the active pack and
+          // what the scanner is watching, from the real profile. The
+          // detailed allergen switches stay below on this page.
           Card(
             child: ListTile(
-              leading: const Icon(Icons.workspace_premium_outlined),
-              title: Text(
-                _entitlement.isPlus
-                    ? 'Plus active: ${_entitlement.label}'
-                    : 'Free plan',
+              leading: const Icon(Icons.shield_outlined),
+              title: const Text('Allergy profile'),
+              subtitle: Text(
+                '${packById(profile.packId).name} pack active. '
+                'Watching: '
+                '${profile.activeDefs.map((d) => d.label).join(', ')}'
+                '${profile.customAllergens.isEmpty ? '' : ', plus ${profile.customAllergens.length} custom'}',
               ),
-              subtitle: const Text(
-                'Plus unlocks every condition pack and the advanced '
-                'evidence exports. Logging and the Doctor Report stay '
-                'free.',
-              ),
-              trailing: const Icon(Icons.chevron_right),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          // Plus paywall card (design): terracotta, with the two
+          // price pills from the product plan and Restore Purchases
+          // under it. Gating is unchanged; the card opens the
+          // existing Plus page, where buying and restoring live.
+          Card(
+            color: context.tokens.terracotta,
+            child: InkWell(
               onTap: _openPlus,
+              borderRadius:
+                  BorderRadius.circular(context.tokens.cardRadius),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.workspace_premium_outlined,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(
+                          'Zebra Guardian Plus',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      _entitlement.isPlus
+                          ? 'Plus active: ${_entitlement.label}. Thank you.'
+                          : 'Every condition pack, plus FHIR, research '
+                              'CSV and data quality reports. Logging, '
+                              'scanning and the Doctor Report stay free.',
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    if (!_entitlement.isPlus) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          _pricePill(context, '\$29.99 a year'),
+                          const SizedBox(width: AppSpacing.sm),
+                          _pricePill(context, '\$99 lifetime'),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Center(
+            child: TextButton(
+              onPressed: _openPlus,
+              child: const Text('Restore Purchases'),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Text('App theme', style: theme.textTheme.titleMedium),
-          const SizedBox(height: AppSpacing.sm),
-          const Text(
-            'The look of the whole app. Your choice is saved on this '
-            'device and applies everywhere at once.',
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          ThemePicker(
-            selected: widget.themeId,
-            onChanged: widget.onThemeChanged,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text('Condition pack', style: theme.textTheme.titleMedium),
+          Text('Condition packs', style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
           const Text(
             'The active pack sets the symptom and factor chips in the '
@@ -171,9 +217,25 @@ class _ProfilePageState extends State<ProfilePage> {
                       '${packRequiresPlus(pack.id) ? ' Plus.' : ''}',
                     ),
                     trailing: pack.id == profile.packId
-                        ? const Chip(label: Text('Active'))
+                        ? Chip(
+                            label: const Text('Active'),
+                            backgroundColor: context.tokens.sage,
+                            labelStyle: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            side: BorderSide.none,
+                          )
                         : packRequiresPlus(pack.id) && !_entitlement.isPlus
-                            ? const Icon(Icons.lock_outline)
+                            ? Chip(
+                                label: const Text('Plus'),
+                                backgroundColor: context.tokens.mustard,
+                                labelStyle: TextStyle(
+                                  color: context.tokens.ink,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                side: BorderSide.none,
+                              )
                             : null,
                     onTap: pack.id == profile.packId
                         ? null
@@ -182,6 +244,66 @@ class _ProfilePageState extends State<ProfilePage> {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.lg),
+          Text('App theme', style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
+          const Text(
+            'The look of the whole app. Your choice is saved on this '
+            'device and applies everywhere at once.',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                children: [
+                  for (final dot in context.tokens.paletteDots.take(4))
+                    Container(
+                      width: 18,
+                      height: 18,
+                      margin: const EdgeInsets.only(right: AppSpacing.xs),
+                      decoration: BoxDecoration(
+                        color: dot,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: context.tokens.outline),
+                      ),
+                    ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    'Current: ${widget.themeId.displayName}',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ThemePicker(
+            selected: widget.themeId,
+            onChanged: widget.onThemeChanged,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: const Text('Doctor Report'),
+              subtitle: const Text(
+                'Free, always. Build and share it from the Care tab.',
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.backup_outlined),
+              title: const Text('Encrypted backup and restore'),
+              subtitle: const Text(
+                'Password-protected export and restore live in the '
+                'Care tab, under Backup and restore.',
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
           if (packById(profile.packId).triggerCategories.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.lg),
             Text(
@@ -260,12 +382,10 @@ class _ProfilePageState extends State<ProfilePage> {
           Row(
             children: [
               Expanded(
-                child: TextField(
+                child: VoiceTextField(
                   controller: _customController,
-                  decoration: const InputDecoration(
-                    labelText: 'Add an allergen or trigger',
-                    hintText: 'e.g. malt, carrageenan',
-                  ),
+                  labelText: 'Add an allergen or trigger',
+                  hintText: 'e.g. malt, carrageenan',
                   onSubmitted: (_) => _addCustom(profile),
                 ),
               ),
@@ -282,6 +402,26 @@ class _ProfilePageState extends State<ProfilePage> {
             'device. Barcode lookups send only the barcode digits.',
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _pricePill(BuildContext context, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: context.tokens.terracotta,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

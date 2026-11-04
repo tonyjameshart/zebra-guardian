@@ -50,6 +50,9 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
     required this.ink,
     required this.outline,
     required this.caution,
+    required this.sage,
+    required this.terracotta,
+    required this.mustard,
     required this.cardRadius,
     required this.controlRadius,
     required this.borderWidth,
@@ -69,6 +72,16 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
   /// The caution accent (label verdicts, expiry flags).
   final Color caution;
 
+  /// The FigCraft design accents (v14 design pass): soft sage for
+  /// calm/positive surfaces, terracotta for the scan call to action
+  /// and "contains" verdicts, mustard for highlights, repeat actions
+  /// and low-stock surfaces. Each theme maps them onto its own
+  /// palette, so screens use the design language without hard-coding
+  /// the Cute and Soft hex values.
+  final Color sage;
+  final Color terracotta;
+  final Color mustard;
+
   final double cardRadius;
   final double controlRadius;
 
@@ -86,6 +99,9 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
     Color? ink,
     Color? outline,
     Color? caution,
+    Color? sage,
+    Color? terracotta,
+    Color? mustard,
     double? cardRadius,
     double? controlRadius,
     double? borderWidth,
@@ -97,6 +113,9 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
         ink: ink ?? this.ink,
         outline: outline ?? this.outline,
         caution: caution ?? this.caution,
+        sage: sage ?? this.sage,
+        terracotta: terracotta ?? this.terracotta,
+        mustard: mustard ?? this.mustard,
         cardRadius: cardRadius ?? this.cardRadius,
         controlRadius: controlRadius ?? this.controlRadius,
         borderWidth: borderWidth ?? this.borderWidth,
@@ -112,6 +131,9 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
       ink: Color.lerp(ink, other.ink, t)!,
       outline: Color.lerp(outline, other.outline, t)!,
       caution: Color.lerp(caution, other.caution, t)!,
+      sage: Color.lerp(sage, other.sage, t)!,
+      terracotta: Color.lerp(terracotta, other.terracotta, t)!,
+      mustard: Color.lerp(mustard, other.mustard, t)!,
       cardRadius: cardRadius + (other.cardRadius - cardRadius) * t,
       controlRadius: controlRadius + (other.controlRadius - controlRadius) * t,
       borderWidth: borderWidth + (other.borderWidth - borderWidth) * t,
@@ -142,15 +164,19 @@ class AppTheme {
           ink: dark ? const Color(0xFFF3E6D3) : const Color(0xFF4A3428),
           outline: dark ? const Color(0xFF9A7B57) : const Color(0xFFA9805A),
           caution: dark ? const Color(0xFFE0A93E) : const Color(0xFFB07D10),
+          sage: dark ? const Color(0xFF7E9B74) : const Color(0xFFA8C3A0),
+          terracotta:
+              dark ? const Color(0xFFD08A6E) : const Color(0xFFD97757),
+          mustard: dark ? const Color(0xFFB08A34) : const Color(0xFFF2D38A),
           cardRadius: 24,
           controlRadius: 18,
           borderWidth: 1.5,
           mascotStyle: MascotStyle.soft,
           paletteDots: const [
             Color(0xFFFFF6E8),
-            Color(0xFF7A8B5A),
-            Color(0xFFC96F4A),
-            Color(0xFFE3B505),
+            Color(0xFFA8C3A0),
+            Color(0xFFD97757),
+            Color(0xFFF2D38A),
             Color(0xFF4A3428),
           ],
         );
@@ -160,6 +186,9 @@ class AppTheme {
           ink: dark ? const Color(0xFFF2E3B3) : const Color(0xFF2A2118),
           outline: dark ? const Color(0xFFFFC93C) : const Color(0xFF7A5A20),
           caution: const Color(0xFFFF8A5C),
+          sage: const Color(0xFF57C7A3),
+          terracotta: const Color(0xFFC2512C),
+          mustard: dark ? const Color(0xFFC9930A) : const Color(0xFFE3B505),
           cardRadius: 6,
           controlRadius: 4,
           borderWidth: 3,
@@ -178,6 +207,9 @@ class AppTheme {
           ink: dark ? const Color(0xFFE8EEF3) : const Color(0xFF17242E),
           outline: dark ? const Color(0xFF3A4750) : const Color(0xFFC9D4DE),
           caution: dark ? const Color(0xFFE0A93E) : const Color(0xFFB26A00),
+          sage: dark ? const Color(0xFF5B84AE) : const Color(0xFF90CAF9),
+          terracotta: const Color(0xFF1565C0),
+          mustard: dark ? const Color(0xFF8A6414) : const Color(0xFFFFE082),
           cardRadius: 12,
           controlRadius: 10,
           borderWidth: 0,
@@ -213,7 +245,11 @@ class AppTheme {
           outline: const Color(0xFFA9805A),
           outlineVariant:
               dark ? const Color(0xFF5C4A36) : const Color(0xFFD8C3A5),
-          tertiary: const Color(0xFFC96F4A),
+          tertiary:
+              dark ? const Color(0xFFD08A6E) : const Color(0xFFD97757),
+          secondaryContainer:
+              dark ? const Color(0xFF3A4A34) : const Color(0xFFD8E4D0),
+          onSecondaryContainer: tokensFor(id, brightness).ink,
         );
       case AppThemeId.retroFantasy:
         final base = ColorScheme.fromSeed(

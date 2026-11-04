@@ -1,0 +1,168 @@
+/// Voice dictation for text fields, behind a small injectable
+/// abstraction so widget tests can fake it and the rest of the app
+/// never touches the plugin directly.
+///
+/// The app itself never records or stores audio: recognition is done
+/// by the platform speech service through the speech_to_text plugin,
+/// preferring on-device recognition where the device supports it. All
+/// this layer moves around is the recognized text.
+library;
+
+import 'package:speech_to_text/speech_to_text.dart';
+
+/// Recognized words so far, and whether this result is final.
+typedef SpeechResultCallback = void Function(String words, bool isFinal);
+
+/// Fired once when a dictation session ends for any reason: the user
+/// stopped it, the recognizer timed out on a pause, or it errored.
+typedef SpeechSessionEndCallback = void Function();
+
+/// The speech input contract the voice text field depends on.
+abstract class SpeechInputService {
+  /// True while a dictation session is running.
+  bool get isListening;
+
+  /// Prepares recognition. Returns false when speech recognition is
+  /// unavailable on this device or microphone permission was denied.
+  /// Safe to call repeatedly; only the first call does work.
+  Future<bool> initialize();
+
+  /// Starts a dictation session. Partial results stream to [onResult]
+  /// as (words so far, isFinal). [onSessionEnd] fires exactly once
+  /// when the session ends. Returns false when the session could not
+  /// be started (recognition unavailable); the caller should then
+  /// leave the field as a normal keyboard field.
+  Future<bool> start({
+    required SpeechResultCallback onResult,
+    required SpeechSessionEndCallback onSessionEnd,
+  });
+
+  /// Stops the active session, keeping the words recognized so far.
+  Future<void> stop();
+}
+
+/// The shared plugin-backed service. One instance serves every voice
+/// field in the app: the plugin supports a single recognizer, and
+/// fields must not compete for it, so starting a session in one field
+/// ends any session another field had open.
+final SpeechInputService sharedSpeechService = PluginSpeechInputService();
+
+/// speech_to_text backed [SpeechInputService].
+class PluginSpeechInputService implements SpeechInputService {
+  PluginSpeechInputService([SpeechToText? plugin])
+      : _plugin = plugin ?? SpeechToText();
+
+  final SpeechToText _plugin;
+
+  bool _ready = false;
+  bool _listening = false;
+  SpeechResultCallback? _onResult;
+  SpeechSessionEndCallback? _onSessionEnd;
+
+  /// Per-session retry state: the first attempt prefers on-device
+  /// recognition; if that errors before producing any words, the
+  /// session is retried once with the platform default (which may use
+  /// a network recognizer) instead of failing outright.
+  bool _sessionGotWords = false;
+  bool _sessionRetriedOnline = false;
+
+  @override
+  bool get isListening => _listening;
+
+  @override
+  Future<bool> initialize() async {
+    if (_ready) return true;
+    try {
+      _ready = await _plugin.initialize(
+        onStatus: _handleStatus,
+        onError: _handleError,
+      );
+    } catch (_) {
+      _ready = false;
+    }
+    return _ready;
+  }
+
+  @override
+  Future<bool> start({
+    required SpeechResultCallback onResult,
+    required SpeechSessionEndCallback onSessionEnd,
+  }) async {
+    if (!await initialize()) return false;
+    if (_listening) {
+      try {
+        await _plugin.stop();
+      } catch (_) {
+        // Ending the previous session matters more than a clean stop.
+      }
+      await _endSession(notify: true);
+    }
+    _onResult = onResult;
+    _onSessionEnd = onSessionEnd;
+    _sessionGotWords = false;
+    _sessionRetriedOnline = false;
+    return _listen(onDevice: true);
+  }
+
+  Future<bool> _listen({required bool onDevice}) async {
+    try {
+      await _plugin.listen(
+        onResult: (result) {
+          if (result.recognizedWords.isNotEmpty) _sessionGotWords = true;
+          _onResult?.call(result.recognizedWords, result.finalResult);
+        },
+        listenOptions: SpeechListenOptions(
+          listenMode: ListenMode.dictation,
+          onDevice: onDevice,
+          partialResults: true,
+          cancelOnError: false,
+          listenFor: const Duration(minutes: 1),
+          pauseFor: const Duration(seconds: 3),
+        ),
+      );
+      _listening = true;
+      return true;
+    } catch (_) {
+      await _endSession(notify: true);
+      return false;
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    if (!_listening) return;
+    try {
+      await _plugin.stop();
+    } catch (_) {
+      // A failed stop still ends the session from the user's view.
+    }
+    await _endSession(notify: true);
+  }
+
+  void _handleStatus(String status) {
+    if (status == 'done' || status == 'notListening') {
+      _endSession(notify: true);
+    }
+  }
+
+  void _handleError(Object error) {
+    // On-device recognition is not available on every device. If the
+    // on-device attempt fails before any words arrive, retry once
+    // with the platform default rather than failing the session.
+    if (!_sessionGotWords && !_sessionRetriedOnline && _listening) {
+      _sessionRetriedOnline = true;
+      _listen(onDevice: false).ignore();
+      return;
+    }
+    _endSession(notify: true);
+  }
+
+  Future<void> _endSession({required bool notify}) async {
+    if (!_listening && _onSessionEnd == null) return;
+    _listening = false;
+    final end = _onSessionEnd;
+    _onResult = null;
+    _onSessionEnd = null;
+    if (notify) end?.call();
+  }
+}

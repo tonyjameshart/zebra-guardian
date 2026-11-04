@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merge into the app strings.xml; do not ship as a second strings file. -->
+<resources>
+  <string name="zg_widget_description">Scan, log, pantry and today for Zebra Guardian, in a 2x2 widget</string>
+</resources>

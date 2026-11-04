@@ -27,6 +27,7 @@ class TodayData {
     required this.hasHistory,
     required this.recentVitals,
     required this.dueDoses,
+    this.glutenFreeDays,
   });
 
   final List<SymptomEntry> todaySymptoms;
@@ -44,6 +45,12 @@ class TodayData {
 
   /// Today's medication due list (medication pack), in time order.
   final List<DueDose> dueDoses;
+
+  /// Whole days since the last logged gluten slip (a meal logged as
+  /// not gluten-free), from [StreakCalculator.daysSinceLastGlutenSlip].
+  /// Null when no slip has ever been logged. Drives the Today header
+  /// pill (v14 design pass); a count only, never a food or med name.
+  final int? glutenFreeDays;
 }
 
 /// One trigger on the user's watchlist (MCAS pack). Watched triggers
@@ -1108,6 +1115,12 @@ class LogRepository {
             dueDoses: computeDueList(
               schedules: schedules!,
               medicationLogs: medications!,
+              now: now,
+            ),
+            glutenFreeDays: StreakCalculator.daysSinceLastGlutenSlip(
+              meals!
+                  .where((m) => !m.glutenFree)
+                  .map((m) => m.timestamp),
               now: now,
             ),
           ),

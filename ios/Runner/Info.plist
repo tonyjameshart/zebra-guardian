@@ -47,17 +47,29 @@
 	<string>Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Zebra Guardian uses speech recognition only while you dictate a note, a search, or a list entry. No audio is stored by the app.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Zebra Guardian uses the microphone only while you are dictating into a text field. No audio is stored by the app.</string>
 </dict>
 			</array>
 			<key>NSCameraUsageDescription</key>
 	<string>Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Zebra Guardian uses speech recognition only while you dictate a note, a search, or a list entry. No audio is stored by the app.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Zebra Guardian uses the microphone only while you are dictating into a text field. No audio is stored by the app.</string>
 </dict>
 		<key>NSCameraUsageDescription</key>
 	<string>Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Zebra Guardian uses speech recognition only while you dictate a note, a search, or a list entry. No audio is stored by the app.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Zebra Guardian uses the microphone only while you are dictating into a text field. No audio is stored by the app.</string>
 </dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
@@ -82,5 +94,9 @@
 	<string>Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Zebra Guardian uses speech recognition only while you dictate a note, a search, or a list entry. No audio is stored by the app.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Zebra Guardian uses the microphone only while you are dictating into a text field. No audio is stored by the app.</string>
 </dict>
 </plist>

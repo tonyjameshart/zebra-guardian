@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'core/database/app_database.dart';
 import 'core/database/log_repository.dart';
@@ -10,6 +13,10 @@ import 'features/pantry/pantry_page.dart';
 import 'features/profile/profile_page.dart';
 import 'features/scan/scan_page.dart';
 import 'features/today/today_page.dart';
+import 'features/widget/zebra_home_widget.dart';
+import 'features/widget/zebra_home_widget_suite.dart';
+import 'features/widget/zebra_wear_bridge.dart';
+import 'features/widget/zebra_widget_data.dart';
 import 'theme.dart';
 import 'theme/zebra_mascot.dart';
 
@@ -179,8 +186,112 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
+
+  final List<StreamSubscription<dynamic>> _widgetSubs = [];
+  Timer? _publishTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Widget taps (home screen and watch surfaces) route into the
+    // same navigation the shell already uses.
+    _widgetSubs.add(
+      ZebraHomeWidget.taps.listen(_routeTile, onError: (_) {}),
+    );
+    // Republish the widget snapshot whenever the data behind it
+    // changes: today's log/meds, or the pantry contents.
+    _widgetSubs.add(
+      widget.repository.watchTodayData().listen((_) => _schedulePublish()),
+    );
+    _widgetSubs.add(
+      widget.repository.watchPantryItems().listen((_) => _schedulePublish()),
+    );
+    _initWidgetSurfaces();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _publishTimer?.cancel();
+    for (final sub in _widgetSubs) {
+      sub.cancel();
+    }
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _publishWidgets();
+      _drainWearQueue();
+    }
+  }
+
+  /// Cold start: honor a widget tap that launched the app, apply any
+  /// queued watch quick-logs, and publish a fresh snapshot.
+  Future<void> _initWidgetSurfaces() async {
+    try {
+      final launchTile = await ZebraHomeWidget.launchTile();
+      if (launchTile != null && mounted) _routeTile(launchTile);
+    } on MissingPluginException {
+      // No widget platform in this environment; nothing to route.
+    } on PlatformException {
+      // Same: widgets are a best-effort surface.
+    }
+    await _drainWearQueue();
+    _publishWidgets();
+  }
+
+  void _routeTile(ZebraWidgetTile tile) {
+    if (!mounted) return;
+    switch (tile.id) {
+      case 'scan':
+        _openScan();
+      case 'log':
+        setState(() => _index = 1);
+      case 'pantry':
+        setState(() => _index = 2);
+      case 'today':
+        setState(() => _index = 0);
+    }
+  }
+
+  /// Applies queued Wear OS quick-log actions through the
+  /// repository; open_log / open_voice actions come back as a tile
+  /// to navigate to the Log page.
+  Future<void> _drainWearQueue() async {
+    try {
+      final tile = await ZebraWearBridge.drain(widget.repository);
+      if (tile != null && mounted) _routeTile(tile);
+    } on MissingPluginException {
+      // No wear module in this build.
+    } on PlatformException {
+      // Watch channel unavailable; the queue drains next resume.
+    }
+  }
+
+  void _schedulePublish() {
+    _publishTimer?.cancel();
+    _publishTimer = Timer(
+      const Duration(milliseconds: 400),
+      _publishWidgets,
+    );
+  }
+
+  /// Widgets and the watch are glanceable, best-effort surfaces: a
+  /// platform failure here must never disturb the app itself.
+  Future<void> _publishWidgets() async {
+    try {
+      await ZebraWidgetSuite.publish(widget.repository);
+    } on MissingPluginException {
+      // No widget platform in this environment.
+    } on PlatformException {
+      // Widget storage unavailable right now; next change republishes.
+    }
+  }
 
   void _goToLog() => setState(() => _index = 1);
   void _goToInsights() => setState(() => _index = 3);
@@ -244,19 +355,106 @@ class _HomeShellState extends State<HomeShell> {
         onPressed: () => _openScan(),
         icon: const Icon(Icons.qr_code_scanner),
         label: const Text('Scan'),
+        backgroundColor: context.tokens.terracotta,
+        foregroundColor: Colors.white,
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
-          NavigationDestination(icon: Icon(Icons.edit_note), label: 'Log'),
-          NavigationDestination(
-              icon: Icon(Icons.kitchen_outlined), label: 'Pantry'),
-          NavigationDestination(
-              icon: Icon(Icons.insights), label: 'Insights'),
-          NavigationDestination(icon: Icon(Icons.favorite), label: 'Care'),
-        ],
+      bottomNavigationBar: _pillNavBar(context),
+    );
+  }
+
+  /// Bottom navigation as the FigCraft design's floating white pill:
+  /// the active destination gets a terracotta dot, icon and label.
+  /// The app keeps its five real destinations (Today, Log, Pantry,
+  /// Insights, Care); the design's four tabs do not drop Log,
+  /// Insights or Care, they just had no screens designed for them.
+  Widget _pillNavBar(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
+    const destinations = [
+      (Icons.today, 'Today'),
+      (Icons.edit_note, 'Log'),
+      (Icons.kitchen_outlined, 'Pantry'),
+      (Icons.insights, 'Insights'),
+      (Icons.favorite, 'Care'),
+    ];
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(32),
+            border: tokens.borderWidth > 0
+                ? Border.all(
+                    color: tokens.outline,
+                    width: tokens.borderWidth,
+                  )
+                : null,
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1A000000),
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < destinations.length; i++)
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(32),
+                    onTap: () => setState(() => _index = i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.sm,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: i == _index
+                                  ? tokens.terracotta
+                                  : Colors.transparent,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Icon(
+                            destinations[i].$1,
+                            size: 22,
+                            color: i == _index
+                                ? tokens.terracotta
+                                : scheme.onSurfaceVariant,
+                          ),
+                          Text(
+                            destinations[i].$2,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: i == _index
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: i == _index
+                                  ? tokens.terracotta
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
+import '../voice/voice_text_field.dart';
 
 /// The values from the recipe form, handed back to whichever flow
 /// opened it (add by hand, edit, or photo import review).
@@ -100,45 +101,37 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
               Text(widget.intro!),
               const SizedBox(height: AppSpacing.lg),
             ],
-            TextField(
+            VoiceTextField(
               controller: _titleController,
-              decoration: const InputDecoration(labelText: 'Recipe title'),
+              labelText: 'Recipe title',
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: AppSpacing.md),
-            TextField(
+            VoiceTextField(
               controller: _sourceController,
-              decoration: const InputDecoration(
-                labelText: 'Source (optional)',
-                hintText: 'A cookbook, a magazine, a family card',
-              ),
+              labelText: 'Source (optional)',
+              hintText: 'A cookbook, a magazine, a family card',
             ),
             const SizedBox(height: AppSpacing.md),
-            TextField(
+            VoiceTextField(
               controller: _ingredientsController,
-              decoration: const InputDecoration(
-                labelText: 'Ingredients, one per line',
-                alignLabelWithHint: true,
-              ),
+              labelText: 'Ingredients, one per line',
+              alignLabelWithHint: true,
               maxLines: 8,
             ),
             const SizedBox(height: AppSpacing.md),
-            TextField(
+            VoiceTextField(
               controller: _stepsController,
-              decoration: const InputDecoration(
-                labelText: 'Steps, one per line',
-                alignLabelWithHint: true,
-              ),
+              labelText: 'Steps, one per line',
+              alignLabelWithHint: true,
               maxLines: 8,
             ),
             const SizedBox(height: AppSpacing.md),
-            TextField(
+            VoiceTextField(
               controller: _notesController,
-              decoration: const InputDecoration(
-                labelText: 'Notes (optional)',
-                hintText: 'Serves 4, needs a 9x13 pan, and so on',
-                alignLabelWithHint: true,
-              ),
+              labelText: 'Notes (optional)',
+              hintText: 'Serves 4, needs a 9x13 pan, and so on',
+              alignLabelWithHint: true,
               maxLines: 3,
             ),
             const SizedBox(height: AppSpacing.lg),

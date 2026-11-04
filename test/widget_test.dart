@@ -35,6 +35,28 @@ void main() {
     expect(find.text('Insights'), findsOneWidget);
     expect(find.text('Care'), findsOneWidget);
 
+    // Today wears the v14 design on a fresh store: the streak pill
+    // in the header, the terracotta Scan card, the three count
+    // cards, and the Quick log row further down. A fresh store also
+    // shows the welcome card, so scroll each section into view
+    // before asserting it exists.
+    expect(find.text('No slips logged'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Scan a food'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Scan a food'), findsOneWidget);
+    expect(find.text('Meals today'), findsOneWidget);
+    expect(find.text('Check-ins'), findsOneWidget);
+    expect(find.text('Pantry items'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Quick log'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Quick log'), findsOneWidget);
+
     // Onboarding completion persisted.
     expect(await repository.getSetting('onboarding_complete'), 'true');
     await db.close();

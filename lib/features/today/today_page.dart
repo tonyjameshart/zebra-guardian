@@ -140,24 +140,39 @@ class _TodayPageState extends State<TodayPage> {
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
             Text(
-              _greeting(),
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            Text(
               _dateLine(),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Text(
+                    _greeting(),
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ),
+                _streakPill(context, data),
+              ],
+            ),
             const SizedBox(height: AppSpacing.lg),
-            if (!data.hasHistory)
-              _welcomeCard(context)
-            else ...[
-              _streakCard(context, data),
+            if (!data.hasHistory) ...[
+              _welcomeCard(context),
               const SizedBox(height: AppSpacing.md),
             ],
             _scanCard(context),
             const SizedBox(height: AppSpacing.md),
+            _countsRow(context, data),
+            if (data.dueDoses.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              _nextMedCard(context, data.dueDoses),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            Text('Quick log', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: AppSpacing.sm),
             _quickLogRow(context),
             if (data.dueDoses.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
@@ -196,14 +211,35 @@ class _TodayPageState extends State<TodayPage> {
               if (data.lastMeal != null) ...[
                 const SizedBox(height: AppSpacing.md),
                 Card(
+                  color: context.tokens.mustard,
                   child: ListTile(
-                    leading: const Icon(Icons.replay),
-                    title: const Text('Repeat last meal'),
+                    leading: Icon(Icons.replay, color: context.tokens.ink),
+                    title: Text(
+                      'Repeat last meal',
+                      style: TextStyle(color: context.tokens.ink),
+                    ),
                     subtitle: Text(
                       '${data.lastMeal!.mealType}: '
                       '${data.lastMeal!.foods.isEmpty ? '(no foods listed)' : data.lastMeal!.foods.join(', ')}',
+                      style: TextStyle(
+                        color: context.tokens.ink.withValues(alpha: 0.75),
+                      ),
                     ),
-                    trailing: const Icon(Icons.add_circle_outline),
+                    trailing: FilledButton(
+                      onPressed: () => _relogMeal(
+                        mealType: data.lastMeal!.mealType,
+                        foods: data.lastMeal!.foods,
+                        glutenFree: data.lastMeal!.glutenFree,
+                        ateOut: data.lastMeal!.ateOut,
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor:
+                            Theme.of(context).colorScheme.surfaceContainerLowest,
+                        foregroundColor: context.tokens.ink,
+                        minimumSize: const Size(0, 40),
+                      ),
+                      child: const Text('Log it'),
+                    ),
                     onTap: () => _relogMeal(
                       mealType: data.lastMeal!.mealType,
                       foods: data.lastMeal!.foods,
@@ -323,46 +359,178 @@ class _TodayPageState extends State<TodayPage> {
     );
   }
 
-  Widget _streakCard(BuildContext context, TodayData data) {
+  /// The header pill from the FigCraft design: whole days since the
+  /// last logged gluten slip, from [TodayData.glutenFreeDays]. A count
+  /// only, in the design's sage pill. Before any slip is ever logged
+  /// it says so rather than inventing a number.
+  Widget _streakPill(BuildContext context, TodayData data) {
+    final days = data.glutenFreeDays;
+    final label = switch (days) {
+      null => 'No slips logged',
+      0 => 'Slip today',
+      1 => '1 day GF',
+      final d => '$d days GF',
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: context.tokens.sage,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  /// The design's three white count cards: meals today, check-ins
+  /// (symptoms + medications logged today), and the live pantry
+  /// count from the pantry stream.
+  Widget _countsRow(BuildContext context, TodayData data) {
+    return StreamBuilder(
+      stream: widget.repository.watchPantryItems(),
+      builder: (context, pantrySnapshot) {
+        final pantryCount = pantrySnapshot.data?.length;
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _countCard(
+                    context, '${data.todayMeals.length}', 'Meals today'),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: _countCard(
+                  context,
+                  '${data.todaySymptoms.length + data.todayMedications.length}',
+                  'Check-ins',
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: _countCard(
+                  context,
+                  pantryCount == null ? '-' : '$pantryCount',
+                  'Pantry items',
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _countCard(BuildContext context, String value, String label) {
     final theme = Theme.of(context);
-    final todayCount =
-        data.todaySymptoms.length +
-        data.todayMeals.length +
-        data.todayMedications.length;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.md,
+        ),
+        child: Column(
+          children: [
+            Text(value, style: theme.textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Glanceable next-med card (design): the next due or upcoming dose
+  /// today, shown as a TIME ONLY (privacy rule: no med names on
+  /// glanceable surfaces), with an On track / Due now pill. The full
+  /// actionable dose list stays in [_dueCard] below.
+  Widget _nextMedCard(BuildContext context, List<DueDose> doses) {
+    final theme = Theme.of(context);
+    DueDose? next;
+    for (final dose in doses) {
+      if (dose.state == DoseState.due || dose.state == DoseState.upcoming) {
+        next = dose;
+        break;
+      }
+    }
+    final Widget pill;
+    if (next == null) {
+      pill = const SizedBox.shrink();
+    } else if (next.state == DoseState.due) {
+      pill = _statusPill(context, 'Due now', context.tokens.mustard,
+          context.tokens.ink);
+    } else {
+      pill = _statusPill(context, 'On track', context.tokens.sage,
+          Colors.white);
+    }
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Row(
           children: [
-            Icon(
-              Icons.local_fire_department,
-              size: 36,
-              color: data.streak > 0
-                  ? theme.colorScheme.tertiary
-                  : theme.colorScheme.outline,
-            ),
-            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    data.streak > 0
-                        ? '${data.streak} day streak'
-                        : 'Start a streak today',
-                    style: theme.textTheme.titleLarge,
+                    'Next med',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
-                    todayCount == 0
-                        ? 'Nothing logged yet today.'
-                        : 'Today: ${data.todaySymptoms.length} symptoms, '
-                              '${data.todayMeals.length} meals, '
-                              '${data.todayMedications.length} medications.',
+                    next == null
+                        ? 'None left today'
+                        : '${_time(next.scheduledAt)} today',
+                    style: theme.textTheme.titleMedium,
                   ),
                 ],
               ),
             ),
+            pill,
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _statusPill(
+    BuildContext context,
+    String label,
+    Color background,
+    Color foreground,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: foreground,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -455,18 +623,18 @@ class _TodayPageState extends State<TodayPage> {
   Widget _scanCard(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      color: theme.colorScheme.primaryContainer,
+      color: context.tokens.terracotta,
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(context.tokens.cardRadius),
         onTap: widget.onScan,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.qr_code_scanner,
                 size: 40,
-                color: theme.colorScheme.onPrimaryContainer,
+                color: Colors.white,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -474,24 +642,20 @@ class _TodayPageState extends State<TodayPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Scan a product',
+                      'Scan a food',
                       style: theme.textTheme.titleLarge?.copyWith(
-                        color: theme.colorScheme.onPrimaryContainer,
+                        color: Colors.white,
                       ),
                     ),
-                    Text(
-                      'Check a label against your allergy profile.',
-                      style: TextStyle(
-                        color: theme.colorScheme.onPrimaryContainer,
-                      ),
+                    const Text(
+                      'Check the label for gluten '
+                      'and wheat before you eat',
+                      style: TextStyle(color: Colors.white),
                     ),
                   ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right,
-                color: theme.colorScheme.onPrimaryContainer,
-              ),
+              const Icon(Icons.chevron_right, color: Colors.white),
             ],
           ),
         ),
@@ -499,32 +663,36 @@ class _TodayPageState extends State<TodayPage> {
     );
   }
 
+  /// The design's quick-log pills. The Log tab is one form (symptom,
+  /// meal, medication, vitals), so every pill routes to the same
+  /// existing quick-log action; Mood rides along as the design's
+  /// fourth check-in entry point, it does not invent a new log type.
   Widget _quickLogRow(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget pill(String label) {
+      return Expanded(
+        child: OutlinedButton(
+          onPressed: widget.onQuickLog,
+          style: OutlinedButton.styleFrom(
+            backgroundColor: scheme.surfaceContainerLowest,
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            minimumSize: const Size(0, 48),
+          ),
+          child: Text(label),
+        ),
+      );
+    }
+
     return Row(
       children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: widget.onQuickLog,
-            icon: const Icon(Icons.healing),
-            label: const Text('Symptom'),
-          ),
-        ),
+        pill('Meal'),
         const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: widget.onQuickLog,
-            icon: const Icon(Icons.restaurant),
-            label: const Text('Meal'),
-          ),
-        ),
+        pill('Symptom'),
         const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: widget.onQuickLog,
-            icon: const Icon(Icons.medication),
-            label: const Text('Med'),
-          ),
-        ),
+        pill('Med'),
+        const SizedBox(width: AppSpacing.sm),
+        pill('Mood'),
       ],
     );
   }

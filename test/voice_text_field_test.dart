@@ -1,0 +1,142 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zebra_guardian/features/voice/speech_service.dart';
+import 'package:zebra_guardian/features/voice/voice_text_field.dart';
+import 'package:zebra_guardian/theme.dart';
+
+/// In-memory [SpeechInputService]: no plugin, no platform channels.
+/// Tests drive recognition by calling [emit].
+class FakeSpeechService implements SpeechInputService {
+  bool available = true;
+  bool _listening = false;
+  SpeechResultCallback? _onResult;
+  SpeechSessionEndCallback? _onSessionEnd;
+  int startCalls = 0;
+  int stopCalls = 0;
+
+  @override
+  bool get isListening => _listening;
+
+  @override
+  Future<bool> initialize() async => available;
+
+  @override
+  Future<bool> start({
+    required SpeechResultCallback onResult,
+    required SpeechSessionEndCallback onSessionEnd,
+  }) async {
+    if (!available) return false;
+    startCalls++;
+    _onResult = onResult;
+    _onSessionEnd = onSessionEnd;
+    _listening = true;
+    return true;
+  }
+
+  @override
+  Future<void> stop() async {
+    stopCalls++;
+    _listening = false;
+    _onSessionEnd?.call();
+  }
+
+  void emit(String words, {bool isFinal = false}) =>
+      _onResult?.call(words, isFinal);
+
+  void endSession() {
+    _listening = false;
+    _onSessionEnd?.call();
+  }
+}
+
+void main() {
+  Future<void> pumpField(
+    WidgetTester tester, {
+    required TextEditingController controller,
+    required FakeSpeechService service,
+  }) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.data(AppThemeId.cuteSoft, Brightness.light),
+        home: Scaffold(
+          body: VoiceTextField(
+            controller: controller,
+            labelText: 'Test field',
+            service: service,
+          ),
+        ),
+      ),
+    );
+  }
+
+  testWidgets('mic tap starts dictation and partial results fill the field',
+      (tester) async {
+    final controller = TextEditingController();
+    final service = FakeSpeechService();
+    await pumpField(tester, controller: controller, service: service);
+
+    await tester.tap(find.byIcon(Icons.mic_none_outlined));
+    await tester.pump();
+    expect(service.startCalls, 1);
+    expect(find.byIcon(Icons.mic), findsOneWidget);
+
+    service.emit('rice flour');
+    await tester.pump();
+    expect(controller.text, 'rice flour');
+
+    service.emit('rice flour and eggs', isFinal: true);
+    await tester.pump();
+    expect(controller.text, 'rice flour and eggs');
+
+    service.endSession();
+    await tester.pump();
+    expect(find.byIcon(Icons.mic_none_outlined), findsOneWidget);
+  });
+
+  testWidgets('dictation appends after text already in the field',
+      (tester) async {
+    final controller = TextEditingController(text: 'brown');
+    final service = FakeSpeechService();
+    await pumpField(tester, controller: controller, service: service);
+
+    await tester.tap(find.byIcon(Icons.mic_none_outlined));
+    await tester.pump();
+    service.emit('rice flour');
+    await tester.pump();
+    expect(controller.text, 'brown rice flour');
+  });
+
+  testWidgets('tapping the mic while listening stops the session',
+      (tester) async {
+    final controller = TextEditingController();
+    final service = FakeSpeechService();
+    await pumpField(tester, controller: controller, service: service);
+
+    await tester.tap(find.byIcon(Icons.mic_none_outlined));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.mic));
+    await tester.pump();
+    expect(service.stopCalls, 1);
+    expect(find.byIcon(Icons.mic_none_outlined), findsOneWidget);
+  });
+
+  testWidgets('unavailable recognition leaves keyboard entry intact',
+      (tester) async {
+    final controller = TextEditingController();
+    final service = FakeSpeechService()..available = false;
+    await pumpField(tester, controller: controller, service: service);
+
+    await tester.tap(find.byIcon(Icons.mic_none_outlined));
+    await tester.pump();
+    expect(service.startCalls, 0);
+    expect(
+      find.text(
+        'Voice input is not available right now. Typing works as usual.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField), 'typed instead');
+    expect(controller.text, 'typed instead');
+  });
+}

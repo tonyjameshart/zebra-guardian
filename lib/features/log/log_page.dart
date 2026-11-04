@@ -9,6 +9,7 @@ import '../../core/models/product.dart';
 import '../medications/medication_schedules_section.dart';
 import '../packs/condition_pack.dart';
 import '../scan/verdict_engine.dart';
+import '../voice/voice_text_field.dart';
 
 /// Log: the 10-second logging surface. Symptom (pick, rate, save), meal
 /// (type, foods, two toggles), and medication (name, dose). Everything
@@ -369,12 +370,10 @@ class _LogPageState extends State<LogPage> {
           ],
           onChanged: (value) => setState(() => _mealType = value ?? _mealType),
         ),
-        TextField(
+        VoiceTextField(
           controller: _foodsController,
-          decoration: const InputDecoration(
-            labelText: 'Foods (comma separated)',
-            hintText: 'rice bowl, grilled chicken, salad',
-          ),
+          labelText: 'Foods (comma separated)',
+          hintText: 'rice bowl, grilled chicken, salad',
         ),
         ..._allergenHeadsUp(context),
         SwitchListTile(
@@ -399,13 +398,13 @@ class _LogPageState extends State<LogPage> {
         const Divider(height: 48),
         Text('Log a medication', style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),
-        TextField(
+        VoiceTextField(
           controller: _medNameController,
-          decoration: const InputDecoration(labelText: 'Medication name'),
+          labelText: 'Medication name',
         ),
-        TextField(
+        VoiceTextField(
           controller: _medDoseController,
-          decoration: const InputDecoration(labelText: 'Dose (optional)'),
+          labelText: 'Dose (optional)',
         ),
         const SizedBox(height: 8),
         Wrap(

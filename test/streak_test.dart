@@ -35,4 +35,37 @@ void main() {
     final counts = StreakCalculator.countsPerDay(times, days: 7, now: now);
     expect(counts, [1, 0, 0, 1, 0, 0, 2]);
   });
+
+  group('daysSinceLastGlutenSlip', () {
+    test('no slip ever logged is null, not zero', () {
+      expect(
+        StreakCalculator.daysSinceLastGlutenSlip(const [], now: now),
+        isNull,
+      );
+    });
+
+    test('a slip today is zero', () {
+      expect(
+        StreakCalculator.daysSinceLastGlutenSlip([day(0)], now: now),
+        0,
+      );
+    });
+
+    test('a slip yesterday is one', () {
+      expect(
+        StreakCalculator.daysSinceLastGlutenSlip([day(-1)], now: now),
+        1,
+      );
+    });
+
+    test('the most recent slip wins', () {
+      expect(
+        StreakCalculator.daysSinceLastGlutenSlip(
+          [day(-9), day(-3), day(-6)],
+          now: now,
+        ),
+        3,
+      );
+    });
+  });
 }

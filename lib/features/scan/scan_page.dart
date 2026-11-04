@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../core/database/log_repository.dart';
 import '../../core/models/product.dart';
 import '../../theme.dart';
+import '../voice/voice_text_field.dart';
 import 'open_food_facts.dart';
 import 'verdict_engine.dart';
 
@@ -233,7 +234,7 @@ class _ScanPageState extends State<ScanPage> {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
-        height: 260,
+        height: 300,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -267,16 +268,63 @@ class _ScanPageState extends State<ScanPage> {
                 ),
               ),
             ),
+            // Viewfinder framing from the FigCraft design: white
+            // corner brackets, a terracotta scan line, and a short
+            // instruction chip, over the live camera feed.
             IgnorePointer(
-              child: Center(
-                child: Container(
-                  width: 230,
-                  height: 150,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: scheme.primary, width: 3),
-                    borderRadius: BorderRadius.circular(16),
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 28,
+                    top: 36,
+                    child: _viewfinderCorner(top: true, left: true),
                   ),
-                ),
+                  Positioned(
+                    right: 28,
+                    top: 36,
+                    child: _viewfinderCorner(top: true, left: false),
+                  ),
+                  Positioned(
+                    left: 28,
+                    bottom: 36,
+                    child: _viewfinderCorner(top: false, left: true),
+                  ),
+                  Positioned(
+                    right: 28,
+                    bottom: 36,
+                    child: _viewfinderCorner(top: false, left: false),
+                  ),
+                  Positioned(
+                    left: 28,
+                    right: 28,
+                    top: 148,
+                    child: Container(
+                      height: 3,
+                      color: context.tokens.terracotta,
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 104,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Text(
+                          'Barcode in the frame',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             Positioned(
@@ -300,17 +348,31 @@ class _ScanPageState extends State<ScanPage> {
     );
   }
 
+  Widget _viewfinderCorner({required bool top, required bool left}) {
+    const side = BorderSide(color: Colors.white, width: 4);
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        border: Border(
+          top: top ? side : BorderSide.none,
+          bottom: top ? BorderSide.none : side,
+          left: left ? side : BorderSide.none,
+          right: left ? BorderSide.none : side,
+        ),
+      ),
+    );
+  }
+
   Widget _manualEntry(BuildContext context) {
     return Row(
       children: [
         Expanded(
-          child: TextField(
+          child: VoiceTextField(
             controller: _manualController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Barcode number',
-              hintText: 'e.g. 3017620422003',
-            ),
+            labelText: 'Barcode number',
+            hintText: 'e.g. 3017620422003',
             onSubmitted: (value) {
               final v = value.trim();
               if (v.isNotEmpty) _runLookup(v);
@@ -360,19 +422,53 @@ class _ScanPageState extends State<ScanPage> {
 
   Widget _resultCard(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final product = _product!;
     final verdict = _verdict!;
-    final (verdictColor, verdictIcon) = switch (verdict.level) {
-      VerdictLevel.contains => (scheme.error, Icons.block),
-      VerdictLevel.caution => (context.tokens.caution, Icons.warning_amber),
-      VerdictLevel.noListedFound => (scheme.primary, Icons.check_circle),
+    // Verdict styling from the FigCraft design: one solid accent
+    // card. Contains is terracotta with white text; Caution is
+    // mustard and no-listed is sage, both with dark ink text so the
+    // words stay readable. The engine's levels and wording are
+    // unchanged; missing data still lands on Caution, never here on
+    // the sage card.
+    final verdictBackground = switch (verdict.level) {
+      VerdictLevel.contains => context.tokens.terracotta,
+      VerdictLevel.caution => context.tokens.mustard,
+      VerdictLevel.noListedFound => context.tokens.sage,
+    };
+    final verdictForeground = verdict.level == VerdictLevel.contains
+        ? Colors.white
+        : context.tokens.ink;
+    final verdictIcon = switch (verdict.level) {
+      VerdictLevel.contains => Icons.block,
+      VerdictLevel.caution => Icons.warning_amber,
+      VerdictLevel.noListedFound => Icons.check_circle,
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // What was scanned (the design's product card).
         Card(
-          color: verdictColor.withValues(alpha: 0.12),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(product.displayName, style: theme.textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.xs),
+                Text('Barcode ${product.barcode}'),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Source: Open Food Facts'
+                  '${_fromCache ? ' (saved on this device)' : ''}.',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Card(
+          color: verdictBackground,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
@@ -380,21 +476,18 @@ class _ScanPageState extends State<ScanPage> {
               children: [
                 Row(
                   children: [
-                    Icon(verdictIcon, color: verdictColor, size: 28),
+                    Icon(verdictIcon, color: verdictForeground, size: 28),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
                         verdict.headline,
                         style: theme.textTheme.titleLarge?.copyWith(
-                          color: verdictColor,
+                          color: verdictForeground,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(product.displayName, style: theme.textTheme.titleMedium),
-                Text('Barcode ${product.barcode}'),
                 for (final match in verdict.matches)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.sm),
@@ -404,13 +497,25 @@ class _ScanPageState extends State<ScanPage> {
                                 '(${match.source}).'
                           : '${match.allergenLabel}: found in the ingredients '
                                 '(${match.matchedTerms.join(', ')}).',
+                      style: TextStyle(color: verdictForeground),
                     ),
                   ),
                 for (final caution in verdict.cautions)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.sm),
-                    child: Text(caution),
+                    child: Text(
+                      caution,
+                      style: TextStyle(color: verdictForeground),
+                    ),
                   ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  VerdictEngine.disclaimer,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: verdictForeground,
+                  ),
+                ),
               ],
             ),
           ),
@@ -432,37 +537,43 @@ class _ScanPageState extends State<ScanPage> {
                     product.label.ingredientsText,
                     _engine.matchedTerms(verdict),
                   ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'Source: Open Food Facts'
-                  '${_fromCache ? ' (saved on this device)' : ''}.',
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  VerdictEngine.disclaimer,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
               ],
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        if (widget.onAddToPantry != null) ...[
+        // The design's action row in the scan-to-pantry flow; the
+        // plain scanner keeps Log as meal as its primary action.
+        if (widget.onAddToPantry != null)
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _addToPantry,
+                  icon: const Icon(Icons.kitchen_outlined),
+                  label: const Text('Add to pantry'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: context.tokens.sage,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _logAsMeal,
+                  icon: const Icon(Icons.restaurant),
+                  label: const Text('Log as meal'),
+                ),
+              ),
+            ],
+          )
+        else
           FilledButton.icon(
-            onPressed: _addToPantry,
-            icon: const Icon(Icons.kitchen_outlined),
-            label: const Text('Add to pantry'),
+            onPressed: _logAsMeal,
+            icon: const Icon(Icons.restaurant),
+            label: const Text('Log as meal'),
           ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        FilledButton.icon(
-          onPressed: _logAsMeal,
-          icon: const Icon(Icons.restaurant),
-          label: const Text('Log as meal'),
-        ),
         const SizedBox(height: AppSpacing.sm),
         OutlinedButton.icon(
           onPressed: _saveFavorite,

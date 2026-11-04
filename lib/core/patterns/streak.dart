@@ -24,6 +24,26 @@ class StreakCalculator {
     return streak;
   }
 
+  /// Whole days since the most recent gluten slip, where a slip is a
+  /// meal logged as not gluten-free. Returns null when no slip has
+  /// ever been logged: the UI then says "No slips logged" instead of
+  /// inventing a streak that starts from an unknown date. A slip
+  /// logged today reads as 0, honestly. Same definition as the
+  /// home-screen widget snapshot (staged in widgets-suite), now in
+  /// the app proper for the Today header pill (v14 design pass).
+  static int? daysSinceLastGlutenSlip(
+    Iterable<DateTime> slipTimestamps, {
+    DateTime? now,
+  }) {
+    DateTime? latest;
+    for (final t in slipTimestamps) {
+      final day = _dayOf(t);
+      if (latest == null || day.isAfter(latest)) latest = day;
+    }
+    if (latest == null) return null;
+    return _dayOf(now ?? DateTime.now()).difference(latest).inDays;
+  }
+
   /// Entry counts for each of the last [days] days, oldest first,
   /// for the Insights weekly view.
   static List<int> countsPerDay(

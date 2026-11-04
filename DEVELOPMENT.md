@@ -37,6 +37,48 @@ the GG\_PRO FhirExportService (branch cosmo/hardening-2026-10-26).
 
 ## Progress log
 
+- 2026-11-03: v14 (1.1.0+14). Four tiers, in priority order.
+  (1) FigCraft design pass: the four designed screens (Today, Scan,
+  Pantry, Profile) applied to the Cute and Soft theme with real data:
+  Today gets the header streak pill (days since last logged gluten
+  slip, from StreakCalculator.daysSinceLastGlutenSlip), terracotta
+  Scan card, meals/check-ins/pantry count cards, next-med card with
+  time only, Quick Log pill row, mustard Repeat Last Meal card;
+  Scan gets the viewfinder frame, product card, and a verdict card
+  colored by verdict (Contains terracotta, Caution mustard,
+  no-listed sage) with the check-the-package line standing; Pantry
+  gets search, real inventory facet chips (low stock, expiring,
+  scanned, by hand), status pills, and a Running Low card from real
+  quantities; Profile is reordered to the design (allergy profile
+  card, terracotta Plus card with the real v13 prices, pack rows
+  with Active/Plus pills, theme card, Doctor Report and encrypted
+  backup cards). The bottom nav is now a floating white pill with a
+  terracotta active dot; the app keeps its five destinations (the
+  design's four tabs had no Log, Insights, or Care screens).
+  (2) Home-screen widgets integrated from the staging suite:
+  ZebraWidgetSnapshot (lib/features/widget/) computed from meals(),
+  watchTodayData(), and pantryItems(), published via home_widget on
+  data change and app resume; Android providers for 1x1 Scan, 2x1
+  streak strip, 2x2, and 4x2 Dashboard; taps route through the
+  zebraguardian:// deep links (recipes aliases to Pantry). Privacy
+  rule stands: times and counts only on glanceable surfaces.
+  (3) Voice input: speech_to_text 7.3.0 behind SpeechInputService
+  (lib/features/voice/), one reusable VoiceTextField with a mic
+  suffix button; adopted in Log (foods, medication name and dose),
+  Pantry search, Profile custom allergen, Scan manual barcode, and
+  the recipe form. On-device recognition preferred with one fallback
+  retry; the app stores no audio. Unavailable recognition leaves a
+  normal keyboard field plus one plain message.
+  (4) Wear OS module (android/wear, bundled via wearApp so the phone
+  APK carries it to the paired Galaxy Watch5): Tile (streak, next
+  med time, one-tap GF meal / Med taken), watch-face complication
+  (streak), Quick-Log app on Data Layer path /zg/quicklog, drained
+  by ZebraWearBridge through LogRepository; symptom and voice
+  actions open the phone Log page rather than guessing. Known gap,
+  stated plainly: a watch tap with no phone connection is lost (no
+  on-watch queue yet). Apple WidgetKit/watchOS counterparts remain
+  staged, uncompiled.
+
 - 2026-11-02: Pink mascot artwork (v6). At Tony's direction the
   zebra's muzzle and inner ears are now a soft pink, and the
   storybook zebra also has dark brown hooves matching the outline
