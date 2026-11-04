@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../billing/entitlement.dart';
 import '../billing/plus_page.dart';
@@ -22,6 +23,8 @@ class ProfilePage extends StatefulWidget {
     required this.repository,
     required this.themeId,
     required this.onThemeChanged,
+    this.language = AppLanguage.english,
+    this.onLanguageChanged,
   });
 
   final LogRepository repository;
@@ -29,6 +32,11 @@ class ProfilePage extends StatefulWidget {
   /// The active app theme and the way to change it (Settings).
   final AppThemeId themeId;
   final ValueChanged<AppThemeId> onThemeChanged;
+
+  /// The active app language and the way to change it. Optional so
+  /// the page can be pumped on its own; the shell always passes both.
+  final AppLanguage language;
+  final ValueChanged<AppLanguage>? onLanguageChanged;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -38,13 +46,18 @@ class _ProfilePageState extends State<ProfilePage> {
   AllergyProfile? _profile;
   StreamSubscription<AllergyProfile>? _sub;
   StreamSubscription<String?>? _tierSub;
+  StreamSubscription<String?>? _guidedSub;
   final TextEditingController _customController = TextEditingController();
   bool _saving = false;
+  bool _guidedMode = false;
   Entitlement _entitlement = const Entitlement();
 
   @override
   void initState() {
     super.initState();
+    _guidedSub = widget.repository.watchSetting('guided_mode').listen((v) {
+      if (mounted) setState(() => _guidedMode = v == 'true');
+    });
     _sub = widget.repository.watchProfile().listen((p) {
       if (mounted) setState(() => _profile = p);
     });
@@ -87,8 +100,17 @@ class _ProfilePageState extends State<ProfilePage> {
   void dispose() {
     _sub?.cancel();
     _tierSub?.cancel();
+    _guidedSub?.cancel();
     _customController.dispose();
     super.dispose();
+  }
+
+  Future<void> _setGuidedMode(bool value) async {
+    setState(() => _guidedMode = value);
+    await widget.repository.setSetting(
+      'guided_mode',
+      value ? 'true' : 'false',
+    );
   }
 
   Future<void> _save(AllergyProfile profile) async {
@@ -281,6 +303,52 @@ class _ProfilePageState extends State<ProfilePage> {
           ThemePicker(
             selected: widget.themeId,
             onChanged: widget.onThemeChanged,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          // Language (bilingual plan, 2026-11-04): the whole app in
+          // English or Spanish, switchable instantly, here and at
+          // first open. Logged data never changes with the language.
+          Text(
+            context.strings.languageLabel,
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(context.strings.languageBody),
+          const SizedBox(height: AppSpacing.sm),
+          SegmentedButton<AppLanguage>(
+            segments: const [
+              ButtonSegment(
+                value: AppLanguage.english,
+                label: Text('English'),
+              ),
+              ButtonSegment(
+                value: AppLanguage.spanish,
+                label: Text('Español'),
+              ),
+            ],
+            selected: {widget.language},
+            onSelectionChanged: (selection) =>
+                widget.onLanguageChanged?.call(selection.first),
+            style: SegmentedButton.styleFrom(
+              minimumSize: const Size(0, 48),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          // Accessibility: guided mode lives here after onboarding,
+          // next to the note about text size and screen readers.
+          Text(
+            context.strings.accessibilityLabel,
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(context.strings.accessibilityBody),
+          const SizedBox(height: AppSpacing.sm),
+          SwitchListTile(
+            title: Text(context.strings.guidedMode),
+            subtitle: Text(context.strings.guidedModeBody),
+            value: _guidedMode,
+            onChanged: _setGuidedMode,
+            contentPadding: EdgeInsets.zero,
           ),
           const SizedBox(height: AppSpacing.lg),
           Card(

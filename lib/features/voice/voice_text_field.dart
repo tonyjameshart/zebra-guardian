@@ -11,6 +11,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import 'speech_service.dart';
 
@@ -115,10 +116,15 @@ class _VoiceTextFieldState extends State<VoiceTextField> {
 
   void _showUnavailable() {
     if (!mounted) return;
+    final spanish = context.appLanguage == AppLanguage.spanish;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'Voice input is not available right now. Typing works as usual.',
+          spanish
+              ? 'La entrada por voz no está disponible ahora. '
+                  'Escribir funciona como siempre.'
+              : 'Voice input is not available right now. '
+                  'Typing works as usual.',
         ),
       ),
     );
@@ -141,7 +147,13 @@ class _VoiceTextFieldState extends State<VoiceTextField> {
         suffixIcon: IconButton(
           icon: Icon(_listening ? Icons.mic : Icons.mic_none_outlined),
           color: _listening ? tokens.terracotta : null,
-          tooltip: _listening ? 'Stop dictation' : 'Dictate',
+          tooltip: _listening
+              ? (context.appLanguage == AppLanguage.spanish
+                  ? 'Detener dictado'
+                  : 'Stop dictation')
+              : (context.appLanguage == AppLanguage.spanish
+                  ? 'Dictar'
+                  : 'Dictate'),
           onPressed: _toggleDictation,
         ),
       ),

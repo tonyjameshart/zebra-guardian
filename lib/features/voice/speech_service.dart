@@ -39,6 +39,11 @@ abstract class SpeechInputService {
 
   /// Stops the active session, keeping the words recognized so far.
   Future<void> stop();
+
+  /// Sets the recognition locale (e.g. 'es_ES') so dictation follows
+  /// the app's language. Called by the app shell when the language
+  /// changes; the next session uses it.
+  void setLocaleId(String? localeId);
 }
 
 /// The shared plugin-backed service. One instance serves every voice
@@ -65,6 +70,13 @@ class PluginSpeechInputService implements SpeechInputService {
   /// a network recognizer) instead of failing outright.
   bool _sessionGotWords = false;
   bool _sessionRetriedOnline = false;
+
+  /// Recognition locale from the app language; null uses the
+  /// device's default locale.
+  String? _localeId;
+
+  @override
+  void setLocaleId(String? localeId) => _localeId = localeId;
 
   @override
   bool get isListening => _listening;
@@ -114,6 +126,7 @@ class PluginSpeechInputService implements SpeechInputService {
         listenOptions: SpeechListenOptions(
           listenMode: ListenMode.dictation,
           onDevice: onDevice,
+          localeId: _localeId,
           partialResults: true,
           cancelOnError: false,
           listenFor: const Duration(minutes: 1),

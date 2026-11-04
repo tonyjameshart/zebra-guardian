@@ -40,6 +40,11 @@ class FakeSpeechService implements SpeechInputService {
     _onSessionEnd?.call();
   }
 
+  String? localeId;
+
+  @override
+  void setLocaleId(String? value) => localeId = value;
+
   void emit(String words, {bool isFinal = false}) =>
       _onResult?.call(words, isFinal);
 

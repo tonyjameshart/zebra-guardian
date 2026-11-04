@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../core/a11y.dart';
 import '../../core/database/log_repository.dart';
+import '../../core/models/log_entries.dart';
 import '../../core/models/product.dart';
 import '../../core/patterns/pattern_detector.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
 import '../medications/medication_schedule.dart';
@@ -19,6 +22,7 @@ class TodayPage extends StatefulWidget {
     this.onScan,
     this.onShowInsights,
     this.onOpenFavoriteProduct,
+    this.onFeelCheckIn,
   });
 
   final LogRepository repository;
@@ -27,6 +31,10 @@ class TodayPage extends StatefulWidget {
   final VoidCallback? onShowInsights;
   final ValueChanged<String>? onOpenFavoriteProduct;
 
+  /// Opens the flare check-in (How do you feel?). Optional so the
+  /// page still works pumped on its own in tests.
+  final VoidCallback? onFeelCheckIn;
+
   @override
   State<TodayPage> createState() => _TodayPageState();
 }
@@ -34,10 +42,15 @@ class TodayPage extends StatefulWidget {
 class _TodayPageState extends State<TodayPage> {
   late Stream<TodayData> _stream;
 
+  /// All meals, for the same-as-yesterday card. Refreshed after a
+  /// re-log so the card reflects the new entry.
+  late Future<List<MealEntry>> _allMeals;
+
   @override
   void initState() {
     super.initState();
     _stream = widget.repository.watchTodayData();
+    _allMeals = widget.repository.meals();
   }
 
   void _snack(String message) {
@@ -59,7 +72,10 @@ class _TodayPageState extends State<TodayPage> {
       glutenFree: glutenFree,
       ateOut: ateOut,
     );
-    _snack('Logged again: $mealType');
+    if (mounted) setState(() => _allMeals = widget.repository.meals());
+    if (!mounted) return;
+    _snack(context.strings.loggedAgain(mealType));
+    announceForScreenReader(context, context.strings.loggedAgain(mealType));
   }
 
   Future<void> _relogFavorite(FavoriteItem favorite) async {
@@ -78,39 +94,22 @@ class _TodayPageState extends State<TodayPage> {
   }
 
   String _greeting() {
+    final s = context.strings;
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
+    if (hour < 12) return s.goodMorning;
+    if (hour < 18) return s.goodAfternoon;
+    return s.goodEvening;
   }
 
-  static const _months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-  static const _weekdays = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
-
   String _dateLine() {
+    final s = context.strings;
     final now = DateTime.now();
-    return '${_weekdays[now.weekday - 1]}, ${_months[now.month - 1]} ${now.day}';
+    final weekday = s.weekdays[now.weekday - 1];
+    final month = s.months[now.month - 1];
+    // Spanish reads "lunes, 4 de noviembre"; English "Monday, November 4".
+    return s.isSpanish
+        ? '$weekday, ${now.day} de $month'
+        : '$weekday, $month ${now.day}';
   }
 
   String _time(DateTime t) {
@@ -130,7 +129,11 @@ class _TodayPageState extends State<TodayPage> {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
-          return Center(child: Text('Could not load today: ${snapshot.error}'));
+          return Center(
+            child: Text(
+              '${context.strings.couldNotLoadToday}: ${snapshot.error}',
+            ),
+          );
         }
         final data = snapshot.data;
         if (data == null) {
@@ -163,6 +166,8 @@ class _TodayPageState extends State<TodayPage> {
               _welcomeCard(context),
               const SizedBox(height: AppSpacing.md),
             ],
+            _feelCard(context),
+            const SizedBox(height: AppSpacing.md),
             _scanCard(context),
             const SizedBox(height: AppSpacing.md),
             _countsRow(context, data),
@@ -171,12 +176,17 @@ class _TodayPageState extends State<TodayPage> {
               _nextMedCard(context, data.dueDoses),
             ],
             const SizedBox(height: AppSpacing.lg),
-            Text('Quick log', style: Theme.of(context).textTheme.titleMedium),
+            Text(context.strings.quickLog, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
             _quickLogRow(context),
             if (data.dueDoses.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
               _dueCard(context, data.dueDoses),
+            ],
+            _yesterdayCard(context),
+            if (DateTime.now().hour >= 17 && data.todaySymptoms.isEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              _catchUpCard(context),
             ],
             if (data.hasHistory) ...[
               if (data.findings.isNotEmpty) ...[
@@ -186,7 +196,7 @@ class _TodayPageState extends State<TodayPage> {
               if (data.favorites.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.lg),
                 Text(
-                  'Favorites',
+                  context.strings.favorites,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -215,12 +225,12 @@ class _TodayPageState extends State<TodayPage> {
                   child: ListTile(
                     leading: Icon(Icons.replay, color: context.tokens.ink),
                     title: Text(
-                      'Repeat last meal',
+                      context.strings.repeatLastMeal,
                       style: TextStyle(color: context.tokens.ink),
                     ),
                     subtitle: Text(
-                      '${data.lastMeal!.mealType}: '
-                      '${data.lastMeal!.foods.isEmpty ? '(no foods listed)' : data.lastMeal!.foods.join(', ')}',
+                      '${_mealTypeDisplay(context, data.lastMeal!.mealType)}: '
+                      '${data.lastMeal!.foods.isEmpty ? context.strings.noFoodsListed : data.lastMeal!.foods.join(', ')}',
                       style: TextStyle(
                         color: context.tokens.ink.withValues(alpha: 0.75),
                       ),
@@ -236,9 +246,9 @@ class _TodayPageState extends State<TodayPage> {
                         backgroundColor:
                             Theme.of(context).colorScheme.surfaceContainerLowest,
                         foregroundColor: context.tokens.ink,
-                        minimumSize: const Size(0, 40),
+                        minimumSize: const Size(0, 48),
                       ),
-                      child: const Text('Log it'),
+                      child: Text(context.strings.logIt),
                     ),
                     onTap: () => _relogMeal(
                       mealType: data.lastMeal!.mealType,
@@ -255,8 +265,10 @@ class _TodayPageState extends State<TodayPage> {
                   child: ListTile(
                     leading: const Icon(Icons.healing),
                     title: Text(
-                      'Latest symptom: ${data.lastSymptom!.symptom} '
-                      '(severity ${data.lastSymptom!.severity} of 5)',
+                      context.strings.latestSymptom(
+                        data.lastSymptom!.symptom,
+                        data.lastSymptom!.severity,
+                      ),
                     ),
                     subtitle: Text(_time(data.lastSymptom!.timestamp)),
                   ),
@@ -278,7 +290,7 @@ class _TodayPageState extends State<TodayPage> {
                             ),
                             const SizedBox(width: AppSpacing.sm),
                             Text(
-                              'Recent vitals',
+                              context.strings.recentVitals,
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                           ],
@@ -314,7 +326,7 @@ class _TodayPageState extends State<TodayPage> {
               ],
               const SizedBox(height: AppSpacing.lg),
               Text(
-                'Logged today',
+                context.strings.loggedToday,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -324,6 +336,159 @@ class _TodayPageState extends State<TodayPage> {
         );
       },
     );
+  }
+
+  /// The flare entry point: the biggest, warmest card on Today.
+  /// One tap opens the check-in (feeling, symptom, severity, voice),
+  /// designed to be usable one-handed, in bed, mid-flare.
+  Widget _feelCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final s = context.strings;
+    return Card(
+      color: context.tokens.sage,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(context.tokens.cardRadius),
+        onTap: widget.onFeelCheckIn,
+        child: Semantics(
+          button: true,
+          label: s.howDoYouFeel,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.sentiment_neutral,
+                  size: 40,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.howDoYouFeel,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        s.howDoYouFeelBody,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: Colors.white),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Same as yesterday: yesterday's meals offered back as one-tap
+  /// re-logs. Most routine data is repetition; make repetition free.
+  Widget _yesterdayCard(BuildContext context) {
+    final s = context.strings;
+    return FutureBuilder<List<MealEntry>>(
+      future: _allMeals,
+      builder: (context, snapshot) {
+        final all = snapshot.data;
+        if (all == null) return const SizedBox.shrink();
+        final now = DateTime.now();
+        final yesterday = DateTime(now.year, now.month, now.day - 1);
+        bool isYesterday(DateTime t) =>
+            t.year == yesterday.year &&
+            t.month == yesterday.month &&
+            t.day == yesterday.day;
+        final meals =
+            all.where((m) => isYesterday(m.timestamp)).take(3).toList();
+        if (meals.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.md),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.sameAsYesterday,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(s.sameAsYesterdayBody),
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      for (final meal in meals)
+                        ActionChip(
+                          avatar: const Icon(Icons.history, size: 18),
+                          label: Text(
+                            meal.foods.isEmpty
+                                ? _mealTypeDisplay(context, meal.mealType)
+                                : '${_mealTypeDisplay(context, meal.mealType)}: '
+                                    '${meal.foods.first}',
+                          ),
+                          onPressed: () => _relogMeal(
+                            mealType: meal.mealType,
+                            foods: meal.foods,
+                            glutenFree: meal.glutenFree,
+                            ateOut: meal.ateOut,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// End-of-day catch-up: after 5 PM, if nothing about how the day
+  /// felt has been logged, one gentle invitation. No badge, no
+  /// streak pressure; it simply routes to the Log tab.
+  Widget _catchUpCard(BuildContext context) {
+    final s = context.strings;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.anythingToAdd,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(s.anythingToAddBody),
+            const SizedBox(height: AppSpacing.sm),
+            FilledButton(
+              onPressed: widget.onQuickLog,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 48),
+              ),
+              child: Text(s.addALog),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Display name for a canonical meal type in the app language.
+  String _mealTypeDisplay(BuildContext context, String canonical) {
+    const canonicalTypes = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+    final index = canonicalTypes.indexOf(canonical);
+    if (index < 0) return canonical;
+    return context.strings.mealTypes[index];
   }
 
   Widget _welcomeCard(BuildContext context) {
@@ -337,21 +502,16 @@ class _TodayPageState extends State<TodayPage> {
             const ZebraMascot(size: 110),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Welcome to Zebra Guardian',
+              context.strings.todayWelcomeTitle,
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: AppSpacing.sm),
-            const Text(
-              'Log a symptom, a meal, or a medication, and the app starts '
-              'watching for patterns for you. Ten seconds a log is all it '
-              'takes. Scanning a product checks its label against your '
-              'allergy profile.',
-            ),
+            Text(context.strings.todayWelcomeBody),
             const SizedBox(height: AppSpacing.md),
             FilledButton.icon(
               onPressed: widget.onQuickLog,
               icon: const Icon(Icons.edit_note),
-              label: const Text('Make your first log'),
+              label: Text(context.strings.makeFirstLog),
             ),
           ],
         ),
@@ -364,12 +524,13 @@ class _TodayPageState extends State<TodayPage> {
   /// only, in the design's sage pill. Before any slip is ever logged
   /// it says so rather than inventing a number.
   Widget _streakPill(BuildContext context, TodayData data) {
+    final s = context.strings;
     final days = data.glutenFreeDays;
     final label = switch (days) {
-      null => 'No slips logged',
-      0 => 'Slip today',
-      1 => '1 day GF',
-      final d => '$d days GF',
+      null => s.noSlipsLogged,
+      0 => s.slipToday,
+      1 => s.oneDayGlutenFree(),
+      final d => s.daysGlutenFree(d),
     };
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -395,6 +556,7 @@ class _TodayPageState extends State<TodayPage> {
   /// (symptoms + medications logged today), and the live pantry
   /// count from the pantry stream.
   Widget _countsRow(BuildContext context, TodayData data) {
+    final s = context.strings;
     return StreamBuilder(
       stream: widget.repository.watchPantryItems(),
       builder: (context, pantrySnapshot) {
@@ -405,14 +567,14 @@ class _TodayPageState extends State<TodayPage> {
             children: [
               Expanded(
                 child: _countCard(
-                    context, '${data.todayMeals.length}', 'Meals today'),
+                    context, '${data.todayMeals.length}', s.mealsToday),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: _countCard(
                   context,
                   '${data.todaySymptoms.length + data.todayMedications.length}',
-                  'Check-ins',
+                  s.checkIns,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -420,7 +582,7 @@ class _TodayPageState extends State<TodayPage> {
                 child: _countCard(
                   context,
                   pantryCount == null ? '-' : '$pantryCount',
-                  'Pantry items',
+                  s.pantryItems,
                 ),
               ),
             ],
@@ -468,14 +630,15 @@ class _TodayPageState extends State<TodayPage> {
         break;
       }
     }
+    final s = context.strings;
     final Widget pill;
     if (next == null) {
       pill = const SizedBox.shrink();
     } else if (next.state == DoseState.due) {
-      pill = _statusPill(context, 'Due now', context.tokens.mustard,
+      pill = _statusPill(context, s.dueNow, context.tokens.mustard,
           context.tokens.ink);
     } else {
-      pill = _statusPill(context, 'On track', context.tokens.sage,
+      pill = _statusPill(context, s.onTrack, context.tokens.sage,
           Colors.white);
     }
     return Card(
@@ -488,7 +651,7 @@ class _TodayPageState extends State<TodayPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Next med',
+                    s.nextMed,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -496,8 +659,8 @@ class _TodayPageState extends State<TodayPage> {
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     next == null
-                        ? 'None left today'
-                        : '${_time(next.scheduledAt)} today',
+                        ? s.noneLeftToday
+                        : s.timeToday(_time(next.scheduledAt)),
                     style: theme.textTheme.titleMedium,
                   ),
                 ],
@@ -538,6 +701,7 @@ class _TodayPageState extends State<TodayPage> {
 
   Widget _dueCard(BuildContext context, List<DueDose> doses) {
     final theme = Theme.of(context);
+    final s = context.strings;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -552,7 +716,7 @@ class _TodayPageState extends State<TodayPage> {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Text(
-                  'Medications today',
+                  s.medicationsToday,
                   style: theme.textTheme.titleMedium,
                 ),
               ],
@@ -579,7 +743,7 @@ class _TodayPageState extends State<TodayPage> {
                     Expanded(
                       child: Text(
                         '${dose.label} · ${_time(dose.scheduledAt)}'
-                        '${dose.schedule.glutenStatus == MedGlutenStatus.containsGluten ? ' · contains gluten' : ''}',
+                        '${dose.schedule.glutenStatus == MedGlutenStatus.containsGluten ? s.containsGlutenNote() : ''}',
                       ),
                     ),
                     if (dose.state == DoseState.due ||
@@ -591,9 +755,12 @@ class _TodayPageState extends State<TodayPage> {
                             dose: dose.schedule.dose,
                             status: 'taken',
                           );
-                          _snack('Taken: ${dose.label}');
+                          _snack(s.doseTaken(dose.label));
                         },
-                        child: const Text('Taken'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        child: Text(s.takenAction),
                       ),
                       TextButton(
                         onPressed: () async {
@@ -602,13 +769,18 @@ class _TodayPageState extends State<TodayPage> {
                             dose: dose.schedule.dose,
                             status: 'skipped',
                           );
-                          _snack('Skipped: ${dose.label}');
+                          _snack(s.doseSkipped(dose.label));
                         },
-                        child: const Text('Skip'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        child: Text(s.skipAction),
                       ),
                     ] else
                       Text(
-                        dose.state == DoseState.taken ? 'Taken' : 'Skipped',
+                        dose.state == DoseState.taken
+                            ? s.takenState
+                            : s.skippedState,
                         style: theme.textTheme.bodySmall,
                       ),
                   ],
@@ -622,41 +794,45 @@ class _TodayPageState extends State<TodayPage> {
 
   Widget _scanCard(BuildContext context) {
     final theme = Theme.of(context);
+    final s = context.strings;
     return Card(
       color: context.tokens.terracotta,
       child: InkWell(
         borderRadius: BorderRadius.circular(context.tokens.cardRadius),
         onTap: widget.onScan,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.qr_code_scanner,
-                size: 40,
-                color: Colors.white,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Scan a food',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
-                      ),
-                    ),
-                    const Text(
-                      'Check the label for gluten '
-                      'and wheat before you eat',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ],
+        child: Semantics(
+          button: true,
+          label: s.scanAFood,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.qr_code_scanner,
+                  size: 40,
+                  color: Colors.white,
                 ),
-              ),
-              const Icon(Icons.chevron_right, color: Colors.white),
-            ],
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.scanAFood,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        s.scanAFoodBody,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: Colors.white),
+              ],
+            ),
           ),
         ),
       ),
@@ -684,15 +860,16 @@ class _TodayPageState extends State<TodayPage> {
       );
     }
 
+    final s = context.strings;
     return Row(
       children: [
-        pill('Meal'),
+        pill(s.mealWord),
         const SizedBox(width: AppSpacing.sm),
-        pill('Symptom'),
+        pill(s.symptomWord),
         const SizedBox(width: AppSpacing.sm),
-        pill('Med'),
+        pill(s.medWord),
         const SizedBox(width: AppSpacing.sm),
-        pill('Mood'),
+        pill(s.moodWord),
       ],
     );
   }
@@ -707,7 +884,7 @@ class _TodayPageState extends State<TodayPage> {
           color: theme.colorScheme.onSecondaryContainer,
         ),
         title: Text(
-          'Pattern to watch',
+          context.strings.patternToWatch,
           style: TextStyle(color: theme.colorScheme.onSecondaryContainer),
         ),
         subtitle: Text(
@@ -724,21 +901,20 @@ class _TodayPageState extends State<TodayPage> {
   }
 
   Widget _todayEntries(BuildContext context, TodayData data) {
+    final s = context.strings;
     final total =
         data.todaySymptoms.length +
         data.todayMeals.length +
         data.todayMedications.length;
     if (total == 0) {
-      return const Text(
-        'Nothing yet. A quick log above keeps the streak alive.',
-      );
+      return Text(s.nothingYet);
     }
     return Column(
       children: [
         for (final e in data.todaySymptoms)
           ListTile(
             leading: const Icon(Icons.healing),
-            title: Text('${e.symptom} (severity ${e.severity} of 5)'),
+            title: Text('${e.symptom} (${s.severityOf(e.severity)})'),
             subtitle: Text(_time(e.timestamp)),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
@@ -749,13 +925,13 @@ class _TodayPageState extends State<TodayPage> {
           ListTile(
             leading: const Icon(Icons.restaurant),
             title: Text(
-              '${e.mealType}: '
-              '${e.foods.isEmpty ? '(no foods listed)' : e.foods.join(', ')}',
+              '${_mealTypeDisplay(context, e.mealType)}: '
+              '${e.foods.isEmpty ? s.noFoodsListed : e.foods.join(', ')}',
             ),
             subtitle: Text(
               '${_time(e.timestamp)}'
-              '${e.glutenFree ? ' · gluten-free' : ' · not gluten-free'}'
-              '${e.ateOut ? ' · ate out' : ''}',
+              '${e.glutenFree ? (s.isSpanish ? ' · sin gluten' : ' · gluten-free') : (s.isSpanish ? ' · con gluten' : ' · not gluten-free')}'
+              '${e.ateOut ? (s.isSpanish ? ' · comió fuera' : ' · ate out') : ''}',
             ),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
@@ -767,7 +943,7 @@ class _TodayPageState extends State<TodayPage> {
             leading: const Icon(Icons.medication),
             title: Text(e.dose.isEmpty ? e.name : '${e.name} ${e.dose}'),
             subtitle: Text(
-              '${_time(e.timestamp)}${e.status == 'skipped' ? ' · skipped' : ''}',
+              '${_time(e.timestamp)}${e.status == 'skipped' ? ' · ${s.skippedState.toLowerCase()}' : ''}',
             ),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),

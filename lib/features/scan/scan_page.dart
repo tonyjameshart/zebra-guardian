@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../core/a11y.dart';
 import '../../core/database/log_repository.dart';
 import '../../core/models/product.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../voice/voice_text_field.dart';
 import 'open_food_facts.dart';
@@ -99,18 +101,43 @@ class _ScanPageState extends State<ScanPage> {
       }
       final profile = await widget.repository.profile();
       if (!mounted) return;
+      final verdict = _engine.evaluate(product.label, profile);
       setState(() {
         _product = product;
-        _verdict = _engine.evaluate(product.label, profile);
+        _verdict = verdict;
         _fromCache = wasCached;
         _phase = _Phase.result;
       });
+      // The verdict is the whole point of the scan: speak it, so a
+      // low-vision user hears it without hunting for the card.
+      announceForScreenReader(
+        context,
+        _localizedHeadline(context.strings, verdict),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _error = '$e';
         _phase = _Phase.failed;
       });
+    }
+  }
+
+  /// The verdict headline in the app language. The engine's own
+  /// headline stays canonical English and is what gets written into
+  /// stored meal notes; the screen and the screen reader speak the
+  /// patient's language. Level and wording rules are the engine's:
+  /// missing data is Caution here too, never the clean verdict.
+  String _localizedHeadline(AppStrings s, Verdict verdict) {
+    switch (verdict.level) {
+      case VerdictLevel.contains:
+        return s.verdictContains(
+          verdict.matches.map((m) => m.allergenLabel).join(', '),
+        );
+      case VerdictLevel.caution:
+        return s.verdictCaution;
+      case VerdictLevel.noListedFound:
+        return s.verdictNoneFound;
     }
   }
 
@@ -147,11 +174,7 @@ class _ScanPageState extends State<ScanPage> {
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Logged as a meal (Snack). Edit it any time in the Log tab.',
-        ),
-      ),
+      SnackBar(content: Text(context.strings.loggedAsMealSnack)),
     );
     Navigator.of(context).pop();
   }
@@ -164,7 +187,9 @@ class _ScanPageState extends State<ScanPage> {
     await callback(product, verdict);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Added to pantry: ${product.displayName}')),
+      SnackBar(
+        content: Text(context.strings.addedToPantry(product.displayName)),
+      ),
     );
     Navigator.of(context).pop();
   }
@@ -179,14 +204,15 @@ class _ScanPageState extends State<ScanPage> {
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Saved to favorites. Find it on Today.')),
+      SnackBar(content: Text(context.strings.savedToFavorites)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = context.strings;
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan a product')),
+      appBar: AppBar(title: Text(s.scanTitle)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
@@ -195,11 +221,7 @@ class _ScanPageState extends State<ScanPage> {
           _manualEntry(context),
           const SizedBox(height: AppSpacing.lg),
           switch (_phase) {
-            _Phase.scanning => const Text(
-              'Point the camera at a barcode, or type the number below. '
-              'Only the barcode digits leave the device, to look the '
-              'product up; results are saved on the device.',
-            ),
+            _Phase.scanning => Text(s.scanInstructions),
             _Phase.loading => const Center(
               child: Padding(
                 padding: EdgeInsets.all(AppSpacing.lg),
@@ -210,17 +232,14 @@ class _ScanPageState extends State<ScanPage> {
             _Phase.notFound => _messageCard(
               context,
               Icons.search_off,
-              'We could not find this barcode.',
-              'Barcode ${_barcode ?? ''} is not in the product database '
-                  'yet. You can still log the food manually in the Log tab.',
+              s.scanNotFoundTitle,
+              s.scanNotFoundBody(_barcode ?? ''),
             ),
             _Phase.failed => _messageCard(
               context,
               Icons.wifi_off,
-              'The lookup did not go through.',
-              'You may be offline, and this barcode is not saved on the '
-                  'device yet. You can still log the food manually in '
-                  'the Log tab.'
+              s.scanFailedTitle,
+              '${s.scanFailedBody}'
                   '${_error == null ? '' : '\n\nDetail: $_error'}',
             ),
           },
@@ -317,9 +336,9 @@ class _ScanPageState extends State<ScanPage> {
                           color: Colors.black.withValues(alpha: 0.45),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Text(
-                          'Barcode in the frame',
-                          style: TextStyle(color: Colors.white),
+                        child: Text(
+                          context.strings.barcodeInFrame,
+                          style: const TextStyle(color: Colors.white),
                         ),
                       ),
                     ),
@@ -332,7 +351,7 @@ class _ScanPageState extends State<ScanPage> {
               top: AppSpacing.sm,
               child: IconButton.filledTonal(
                 icon: const Icon(Icons.flashlight_on_outlined),
-                tooltip: 'Torch',
+                tooltip: context.strings.torch,
                 onPressed: () async {
                   try {
                     await _controller.toggleTorch();
@@ -371,7 +390,7 @@ class _ScanPageState extends State<ScanPage> {
           child: VoiceTextField(
             controller: _manualController,
             keyboardType: TextInputType.number,
-            labelText: 'Barcode number',
+            labelText: context.strings.barcodeNumber,
             hintText: 'e.g. 3017620422003',
             onSubmitted: (value) {
               final v = value.trim();
@@ -385,7 +404,8 @@ class _ScanPageState extends State<ScanPage> {
             final v = _manualController.text.trim();
             if (v.isNotEmpty) _runLookup(v);
           },
-          child: const Text('Look up'),
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+          child: Text(context.strings.lookUp),
         ),
       ],
     );
@@ -412,7 +432,10 @@ class _ScanPageState extends State<ScanPage> {
             const SizedBox(height: AppSpacing.md),
             OutlinedButton(
               onPressed: _scanAnother,
-              child: const Text('Try another barcode'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 48),
+              ),
+              child: Text(context.strings.tryAnother),
             ),
           ],
         ),
@@ -455,11 +478,18 @@ class _ScanPageState extends State<ScanPage> {
               children: [
                 Text(product.displayName, style: theme.textTheme.titleMedium),
                 const SizedBox(height: AppSpacing.xs),
-                Text('Barcode ${product.barcode}'),
+                Text(
+                  context.strings.isSpanish
+                      ? 'Código de barras ${product.barcode}'
+                      : 'Barcode ${product.barcode}',
+                ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Source: Open Food Facts'
-                  '${_fromCache ? ' (saved on this device)' : ''}.',
+                  context.strings.isSpanish
+                      ? 'Fuente: Open Food Facts'
+                          '${_fromCache ? ' (guardado en este dispositivo)' : ''}.'
+                      : 'Source: Open Food Facts'
+                          '${_fromCache ? ' (saved on this device)' : ''}.',
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -479,10 +509,13 @@ class _ScanPageState extends State<ScanPage> {
                     Icon(verdictIcon, color: verdictForeground, size: 28),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
-                      child: Text(
-                        verdict.headline,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          color: verdictForeground,
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _localizedHeadline(context.strings, verdict),
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: verdictForeground,
+                          ),
                         ),
                       ),
                     ),
@@ -527,10 +560,13 @@ class _ScanPageState extends State<ScanPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Ingredients', style: theme.textTheme.titleMedium),
+                Text(
+                  context.strings.ingredients,
+                  style: theme.textTheme.titleMedium,
+                ),
                 const SizedBox(height: AppSpacing.sm),
                 if (product.label.ingredientsText.isEmpty)
-                  const Text('No ingredient list in the data source.')
+                  Text(context.strings.noIngredients)
                 else
                   _highlightedIngredients(
                     context,
@@ -551,10 +587,11 @@ class _ScanPageState extends State<ScanPage> {
                 child: FilledButton.icon(
                   onPressed: _addToPantry,
                   icon: const Icon(Icons.kitchen_outlined),
-                  label: const Text('Add to pantry'),
+                  label: Text(context.strings.addToPantry),
                   style: FilledButton.styleFrom(
                     backgroundColor: context.tokens.sage,
                     foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 48),
                   ),
                 ),
               ),
@@ -563,7 +600,10 @@ class _ScanPageState extends State<ScanPage> {
                 child: OutlinedButton.icon(
                   onPressed: _logAsMeal,
                   icon: const Icon(Icons.restaurant),
-                  label: const Text('Log as meal'),
+                  label: Text(context.strings.logAsMeal),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
                 ),
               ),
             ],
@@ -572,19 +612,24 @@ class _ScanPageState extends State<ScanPage> {
           FilledButton.icon(
             onPressed: _logAsMeal,
             icon: const Icon(Icons.restaurant),
-            label: const Text('Log as meal'),
+            label: Text(context.strings.logAsMeal),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 48),
+            ),
           ),
         const SizedBox(height: AppSpacing.sm),
         OutlinedButton.icon(
           onPressed: _saveFavorite,
           icon: const Icon(Icons.star_outline),
-          label: const Text('Save to favorites'),
+          label: Text(context.strings.saveToFavorites),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
         ),
         const SizedBox(height: AppSpacing.sm),
         TextButton.icon(
           onPressed: _scanAnother,
           icon: const Icon(Icons.qr_code_scanner),
-          label: const Text('Scan another'),
+          label: Text(context.strings.scanAnother),
+          style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
         ),
       ],
     );

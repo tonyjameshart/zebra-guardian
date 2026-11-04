@@ -2,17 +2,22 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/a11y.dart';
 import 'core/database/app_database.dart';
 import 'core/database/log_repository.dart';
 import 'features/care/care_page.dart';
 import 'features/insights/insights_page.dart';
+import 'features/log/flare_log_page.dart';
 import 'features/log/log_page.dart';
 import 'features/onboarding/onboarding_page.dart';
 import 'features/pantry/pantry_page.dart';
 import 'features/profile/profile_page.dart';
 import 'features/scan/scan_page.dart';
 import 'features/today/today_page.dart';
+import 'features/voice/speech_service.dart';
+import 'l10n/app_language.dart';
 import 'features/widget/zebra_home_widget.dart';
 import 'features/widget/zebra_home_widget_suite.dart';
 import 'features/widget/zebra_wear_bridge.dart';
@@ -49,6 +54,7 @@ class ZebraGuardianApp extends StatefulWidget {
 
 class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
   AppThemeId _themeId = AppThemeId.cuteSoft;
+  AppLanguage _language = AppLanguage.english;
   bool _loaded = false;
   bool _onboarded = false;
 
@@ -75,12 +81,20 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
     final themeKey = await widget.repository.getSetting('theme_id');
     final onboarded =
         await widget.repository.getSetting('onboarding_complete');
+    final languageKey = await widget.repository.getSetting('app_language');
     if (!mounted) return;
     setState(() {
       _themeId = AppThemeId.fromStorage(themeKey);
       _onboarded = onboarded == 'true';
+      // First run (no stored choice): follow the phone's language.
+      _language = languageKey == null
+          ? AppLanguage.fromPlatform(
+              WidgetsBinding.instance.platformDispatcher.locale,
+            )
+          : AppLanguage.fromStorage(languageKey);
       _loaded = true;
     });
+    sharedSpeechService.setLocaleId(_language.speechLocaleId);
   }
 
   Future<void> _setTheme(AppThemeId id) async {
@@ -88,8 +102,18 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
     await widget.repository.setSetting('theme_id', id.storageKey);
   }
 
-  Future<void> _finishOnboarding() async {
+  Future<void> _setLanguage(AppLanguage language) async {
+    setState(() => _language = language);
+    sharedSpeechService.setLocaleId(language.speechLocaleId);
+    await widget.repository.setSetting('app_language', language.storageKey);
+  }
+
+  Future<void> _finishOnboarding(bool guidedMode) async {
     await widget.repository.setSetting('onboarding_complete', 'true');
+    await widget.repository.setSetting(
+      'guided_mode',
+      guidedMode ? 'true' : 'false',
+    );
     if (!mounted) return;
     setState(() => _onboarded = true);
   }
@@ -101,6 +125,18 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
       theme: AppTheme.data(_themeId, Brightness.light),
       darkTheme: AppTheme.data(_themeId, Brightness.dark),
       themeMode: ThemeMode.system,
+      // Bilingual (Tony, 2026-11-04): the app language drives the
+      // framework locale (dialogs, pickers) and, through
+      // AppStringsScope, every localized surface in the app.
+      locale: _language.locale,
+      supportedLocales: const [Locale('en'), Locale('es')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      builder: (context, child) =>
+          AppStringsScope(language: _language, child: child!),
       home: !_loaded
           ? const _SplashPage()
           : _onboarded
@@ -108,11 +144,15 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
                   repository: widget.repository,
                   themeId: _themeId,
                   onThemeChanged: _setTheme,
+                  language: _language,
+                  onLanguageChanged: _setLanguage,
                 )
               : OnboardingGate(
                   repository: widget.repository,
                   themeId: _themeId,
                   onThemeChanged: _setTheme,
+                  language: _language,
+                  onLanguageChanged: _setLanguage,
                   onFinish: _finishOnboarding,
                 ),
     );
@@ -151,13 +191,19 @@ class OnboardingGate extends StatelessWidget {
     required this.repository,
     required this.themeId,
     required this.onThemeChanged,
+    required this.language,
+    required this.onLanguageChanged,
     required this.onFinish,
   });
 
   final LogRepository repository;
   final AppThemeId themeId;
   final ValueChanged<AppThemeId> onThemeChanged;
-  final VoidCallback onFinish;
+  final AppLanguage language;
+  final ValueChanged<AppLanguage> onLanguageChanged;
+
+  /// Finishing reports the guided-mode choice made on the page.
+  final ValueChanged<bool> onFinish;
 
   @override
   Widget build(BuildContext context) {
@@ -165,6 +211,8 @@ class OnboardingGate extends StatelessWidget {
       repository: repository,
       themeId: themeId,
       onThemeChanged: onThemeChanged,
+      language: language,
+      onLanguageChanged: onLanguageChanged,
       onFinish: onFinish,
     );
   }
@@ -176,11 +224,15 @@ class HomeShell extends StatefulWidget {
     required this.repository,
     required this.themeId,
     required this.onThemeChanged,
+    required this.language,
+    required this.onLanguageChanged,
   });
 
   final LogRepository repository;
   final AppThemeId themeId;
   final ValueChanged<AppThemeId> onThemeChanged;
+  final AppLanguage language;
+  final ValueChanged<AppLanguage> onLanguageChanged;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -315,7 +367,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           repository: widget.repository,
           themeId: widget.themeId,
           onThemeChanged: widget.onThemeChanged,
+          language: widget.language,
+          onLanguageChanged: widget.onLanguageChanged,
         ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openFlare() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => FlareLogPage(repository: widget.repository),
       ),
     );
     if (mounted) setState(() {});
@@ -330,6 +393,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         onScan: () => _openScan(),
         onShowInsights: _goToInsights,
         onOpenFavoriteProduct: (barcode) => _openScan(initialBarcode: barcode),
+        onFeelCheckIn: _openFlare,
       ),
       LogPage(repository: widget.repository),
       PantryPage(repository: widget.repository),
@@ -342,22 +406,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         actions: [
           IconButton(
             icon: const Icon(Icons.person_outline),
-            tooltip: 'Profile and settings',
+            tooltip: context.strings.profileTooltip,
             onPressed: _openProfile,
           ),
         ],
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        // Reduce-motion: no page-switch animation when the system
+        // asks for calm.
+        duration: prefersReducedMotion(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 250),
         child: KeyedSubtree(key: ValueKey(_index), child: pages[_index]),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openScan(),
-        icon: const Icon(Icons.qr_code_scanner),
-        label: const Text('Scan'),
-        backgroundColor: context.tokens.terracotta,
-        foregroundColor: Colors.white,
-      ),
+      // No floating Scan button. Tony (2026-11-04): the floating
+      // button only obscures content. Scan stays one tap away on the
+      // Today page's "Scan a food" card, the Pantry scan action, and
+      // the home-screen widgets, which all call _openScan.
       bottomNavigationBar: _pillNavBar(context),
     );
   }
@@ -370,12 +435,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Widget _pillNavBar(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final tokens = context.tokens;
-    const destinations = [
-      (Icons.today, 'Today'),
-      (Icons.edit_note, 'Log'),
-      (Icons.kitchen_outlined, 'Pantry'),
-      (Icons.insights, 'Insights'),
-      (Icons.favorite, 'Care'),
+    final s = context.strings;
+    final destinations = [
+      (Icons.today, s.navToday),
+      (Icons.edit_note, s.navLog),
+      (Icons.kitchen_outlined, s.navPantry),
+      (Icons.insights, s.navInsights),
+      (Icons.favorite, s.navCare),
     ];
     return SafeArea(
       child: Padding(
@@ -410,7 +476,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(32),
                     onTap: () => setState(() => _index = i),
-                    child: Padding(
+                    child: Semantics(
+                      button: true,
+                      selected: i == _index,
+                      label: destinations[i].$2,
+                      child: Padding(
                       padding: const EdgeInsets.symmetric(
                         vertical: AppSpacing.sm,
                       ),
@@ -448,6 +518,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                             ),
                           ),
                         ],
+                      ),
                       ),
                     ),
                   ),

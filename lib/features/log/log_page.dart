@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/a11y.dart';
 import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
 import '../../core/models/log_entries.dart';
 import '../../core/models/product.dart';
+import '../../l10n/app_language.dart';
 import '../medications/medication_schedules_section.dart';
 import '../packs/condition_pack.dart';
 import '../scan/verdict_engine.dart';
@@ -14,6 +16,27 @@ import '../voice/voice_text_field.dart';
 /// Log: the 10-second logging surface. Symptom (pick, rate, save), meal
 /// (type, foods, two toggles), and medication (name, dose). Everything
 /// writes to the encrypted local store through the repository.
+///
+/// Custom text rule (Tony, 2026-11-04): no log is a closed list. A
+/// symptom that is not in the pack's chips can be typed (or dictated)
+/// in the custom symptom field, factors can be added in your own
+/// words, and every section carries an optional free-text notes
+/// field. Symptoms typed once come back as chips ("logged before"),
+/// read from the symptom history, so custom text is a one-time cost.
+///
+/// Bilingual rule (Tony, 2026-11-04): the page renders in the app
+/// language (English / Spanish). Pack symptom chips DISPLAY in
+/// Spanish when Spanish is active (the pack carries Spanish labels),
+/// but the value saved stays the canonical English name, so pattern
+/// detection and reports read one vocabulary. Meal types and vitals
+/// positions follow the same rule: localized display, canonical
+/// storage. The patient's own words (custom symptoms, factors,
+/// foods, notes) are always saved exactly as entered.
+///
+/// Guided mode (low-effort plan, 2026-11-04): when the `guided_mode`
+/// setting is on, the page asks one thing at a time: a step header,
+/// four big step buttons, and only the active section on screen,
+/// with Back / Next. Made for brain fog, fatigue, and bad days.
 ///
 /// Effortless touches: favorite meals re-log in one tap, recent meals
 /// refill the form from a chip, and the foods field gives a heads-up
@@ -32,6 +55,14 @@ class _LogPageState extends State<LogPage> {
   String? _symptom;
   int _severity = 3;
   final Set<String> _factors = {};
+  final TextEditingController _customSymptomController =
+      TextEditingController();
+  final TextEditingController _customFactorController =
+      TextEditingController();
+  final TextEditingController _symptomNotesController =
+      TextEditingController();
+  List<SymptomEntry> _symptomHistory = const [];
+  StreamSubscription<List<SymptomEntry>>? _symptomsSub;
 
   String _vitalsPosition = 'Sitting';
   final TextEditingController _heartRateController = TextEditingController();
@@ -43,13 +74,18 @@ class _LogPageState extends State<LogPage> {
 
   String _mealType = 'Lunch';
   final TextEditingController _foodsController = TextEditingController();
+  final TextEditingController _mealNotesController = TextEditingController();
   bool _glutenFree = true;
   bool _ateOut = false;
   bool _saveAsFavorite = false;
 
   final TextEditingController _medNameController = TextEditingController();
   final TextEditingController _medDoseController = TextEditingController();
+  final TextEditingController _medNotesController = TextEditingController();
   String _medStatus = 'taken';
+
+  final TextEditingController _vitalsNotesController =
+      TextEditingController();
 
   AllergyProfile _profile = AllergyProfile.defaults();
   List<MealEntry> _recentMeals = const [];
@@ -59,12 +95,19 @@ class _LogPageState extends State<LogPage> {
   StreamSubscription<List<MealEntry>>? _mealsSub;
   StreamSubscription<List<FavoriteItem>>? _favoritesSub;
 
+  /// Guided mode (one section at a time) and the active step:
+  /// 0 symptom, 1 meal, 2 medication, 3 vitals.
+  bool _guided = false;
+  int _guidedStep = 0;
+
   static const List<String> _mealTypes = [
     'Breakfast',
     'Lunch',
     'Dinner',
     'Snack',
   ];
+
+  static const List<String> _positions = ['Lying', 'Sitting', 'Standing'];
 
   @override
   void initState() {
@@ -86,7 +129,14 @@ class _LogPageState extends State<LogPage> {
     _watchedSub = widget.repository.watchWatchedTriggers().listen((w) {
       if (mounted) setState(() => _watchedTriggers = w);
     });
+    _symptomsSub = widget.repository.watchSymptoms().listen((s) {
+      if (mounted) setState(() => _symptomHistory = s);
+    });
+    widget.repository.getSetting('guided_mode').then((value) {
+      if (mounted && value == 'true') setState(() => _guided = true);
+    });
     _foodsController.addListener(() => setState(() {}));
+    _customSymptomController.addListener(() => setState(() {}));
   }
 
   @override
@@ -95,9 +145,16 @@ class _LogPageState extends State<LogPage> {
     _mealsSub?.cancel();
     _favoritesSub?.cancel();
     _watchedSub?.cancel();
+    _symptomsSub?.cancel();
     _foodsController.dispose();
+    _mealNotesController.dispose();
     _medNameController.dispose();
     _medDoseController.dispose();
+    _medNotesController.dispose();
+    _vitalsNotesController.dispose();
+    _customSymptomController.dispose();
+    _customFactorController.dispose();
+    _symptomNotesController.dispose();
     _heartRateController.dispose();
     _systolicController.dispose();
     _diastolicController.dispose();
@@ -111,19 +168,65 @@ class _LogPageState extends State<LogPage> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// The symptom that will be saved: the custom text when the user
+  /// typed one, otherwise the picked chip. Custom text always wins so
+  /// a symptom that is not listed is logged in the user's own words,
+  /// never forced into the nearest chip.
+  String? get _effectiveSymptom {
+    final custom = _customSymptomController.text.trim();
+    if (custom.isNotEmpty) return custom;
+    return _symptom;
+  }
+
+  /// Symptoms the user has logged before that are not in the active
+  /// pack's list, most recent first. These are the custom symptoms:
+  /// they come back as chips so typing one is a one-time cost.
+  List<String> get _previousCustomSymptoms {
+    final listed = packById(
+      _profile.packId,
+    ).symptomOptions.map((s) => s.toLowerCase()).toSet();
+    final seen = <String>{};
+    final result = <String>[];
+    for (final entry in _symptomHistory) {
+      if (listed.contains(entry.symptom.toLowerCase())) continue;
+      if (seen.add(entry.symptom.toLowerCase())) result.add(entry.symptom);
+      if (result.length >= 12) break;
+    }
+    return result;
+  }
+
+  void _addCustomFactor() {
+    final factor = _customFactorController.text.trim();
+    if (factor.isEmpty) return;
+    setState(() {
+      _factors.add(factor);
+      _customFactorController.clear();
+    });
+  }
+
   Future<void> _saveSymptom() async {
-    final symptom = _symptom;
+    final symptom = _effectiveSymptom;
     if (symptom == null) return;
     final factors = _factors.toList()..sort();
+    final extra = _symptomNotesController.text.trim();
+    final notes = [
+      if (factors.isNotEmpty) 'Factors: ${factors.join(', ')}',
+      if (extra.isNotEmpty) extra,
+    ].join('; ');
     await widget.repository.logSymptom(
       symptom: symptom,
       severity: _severity,
-      notes: factors.isEmpty ? '' : 'Factors: ${factors.join(', ')}',
+      notes: notes,
     );
-    _snack('Logged: $symptom, severity $_severity of 5');
+    if (!mounted) return;
+    final message = context.strings.symptomLogged(symptom, _severity);
+    _snack(message);
+    announceForScreenReader(context, message);
     setState(() {
       _symptom = null;
       _factors.clear();
+      _customSymptomController.clear();
+      _symptomNotesController.clear();
     });
   }
 
@@ -138,7 +241,7 @@ class _LogPageState extends State<LogPage> {
     final systolic = _parseVital(_systolicController);
     final diastolic = _parseVital(_diastolicController);
     if (heartRate == null && systolic == null && diastolic == null) {
-      _snack('Enter at least one value: heart rate or blood pressure.');
+      _snack(context.strings.enterVitalFirst);
       return;
     }
     await widget.repository.logVitals(
@@ -146,11 +249,18 @@ class _LogPageState extends State<LogPage> {
       heartRate: heartRate,
       systolic: systolic,
       diastolic: diastolic,
+      notes: _vitalsNotesController.text.trim(),
     );
-    _snack('Logged vitals: $_vitalsPosition');
+    if (!mounted) return;
+    _snack(
+      context.strings.vitalsLogged(
+        context.strings.vitalsPositions[_positions.indexOf(_vitalsPosition)],
+      ),
+    );
     _heartRateController.clear();
     _systolicController.clear();
     _diastolicController.clear();
+    _vitalsNotesController.clear();
     setState(() {});
   }
 
@@ -160,13 +270,20 @@ class _LogPageState extends State<LogPage> {
       .where((f) => f.isNotEmpty)
       .toList();
 
+  String _mealTypeDisplay(String canonical) {
+    final index = _mealTypes.indexOf(canonical);
+    return index < 0 ? canonical : context.strings.mealTypes[index];
+  }
+
   Future<void> _saveMeal() async {
     final foods = _typedFoods;
+    final notes = _mealNotesController.text.trim();
     await widget.repository.logMeal(
       mealType: _mealType,
       foods: foods,
       glutenFree: _glutenFree,
       ateOut: _ateOut,
+      notes: notes,
     );
     if (_saveAsFavorite) {
       await widget.repository.addFavorite(
@@ -177,11 +294,14 @@ class _LogPageState extends State<LogPage> {
           'foods': foods,
           'glutenFree': _glutenFree,
           'ateOut': _ateOut,
+          'notes': notes,
         },
       );
     }
-    _snack('Logged: $_mealType');
+    if (!mounted) return;
+    _snack(context.strings.mealLogged(_mealTypeDisplay(_mealType)));
     _foodsController.clear();
+    _mealNotesController.clear();
     setState(() => _saveAsFavorite = false);
   }
 
@@ -192,8 +312,10 @@ class _LogPageState extends State<LogPage> {
       foods: ((payload['foods'] as List?) ?? const []).cast<String>(),
       glutenFree: (payload['glutenFree'] as bool?) ?? true,
       ateOut: (payload['ateOut'] as bool?) ?? false,
+      notes: (payload['notes'] as String?) ?? '',
     );
-    _snack('Logged again: ${favorite.label}');
+    if (!mounted) return;
+    _snack(context.strings.loggedAgain(favorite.label));
   }
 
   void _fillFromRecent(MealEntry meal) {
@@ -202,6 +324,7 @@ class _LogPageState extends State<LogPage> {
       _foodsController.text = meal.foods.join(', ');
       _glutenFree = meal.glutenFree;
       _ateOut = meal.ateOut;
+      _mealNotesController.text = meal.notes;
     });
   }
 
@@ -212,10 +335,15 @@ class _LogPageState extends State<LogPage> {
       name: name,
       dose: _medDoseController.text.trim(),
       status: _medStatus,
+      notes: _medNotesController.text.trim(),
     );
-    _snack('Logged: $name ($_medStatus)');
+    if (!mounted) return;
+    _snack(
+      context.strings.medicationLogged(name, _medStatus == 'taken'),
+    );
     _medNameController.clear();
     _medDoseController.clear();
+    _medNotesController.clear();
   }
 
   /// A heads-up when a typed food matches the allergy profile. Label
@@ -245,9 +373,7 @@ class _LogPageState extends State<LogPage> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Heads up: this matches your profile '
-                '(${labels.join(', ')}). Check the label; the package '
-                'is the source of truth.',
+                context.strings.headsUp(labels.join(', ')),
                 style: TextStyle(color: theme.colorScheme.onErrorContainer),
               ),
             ),
@@ -259,237 +385,460 @@ class _LogPageState extends State<LogPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    if (_guided) return _guidedBuild(context);
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        if (_mealFavorites.isNotEmpty) ...[
-          Text('Favorite meals', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final favorite in _mealFavorites)
-                ActionChip(
-                  avatar: const Icon(Icons.star, size: 18),
-                  label: Text(favorite.label),
-                  onPressed: () => _relogFavorite(favorite),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          const Text('One tap logs it again, right now.'),
-          const Divider(height: 40),
-        ],
-        if (_recentMeals.isNotEmpty) ...[
-          Text('Recent meals', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final meal in _recentMeals)
-                ActionChip(
-                  avatar: const Icon(Icons.history, size: 18),
-                  label: Text(
-                    meal.foods.isEmpty
-                        ? meal.mealType
-                        : '${meal.mealType}: ${meal.foods.first}',
-                  ),
-                  onPressed: () => _fillFromRecent(meal),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          const Text('Tap one to refill the meal form below.'),
-          const Divider(height: 40),
-        ],
-        Text('Log a symptom', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final symptom in packById(_profile.packId).symptomOptions)
-              ChoiceChip(
-                label: Text(symptom),
-                selected: _symptom == symptom,
-                onSelected: (_) => setState(() => _symptom = symptom),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        const Text('What was going on? (optional factors)'),
-        const SizedBox(height: 4),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final factor in _factorOptions())
-              FilterChip(
-                label: Text(factor),
-                selected: _factors.contains(factor),
-                onSelected: (selected) => setState(() {
-                  if (selected) {
-                    _factors.add(factor);
-                  } else {
-                    _factors.remove(factor);
-                  }
-                }),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        const Text('Severity'),
-        const SizedBox(height: 4),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (var i = 1; i <= 5; i++)
-              ChoiceChip(
-                label: Text('$i'),
-                selected: _severity == i,
-                onSelected: (_) => setState(() => _severity = i),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: _symptom == null ? null : _saveSymptom,
-          child: const Text('Log symptom'),
-        ),
+        ..._favoritesAndRecents(context),
+        ..._symptomSection(context),
         const Divider(height: 48),
-        Text('Log a meal', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        DropdownButton<String>(
-          value: _mealType,
-          items: [
-            for (final type in _mealTypes)
-              DropdownMenuItem(value: type, child: Text(type)),
-          ],
-          onChanged: (value) => setState(() => _mealType = value ?? _mealType),
-        ),
-        VoiceTextField(
-          controller: _foodsController,
-          labelText: 'Foods (comma separated)',
-          hintText: 'rice bowl, grilled chicken, salad',
-        ),
-        ..._allergenHeadsUp(context),
-        SwitchListTile(
-          title: const Text('Gluten-free'),
-          value: _glutenFree,
-          onChanged: (value) => setState(() => _glutenFree = value),
-        ),
-        SwitchListTile(
-          title: const Text('Ate out'),
-          value: _ateOut,
-          onChanged: (value) => setState(() => _ateOut = value),
-        ),
-        CheckboxListTile(
-          title: const Text('Save as a favorite for one-tap re-logging'),
-          value: _saveAsFavorite,
-          onChanged: (value) =>
-              setState(() => _saveAsFavorite = value ?? false),
-          controlAffinity: ListTileControlAffinity.leading,
-          contentPadding: EdgeInsets.zero,
-        ),
-        FilledButton(onPressed: _saveMeal, child: const Text('Log meal')),
+        ..._mealSection(context),
         const Divider(height: 48),
-        Text('Log a medication', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        VoiceTextField(
-          controller: _medNameController,
-          labelText: 'Medication name',
-        ),
-        VoiceTextField(
-          controller: _medDoseController,
-          labelText: 'Dose (optional)',
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [
-            ChoiceChip(
-              label: const Text('Taken'),
-              selected: _medStatus == 'taken',
-              onSelected: (_) => setState(() => _medStatus = 'taken'),
-            ),
-            ChoiceChip(
-              label: const Text('Skipped'),
-              selected: _medStatus == 'skipped',
-              onSelected: (_) => setState(() => _medStatus = 'skipped'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: _saveMedication,
-          child: const Text('Log medication'),
-        ),
+        ..._medicationSection(context),
         const Divider(height: 48),
         MedicationSchedulesSection(repository: widget.repository),
         const Divider(height: 48),
-        Text('Log vitals', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        const Text(
-          'Heart rate and blood pressure, with your body position, so '
-          'position changes can be compared later.',
+        ..._vitalsSection(context),
+      ],
+    );
+  }
+
+  /// Guided mode: a step header, the four steps as big numbered
+  /// buttons, only the active section, and Back / Next at 48dp.
+  /// Favorites and recents ride along on the meal step, where their
+  /// one-tap re-logs belong.
+  Widget _guidedBuild(BuildContext context) {
+    final s = context.strings;
+    final theme = Theme.of(context);
+    final stepTitles = [
+      s.logASymptom,
+      s.logAMeal,
+      s.logAMedication,
+      s.logVitals,
+    ];
+    final sections = [
+      _symptomSection(context),
+      _mealSection(context),
+      _medicationSection(context),
+      _vitalsSection(context),
+    ];
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text(
+          s.guidedStep(_guidedStep + 1, 4),
+          style: theme.textTheme.bodyMedium,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
-            for (final position in const ['Lying', 'Sitting', 'Standing'])
+            for (var i = 0; i < 4; i++)
               ChoiceChip(
-                label: Text(position),
-                selected: _vitalsPosition == position,
-                onSelected: (_) => setState(() => _vitalsPosition = position),
+                label: Text('${i + 1}. ${stepTitles[i]}'),
+                selected: _guidedStep == i,
+                onSelected: (_) => setState(() => _guidedStep = i),
               ),
           ],
         ),
-        const SizedBox(height: 8),
+        const Divider(height: 40),
+        if (_guidedStep == 1) ..._favoritesAndRecents(context),
+        ...sections[_guidedStep],
+        if (_guidedStep == 2) ...[
+          const Divider(height: 48),
+          MedicationSchedulesSection(repository: widget.repository),
+        ],
+        const SizedBox(height: 24),
         Row(
           children: [
-            Expanded(
-              child: TextField(
-                controller: _heartRateController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Heart rate (bpm)',
+            if (_guidedStep > 0)
+              OutlinedButton(
+                onPressed: () => setState(() => _guidedStep--),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
                 ),
+                child: Text(s.guidedBack),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: _systolicController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Systolic'),
+            const Spacer(),
+            if (_guidedStep < 3)
+              FilledButton(
+                onPressed: () => setState(() => _guidedStep++),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                ),
+                child: Text(s.guidedNext),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: _diastolicController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Diastolic'),
-              ),
-            ),
           ],
-        ),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: _saveVitals,
-          child: const Text('Log vitals'),
         ),
       ],
     );
   }
 
+  List<Widget> _favoritesAndRecents(BuildContext context) {
+    final s = context.strings;
+    final theme = Theme.of(context);
+    return [
+      if (_mealFavorites.isNotEmpty) ...[
+        Text(s.favoriteMeals, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final favorite in _mealFavorites)
+              ActionChip(
+                avatar: const Icon(Icons.star, size: 18),
+                label: Text(favorite.label),
+                onPressed: () => _relogFavorite(favorite),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(s.oneTapLogsAgain),
+        const Divider(height: 40),
+      ],
+      if (_recentMeals.isNotEmpty) ...[
+        Text(s.recentMeals, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final meal in _recentMeals)
+              ActionChip(
+                avatar: const Icon(Icons.history, size: 18),
+                label: Text(
+                  meal.foods.isEmpty
+                      ? _mealTypeDisplay(meal.mealType)
+                      : '${_mealTypeDisplay(meal.mealType)}: ${meal.foods.first}',
+                ),
+                onPressed: () => _fillFromRecent(meal),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(s.tapToRefill),
+        const Divider(height: 40),
+      ],
+    ];
+  }
+
+  List<Widget> _symptomSection(BuildContext context) {
+    final s = context.strings;
+    final theme = Theme.of(context);
+    final spanish = context.appLanguage == AppLanguage.spanish;
+    final pack = packById(_profile.packId);
+    return [
+      Text(s.logASymptom, style: theme.textTheme.headlineSmall),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (var i = 0; i < pack.symptomOptions.length; i++)
+            ChoiceChip(
+              label: Text(
+                spanish
+                    ? pack.symptomLabelEs(i)
+                    : pack.symptomOptions[i],
+              ),
+              selected: _symptom == pack.symptomOptions[i] &&
+                  _customSymptomController.text.trim().isEmpty,
+              onSelected: (_) => setState(() {
+                _symptom = pack.symptomOptions[i];
+                _customSymptomController.clear();
+              }),
+            ),
+        ],
+      ),
+      if (_previousCustomSymptoms.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Text(s.loggedBefore),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final symptom in _previousCustomSymptoms)
+              ChoiceChip(
+                avatar: const Icon(Icons.history, size: 18),
+                label: Text(symptom),
+                selected: _symptom == symptom &&
+                    _customSymptomController.text.trim().isEmpty,
+                onSelected: (_) => setState(() {
+                  _symptom = symptom;
+                  _customSymptomController.clear();
+                }),
+              ),
+          ],
+        ),
+      ],
+      const SizedBox(height: 12),
+      VoiceTextField(
+        controller: _customSymptomController,
+        labelText: s.notListedSymptom,
+        hintText: s.notListedHint,
+      ),
+      const SizedBox(height: 4),
+      Text(s.typedSymptomNote),
+      const SizedBox(height: 12),
+      Text(s.factorsLabel),
+      const SizedBox(height: 4),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final factor in _factorOptions())
+            FilterChip(
+              label: Text(factor),
+              selected: _factors.contains(factor),
+              onSelected: (selected) => setState(() {
+                if (selected) {
+                  _factors.add(factor);
+                } else {
+                  _factors.remove(factor);
+                }
+              }),
+            ),
+          for (final factor in _factors.where(
+            (f) => !_factorOptions().contains(f),
+          ))
+            FilterChip(
+              label: Text(factor),
+              selected: true,
+              onSelected: (selected) => setState(() {
+                if (!selected) _factors.remove(factor);
+              }),
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          Expanded(
+            child: VoiceTextField(
+              controller: _customFactorController,
+              labelText: s.addYourOwnFactor,
+              hintText: s.addFactorHint,
+              onSubmitted: (_) => _addCustomFactor(),
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: _addCustomFactor,
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            child: Text(s.addAction),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      Text(s.severityLabel),
+      const SizedBox(height: 4),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (var i = 1; i <= 5; i++)
+            ChoiceChip(
+              avatar: Icon(
+                const [
+                  Icons.sentiment_very_satisfied,
+                  Icons.sentiment_satisfied,
+                  Icons.sentiment_neutral,
+                  Icons.sentiment_dissatisfied,
+                  Icons.sentiment_very_dissatisfied,
+                ][i - 1],
+                size: 18,
+              ),
+              label: Text('$i · ${s.severityWord(i)}'),
+              selected: _severity == i,
+              onSelected: (_) => setState(() => _severity = i),
+            ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      VoiceTextField(
+        controller: _symptomNotesController,
+        labelText: s.notesOptional,
+        hintText: s.symptomNotesHint,
+      ),
+      const SizedBox(height: 12),
+      FilledButton(
+        onPressed: _effectiveSymptom == null ? null : _saveSymptom,
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+        child: Text(s.logSymptomAction),
+      ),
+    ];
+  }
+
+  List<Widget> _mealSection(BuildContext context) {
+    final s = context.strings;
+    final theme = Theme.of(context);
+    return [
+      Text(s.logAMeal, style: theme.textTheme.headlineSmall),
+      const SizedBox(height: 8),
+      DropdownButton<String>(
+        value: _mealType,
+        items: [
+          for (final type in _mealTypes)
+            DropdownMenuItem(
+              value: type,
+              child: Text(_mealTypeDisplay(type)),
+            ),
+        ],
+        onChanged: (value) => setState(() => _mealType = value ?? _mealType),
+      ),
+      VoiceTextField(
+        controller: _foodsController,
+        labelText: s.foodsLabel,
+        hintText: s.foodsHint,
+      ),
+      VoiceTextField(
+        controller: _mealNotesController,
+        labelText: s.notesOptional,
+        hintText: s.mealNotesHint,
+      ),
+      ..._allergenHeadsUp(context),
+      SwitchListTile(
+        title: Text(s.glutenFree),
+        value: _glutenFree,
+        onChanged: (value) => setState(() => _glutenFree = value),
+      ),
+      SwitchListTile(
+        title: Text(s.ateOut),
+        value: _ateOut,
+        onChanged: (value) => setState(() => _ateOut = value),
+      ),
+      CheckboxListTile(
+        title: Text(s.saveAsFavorite),
+        value: _saveAsFavorite,
+        onChanged: (value) =>
+            setState(() => _saveAsFavorite = value ?? false),
+        controlAffinity: ListTileControlAffinity.leading,
+        contentPadding: EdgeInsets.zero,
+      ),
+      FilledButton(
+        onPressed: _saveMeal,
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+        child: Text(s.logMealAction),
+      ),
+    ];
+  }
+
+  List<Widget> _medicationSection(BuildContext context) {
+    final s = context.strings;
+    final theme = Theme.of(context);
+    return [
+      Text(s.logAMedication, style: theme.textTheme.headlineSmall),
+      const SizedBox(height: 8),
+      VoiceTextField(
+        controller: _medNameController,
+        labelText: s.medName,
+      ),
+      VoiceTextField(
+        controller: _medDoseController,
+        labelText: s.doseOptional,
+      ),
+      VoiceTextField(
+        controller: _medNotesController,
+        labelText: s.notesOptional,
+        hintText: s.medNotesHint,
+      ),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        children: [
+          ChoiceChip(
+            label: Text(s.takenChip),
+            selected: _medStatus == 'taken',
+            onSelected: (_) => setState(() => _medStatus = 'taken'),
+          ),
+          ChoiceChip(
+            label: Text(s.skippedChip),
+            selected: _medStatus == 'skipped',
+            onSelected: (_) => setState(() => _medStatus = 'skipped'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      FilledButton(
+        onPressed: _saveMedication,
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+        child: Text(s.logMedicationAction),
+      ),
+    ];
+  }
+
+  List<Widget> _vitalsSection(BuildContext context) {
+    final s = context.strings;
+    final theme = Theme.of(context);
+    return [
+      Text(s.logVitals, style: theme.textTheme.headlineSmall),
+      const SizedBox(height: 8),
+      Text(s.vitalsBody),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (var i = 0; i < _positions.length; i++)
+            ChoiceChip(
+              label: Text(s.vitalsPositions[i]),
+              selected: _vitalsPosition == _positions[i],
+              onSelected: (_) =>
+                  setState(() => _vitalsPosition = _positions[i]),
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _heartRateController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: s.heartRate),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: _systolicController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: s.systolic),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: _diastolicController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: s.diastolic),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      VoiceTextField(
+        controller: _vitalsNotesController,
+        labelText: s.notesOptional,
+        hintText: s.vitalsNotesHint,
+      ),
+      const SizedBox(height: 12),
+      FilledButton(
+        onPressed: _saveVitals,
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+        child: Text(s.logVitalsAction),
+      ),
+    ];
+  }
+
   /// Factor chips for the symptom log: the active pack's factors plus
   /// any watched triggers from the MCAS watchlist, so a watched trigger
-  /// is one tap to log. Deduplicated, pack order first.
+  /// is one tap to log. Deduplicated, pack order first. Factor names
+  /// are pack data; Spanish factor labels are not in the pack data
+  /// yet, so factors display as stored in both languages (tracked in
+  /// PENDING-CHANGES with the rest of the pack-content pass).
   List<String> _factorOptions() {
     final seen = <String>{};
     final options = <String>[];

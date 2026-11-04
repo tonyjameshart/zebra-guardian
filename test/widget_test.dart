@@ -14,10 +14,24 @@ void main() {
     await tester.pumpAndSettle();
 
     // Onboarding: welcome + theme choice, defaulting to Cute and Soft.
+    // The v15 page leads with the language picker, so the theme
+    // cards sit below the fold of the lazy list: scroll each into
+    // view before asserting it, the same pattern 'Get started'
+    // uses below.
     expect(find.text('Welcome to Zebra Guardian'), findsOneWidget);
-    expect(find.text('Cute and Soft'), findsOneWidget);
-    expect(find.text('Retro Fantasy'), findsOneWidget);
-    expect(find.text('Clinical Clean'), findsOneWidget);
+    for (final themeName in [
+      'Cute and Soft',
+      'Retro Fantasy',
+      'Clinical Clean',
+    ]) {
+      await tester.scrollUntilVisible(
+        find.text(themeName),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(themeName), findsOneWidget);
+    }
 
     await tester.scrollUntilVisible(
       find.text('Get started'),
@@ -47,9 +61,18 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Scan a food'), findsOneWidget);
-    expect(find.text('Meals today'), findsOneWidget);
-    expect(find.text('Check-ins'), findsOneWidget);
-    expect(find.text('Pantry items'), findsOneWidget);
+    // The v15 Today stack is taller (feel check-in, same-as-
+    // yesterday, catch-up cards), so the count cards sit further
+    // down the lazy list: scroll each into view before asserting.
+    for (final countLabel in ['Meals today', 'Check-ins', 'Pantry items']) {
+      await tester.scrollUntilVisible(
+        find.text(countLabel),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(countLabel), findsOneWidget);
+    }
     await tester.scrollUntilVisible(
       find.text('Quick log'),
       200,
