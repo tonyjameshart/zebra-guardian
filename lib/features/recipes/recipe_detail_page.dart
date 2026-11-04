@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import 'recipe.dart';
 import 'recipe_form_page.dart';
@@ -22,7 +23,7 @@ class RecipeDetailPage extends StatelessWidget {
     final result = await Navigator.of(context).push<RecipeFormResult>(
       MaterialPageRoute(
         builder: (_) => RecipeFormPage(
-          heading: 'Edit recipe',
+          heading: context.strings.editRecipeHeading,
           initialTitle: recipe.title,
           initialSource: recipe.source,
           initialIngredients: recipe.ingredients,
@@ -47,16 +48,16 @@ class RecipeDetailPage extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete this recipe?'),
-        content: Text('"${recipe.title}" will be removed from your recipes.'),
+        title: Text(context.strings.deleteRecipeTitle),
+        content: Text(context.strings.deleteRecipeBody(recipe.title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep it'),
+            child: Text(context.strings.keepItAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
+            child: Text(context.strings.deleteAction),
           ),
         ],
       ),
@@ -80,17 +81,17 @@ class RecipeDetailPage extends StatelessWidget {
         }
         return Scaffold(
           appBar: AppBar(
-            title: Text(recipe?.title ?? 'Recipe'),
+            title: Text(recipe?.title ?? context.strings.recipeFallbackTitle),
             actions: [
               if (recipe != null) ...[
                 IconButton(
                   icon: const Icon(Icons.edit),
-                  tooltip: 'Edit recipe',
+                  tooltip: context.strings.editRecipeTooltip,
                   onPressed: () => _edit(context, recipe!),
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline),
-                  tooltip: 'Delete recipe',
+                  tooltip: context.strings.deleteRecipeTooltip,
                   onPressed: () => _delete(context, recipe!),
                 ),
               ],
@@ -98,7 +99,7 @@ class RecipeDetailPage extends StatelessWidget {
           ),
           body: SafeArea(
             child: recipe == null
-                ? const Center(child: Text('This recipe is no longer here.'))
+                ? Center(child: Text(context.strings.recipeGone))
                 : ListView(
                     padding: const EdgeInsets.all(AppSpacing.lg),
                     children: [
@@ -110,7 +111,7 @@ class RecipeDetailPage extends StatelessWidget {
                         const SizedBox(height: AppSpacing.md),
                       ],
                       Text(
-                        'Ingredients',
+                        context.strings.ingredients,
                         style: theme.textTheme.titleMedium,
                       ),
                       const SizedBox(height: AppSpacing.sm),
@@ -127,7 +128,10 @@ class RecipeDetailPage extends StatelessWidget {
                           ),
                         ),
                       const SizedBox(height: AppSpacing.md),
-                      Text('Steps', style: theme.textTheme.titleMedium),
+                      Text(
+                        context.strings.stepsTitle,
+                        style: theme.textTheme.titleMedium,
+                      ),
                       const SizedBox(height: AppSpacing.sm),
                       for (var i = 0; i < recipe.steps.length; i++)
                         Padding(
@@ -143,7 +147,10 @@ class RecipeDetailPage extends StatelessWidget {
                         ),
                       if (recipe.notes.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.md),
-                        Text('Notes', style: theme.textTheme.titleMedium),
+                        Text(
+                          context.strings.notesTitle,
+                          style: theme.textTheme.titleMedium,
+                        ),
                         const SizedBox(height: AppSpacing.sm),
                         Text(recipe.notes),
                       ],

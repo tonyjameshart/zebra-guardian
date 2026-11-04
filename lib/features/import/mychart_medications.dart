@@ -20,6 +20,7 @@ class ParsedMedication {
     required this.asNeeded,
     this.alsoKnownAs,
     this.genericName,
+    this.prescriber,
   });
 
   /// Medication name with the strength segment removed, e.g.
@@ -46,6 +47,11 @@ class ParsedMedication {
   final bool asNeeded;
   final String? alsoKnownAs;
   final String? genericName;
+
+  /// The prescriber from the entry's "Approved by" detail line
+  /// (v16 change set 3), when the printout carries one. Feeds the
+  /// care-team side of the unified import.
+  final String? prescriber;
 
   bool get hasSig => sig.isNotEmpty;
 }
@@ -133,10 +139,12 @@ List<ParsedMedication> parseMyChartMedications(List<String> rawLines) {
   String? heading;
   String? alsoKnownAs;
   String? genericName;
+  String? prescriber;
   var sig = '';
   var inPharmacyBlock = false;
   var pharmacyLines = 0;
   var skipNext = false;
+  var capturePrescriber = false;
   // Front matter (portal header, review notice) contains no
   // strength segment; nothing counts until the first real heading.
   var started = false;
@@ -149,11 +157,12 @@ List<ParsedMedication> parseMyChartMedications(List<String> rawLines) {
         sig.isNotEmpty ||
         alsoKnownAs != null ||
         genericName != null) {
-      meds.add(_build(heading!, alsoKnownAs, genericName, sig));
+      meds.add(_build(heading!, alsoKnownAs, genericName, sig, prescriber));
     }
     heading = null;
     alsoKnownAs = null;
     genericName = null;
+    prescriber = null;
     sig = '';
   }
 
@@ -162,8 +171,18 @@ List<ParsedMedication> parseMyChartMedications(List<String> rawLines) {
     if (line.isEmpty) continue;
     if (line.startsWith('Personal Notes About My Medications')) break;
 
+    if (capturePrescriber) {
+      // The value line of a two-line "Approved by" detail label.
+      capturePrescriber = false;
+      prescriber = line;
+      continue;
+    }
     if (skipNext) {
       skipNext = false;
+      continue;
+    }
+    if (line == 'Approved by') {
+      capturePrescriber = true;
       continue;
     }
     if (_labelLines.contains(line)) {
@@ -189,6 +208,16 @@ List<ParsedMedication> parseMyChartMedications(List<String> rawLines) {
       if (_phoneLine.hasMatch(line) || pharmacyLines > 5) {
         inPharmacyBlock = false;
       }
+      continue;
+    }
+    if (line.startsWith('Approved by ')) {
+      // The prescriber for the entry above (change set 3). A merged
+      // layout line can glue the quantity column on; cut it off.
+      prescriber = line
+          .substring('Approved by '.length)
+          .split(' Quantity ')
+          .first
+          .trim();
       continue;
     }
     if (_isNoiseLine(line)) continue;
@@ -266,6 +295,7 @@ ParsedMedication _build(
   String? alsoKnownAs,
   String? genericName,
   String sig,
+  String? prescriber,
 ) {
   final strengthMatch = _strength.firstMatch(heading);
   final name = strengthMatch == null
@@ -286,6 +316,7 @@ ParsedMedication _build(
     asNeeded: sig.toLowerCase().contains('as needed'),
     alsoKnownAs: alsoKnownAs,
     genericName: genericName,
+    prescriber: prescriber,
   );
 }
 

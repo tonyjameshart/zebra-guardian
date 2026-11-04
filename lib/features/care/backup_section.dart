@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/backup/backup_service.dart';
 import '../../core/database/log_repository.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 
 /// Backup and restore for moving to a new device. The backup file is
@@ -34,12 +35,15 @@ class _BackupSectionState extends State<BackupSection> {
   }
 
   Future<String?> _askPassword({required bool confirmField}) async {
+    final s = context.strings;
     final passwordController = TextEditingController();
     final confirmController = TextEditingController();
     final result = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(confirmField ? 'Set a backup password' : 'Backup password'),
+        title: Text(
+          confirmField ? s.setBackupPasswordTitle : s.backupPasswordTitle,
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -47,29 +51,26 @@ class _BackupSectionState extends State<BackupSection> {
               controller: passwordController,
               obscureText: true,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Password'),
+              decoration: InputDecoration(labelText: s.passwordLabel),
             ),
             if (confirmField) ...[
               const SizedBox(height: AppSpacing.sm),
               TextField(
                 controller: confirmController,
                 obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Type it again',
+                decoration: InputDecoration(
+                  labelText: s.typeAgainLabel,
                 ),
               ),
             ],
             const SizedBox(height: AppSpacing.sm),
-            const Text(
-              'There is no recovery if you forget it. The password is '
-              'never stored by the app.',
-            ),
+            Text(s.passwordNoRecovery),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: Text(s.cancelAction),
           ),
           FilledButton(
             onPressed: () {
@@ -77,15 +78,13 @@ class _BackupSectionState extends State<BackupSection> {
               if (password.isEmpty) return;
               if (confirmField && password != confirmController.text) {
                 ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  const SnackBar(
-                    content: Text('The two passwords do not match.'),
-                  ),
+                  SnackBar(content: Text(s.passwordsDontMatch)),
                 );
                 return;
               }
               Navigator.of(dialogContext).pop(password);
             },
-            child: const Text('Continue'),
+            child: Text(s.continueAction),
           ),
         ],
       ),
@@ -114,9 +113,8 @@ class _BackupSectionState extends State<BackupSection> {
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path)],
-          subject: 'Zebra Guardian backup',
-          text: 'Encrypted Zebra Guardian backup. Keep the password safe; '
-              'there is no recovery without it.',
+          subject: context.strings.backupShareSubject,
+          text: context.strings.backupShareText,
         ),
       );
     } on BackupException catch (e) {
@@ -126,7 +124,7 @@ class _BackupSectionState extends State<BackupSection> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      _snack('Backup failed: $e');
+      _snack(context.strings.backupFailed('$e'));
     }
   }
 
@@ -138,7 +136,7 @@ class _BackupSectionState extends State<BackupSection> {
     if (picked == null || picked.files.isEmpty || !mounted) return;
     final bytes = picked.files.single.bytes;
     if (bytes == null) {
-      _snack('Could not read that file.');
+      _snack(context.strings.couldNotReadFile);
       return;
     }
     final password = await _askPassword(confirmField: false);
@@ -147,21 +145,16 @@ class _BackupSectionState extends State<BackupSection> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Replace everything?'),
-        content: const Text(
-          'Importing a backup replaces ALL data currently in the app: '
-          'logs, vitals, favorites, pantry, profile, everything. There '
-          'is no undo. Export a backup of the current data first if '
-          'you might want it back.',
-        ),
+        title: Text(context.strings.replaceEverythingTitle),
+        content: Text(context.strings.replaceEverythingBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.strings.cancelAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Replace everything'),
+            child: Text(context.strings.replaceEverythingAction),
           ),
         ],
       ),
@@ -173,7 +166,7 @@ class _BackupSectionState extends State<BackupSection> {
       await _service.importBackup(widget.repository, bytes, password);
       if (!mounted) return;
       setState(() => _busy = false);
-      _snack('Backup restored. Your data is now from the backup file.');
+      _snack(context.strings.backupRestored);
     } on BackupException catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -181,7 +174,7 @@ class _BackupSectionState extends State<BackupSection> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      _snack('Import failed, nothing was changed: $e');
+      _snack(context.strings.backupImportFailed('$e'));
     }
   }
 
@@ -191,14 +184,12 @@ class _BackupSectionState extends State<BackupSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Backup and restore', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: AppSpacing.sm),
-        const Text(
-          'Move your data to a new device with one encrypted backup '
-          'file. The file is protected by a password you choose. '
-          'Nothing is uploaded anywhere by the app; you send the file '
-          'yourself.',
+        Text(
+          context.strings.backupTitle,
+          style: theme.textTheme.headlineSmall,
         ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(context.strings.backupBody),
         const SizedBox(height: AppSpacing.md),
         Row(
           children: [
@@ -206,7 +197,7 @@ class _BackupSectionState extends State<BackupSection> {
               child: FilledButton.icon(
                 onPressed: _busy ? null : _export,
                 icon: const Icon(Icons.upload_file_outlined),
-                label: const Text('Export backup'),
+                label: Text(context.strings.exportBackupAction),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -214,7 +205,7 @@ class _BackupSectionState extends State<BackupSection> {
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : _import,
                 icon: const Icon(Icons.download_outlined),
-                label: const Text('Import backup'),
+                label: Text(context.strings.importBackupAction),
               ),
             ),
           ],

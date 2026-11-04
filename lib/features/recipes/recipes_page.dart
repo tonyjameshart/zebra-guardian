@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
 import '../import/import_recipe_photo_page.dart';
@@ -19,7 +20,8 @@ class RecipesPage extends StatelessWidget {
   Future<void> _addByHand(BuildContext context) async {
     final result = await Navigator.of(context).push<RecipeFormResult>(
       MaterialPageRoute(
-        builder: (_) => const RecipeFormPage(heading: 'Add a recipe'),
+        builder: (_) =>
+            RecipeFormPage(heading: context.strings.addRecipeHeading),
       ),
     );
     if (result == null) return;
@@ -43,7 +45,7 @@ class RecipesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Recipes')),
+      appBar: AppBar(title: Text(context.strings.recipesTitle)),
       body: SafeArea(
         child: StreamBuilder<List<Recipe>>(
           stream: repository.watchRecipes(),
@@ -52,11 +54,7 @@ class RecipesPage extends StatelessWidget {
             return ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                const Text(
-                  'Recipes you keep. Add one by hand, or photograph a '
-                  'cookbook or magazine page and check the read before '
-                  'it is saved.',
-                ),
+                Text(context.strings.recipesIntro),
                 const SizedBox(height: AppSpacing.md),
                 Row(
                   children: [
@@ -64,7 +62,7 @@ class RecipesPage extends StatelessWidget {
                       child: FilledButton.icon(
                         onPressed: () => _importPhoto(context),
                         icon: const Icon(Icons.photo_camera),
-                        label: const Text('Photo import'),
+                        label: Text(context.strings.photoImportAction),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -72,20 +70,19 @@ class RecipesPage extends StatelessWidget {
                       child: OutlinedButton.icon(
                         onPressed: () => _addByHand(context),
                         icon: const Icon(Icons.add),
-                        label: const Text('Add by hand'),
+                        label: Text(context.strings.addByHand),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 if (recipes.isEmpty)
-                  const Column(
+                  Column(
                     children: [
-                      ZebraMascot(size: 110),
-                      SizedBox(height: AppSpacing.sm),
+                      const ZebraMascot(size: 110),
+                      const SizedBox(height: AppSpacing.sm),
                       Text(
-                        'No recipes yet. Photograph a favorite page '
-                        'before the cookbook goes back to the shelf.',
+                        context.strings.recipesEmpty,
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -99,8 +96,10 @@ class RecipesPage extends StatelessWidget {
                         subtitle: Text(
                           [
                             if (recipe.source.isNotEmpty) recipe.source,
-                            '${recipe.ingredients.length} ingredients',
-                            '${recipe.steps.length} steps',
+                            context.strings
+                                .recipeIngredientsCount(recipe.ingredients.length),
+                            context.strings
+                                .recipeStepsCount(recipe.steps.length),
                           ].join(' · '),
                         ),
                         trailing: const Icon(Icons.chevron_right),

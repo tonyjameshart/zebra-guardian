@@ -4674,6 +4674,730 @@ class RecipeRowsCompanion extends UpdateCompanion<RecipeRow> {
   }
 }
 
+class $TrustedProductRowsTable extends TrustedProductRows
+    with TableInfo<$TrustedProductRowsTable, TrustedProductRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TrustedProductRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _barcodeMeta = const VerificationMeta(
+    'barcode',
+  );
+  @override
+  late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
+    'barcode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _markedAtMeta = const VerificationMeta(
+    'markedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> markedAt = GeneratedColumn<DateTime>(
+    'marked_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _verdictLevelMeta = const VerificationMeta(
+    'verdictLevel',
+  );
+  @override
+  late final GeneratedColumn<String> verdictLevel = GeneratedColumn<String>(
+    'verdict_level',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('caution'),
+  );
+  static const VerificationMeta _fingerprintMeta = const VerificationMeta(
+    'fingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> fingerprint = GeneratedColumn<String>(
+    'fingerprint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    barcode,
+    name,
+    markedAt,
+    verdictLevel,
+    fingerprint,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'trusted_product_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TrustedProductRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('barcode')) {
+      context.handle(
+        _barcodeMeta,
+        barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_barcodeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('marked_at')) {
+      context.handle(
+        _markedAtMeta,
+        markedAt.isAcceptableOrUnknown(data['marked_at']!, _markedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_markedAtMeta);
+    }
+    if (data.containsKey('verdict_level')) {
+      context.handle(
+        _verdictLevelMeta,
+        verdictLevel.isAcceptableOrUnknown(
+          data['verdict_level']!,
+          _verdictLevelMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fingerprint')) {
+      context.handle(
+        _fingerprintMeta,
+        fingerprint.isAcceptableOrUnknown(
+          data['fingerprint']!,
+          _fingerprintMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {barcode};
+  @override
+  TrustedProductRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TrustedProductRow(
+      barcode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}barcode'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      markedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}marked_at'],
+      )!,
+      verdictLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}verdict_level'],
+      )!,
+      fingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fingerprint'],
+      )!,
+    );
+  }
+
+  @override
+  $TrustedProductRowsTable createAlias(String alias) {
+    return $TrustedProductRowsTable(attachedDatabase, alias);
+  }
+}
+
+class TrustedProductRow extends DataClass
+    implements Insertable<TrustedProductRow> {
+  final String barcode;
+  final String name;
+  final DateTime markedAt;
+
+  /// The app verdict level at marking time ('caution').
+  final String verdictLevel;
+
+  /// Fingerprint of the label data the verdict was computed from
+  /// (see labelDataFingerprint in trusted_product.dart).
+  final String fingerprint;
+  const TrustedProductRow({
+    required this.barcode,
+    required this.name,
+    required this.markedAt,
+    required this.verdictLevel,
+    required this.fingerprint,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['barcode'] = Variable<String>(barcode);
+    map['name'] = Variable<String>(name);
+    map['marked_at'] = Variable<DateTime>(markedAt);
+    map['verdict_level'] = Variable<String>(verdictLevel);
+    map['fingerprint'] = Variable<String>(fingerprint);
+    return map;
+  }
+
+  TrustedProductRowsCompanion toCompanion(bool nullToAbsent) {
+    return TrustedProductRowsCompanion(
+      barcode: Value(barcode),
+      name: Value(name),
+      markedAt: Value(markedAt),
+      verdictLevel: Value(verdictLevel),
+      fingerprint: Value(fingerprint),
+    );
+  }
+
+  factory TrustedProductRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TrustedProductRow(
+      barcode: serializer.fromJson<String>(json['barcode']),
+      name: serializer.fromJson<String>(json['name']),
+      markedAt: serializer.fromJson<DateTime>(json['markedAt']),
+      verdictLevel: serializer.fromJson<String>(json['verdictLevel']),
+      fingerprint: serializer.fromJson<String>(json['fingerprint']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'barcode': serializer.toJson<String>(barcode),
+      'name': serializer.toJson<String>(name),
+      'markedAt': serializer.toJson<DateTime>(markedAt),
+      'verdictLevel': serializer.toJson<String>(verdictLevel),
+      'fingerprint': serializer.toJson<String>(fingerprint),
+    };
+  }
+
+  TrustedProductRow copyWith({
+    String? barcode,
+    String? name,
+    DateTime? markedAt,
+    String? verdictLevel,
+    String? fingerprint,
+  }) => TrustedProductRow(
+    barcode: barcode ?? this.barcode,
+    name: name ?? this.name,
+    markedAt: markedAt ?? this.markedAt,
+    verdictLevel: verdictLevel ?? this.verdictLevel,
+    fingerprint: fingerprint ?? this.fingerprint,
+  );
+  TrustedProductRow copyWithCompanion(TrustedProductRowsCompanion data) {
+    return TrustedProductRow(
+      barcode: data.barcode.present ? data.barcode.value : this.barcode,
+      name: data.name.present ? data.name.value : this.name,
+      markedAt: data.markedAt.present ? data.markedAt.value : this.markedAt,
+      verdictLevel: data.verdictLevel.present
+          ? data.verdictLevel.value
+          : this.verdictLevel,
+      fingerprint: data.fingerprint.present
+          ? data.fingerprint.value
+          : this.fingerprint,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrustedProductRow(')
+          ..write('barcode: $barcode, ')
+          ..write('name: $name, ')
+          ..write('markedAt: $markedAt, ')
+          ..write('verdictLevel: $verdictLevel, ')
+          ..write('fingerprint: $fingerprint')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(barcode, name, markedAt, verdictLevel, fingerprint);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TrustedProductRow &&
+          other.barcode == this.barcode &&
+          other.name == this.name &&
+          other.markedAt == this.markedAt &&
+          other.verdictLevel == this.verdictLevel &&
+          other.fingerprint == this.fingerprint);
+}
+
+class TrustedProductRowsCompanion extends UpdateCompanion<TrustedProductRow> {
+  final Value<String> barcode;
+  final Value<String> name;
+  final Value<DateTime> markedAt;
+  final Value<String> verdictLevel;
+  final Value<String> fingerprint;
+  final Value<int> rowid;
+  const TrustedProductRowsCompanion({
+    this.barcode = const Value.absent(),
+    this.name = const Value.absent(),
+    this.markedAt = const Value.absent(),
+    this.verdictLevel = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TrustedProductRowsCompanion.insert({
+    required String barcode,
+    this.name = const Value.absent(),
+    required DateTime markedAt,
+    this.verdictLevel = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : barcode = Value(barcode),
+       markedAt = Value(markedAt);
+  static Insertable<TrustedProductRow> custom({
+    Expression<String>? barcode,
+    Expression<String>? name,
+    Expression<DateTime>? markedAt,
+    Expression<String>? verdictLevel,
+    Expression<String>? fingerprint,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (barcode != null) 'barcode': barcode,
+      if (name != null) 'name': name,
+      if (markedAt != null) 'marked_at': markedAt,
+      if (verdictLevel != null) 'verdict_level': verdictLevel,
+      if (fingerprint != null) 'fingerprint': fingerprint,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TrustedProductRowsCompanion copyWith({
+    Value<String>? barcode,
+    Value<String>? name,
+    Value<DateTime>? markedAt,
+    Value<String>? verdictLevel,
+    Value<String>? fingerprint,
+    Value<int>? rowid,
+  }) {
+    return TrustedProductRowsCompanion(
+      barcode: barcode ?? this.barcode,
+      name: name ?? this.name,
+      markedAt: markedAt ?? this.markedAt,
+      verdictLevel: verdictLevel ?? this.verdictLevel,
+      fingerprint: fingerprint ?? this.fingerprint,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (barcode.present) {
+      map['barcode'] = Variable<String>(barcode.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (markedAt.present) {
+      map['marked_at'] = Variable<DateTime>(markedAt.value);
+    }
+    if (verdictLevel.present) {
+      map['verdict_level'] = Variable<String>(verdictLevel.value);
+    }
+    if (fingerprint.present) {
+      map['fingerprint'] = Variable<String>(fingerprint.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrustedProductRowsCompanion(')
+          ..write('barcode: $barcode, ')
+          ..write('name: $name, ')
+          ..write('markedAt: $markedAt, ')
+          ..write('verdictLevel: $verdictLevel, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CareTeamRowsTable extends CareTeamRows
+    with TableInfo<$CareTeamRowsTable, CareTeamRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CareTeamRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _contactMeta = const VerificationMeta(
+    'contact',
+  );
+  @override
+  late final GeneratedColumn<String> contact = GeneratedColumn<String>(
+    'contact',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, role, contact, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'care_team_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CareTeamRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    }
+    if (data.containsKey('contact')) {
+      context.handle(
+        _contactMeta,
+        contact.isAcceptableOrUnknown(data['contact']!, _contactMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CareTeamRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CareTeamRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      )!,
+      contact: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}contact'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CareTeamRowsTable createAlias(String alias) {
+    return $CareTeamRowsTable(attachedDatabase, alias);
+  }
+}
+
+class CareTeamRow extends DataClass implements Insertable<CareTeamRow> {
+  final String id;
+  final String name;
+  final String role;
+  final String contact;
+  final DateTime createdAt;
+  const CareTeamRow({
+    required this.id,
+    required this.name,
+    required this.role,
+    required this.contact,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['role'] = Variable<String>(role);
+    map['contact'] = Variable<String>(contact);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  CareTeamRowsCompanion toCompanion(bool nullToAbsent) {
+    return CareTeamRowsCompanion(
+      id: Value(id),
+      name: Value(name),
+      role: Value(role),
+      contact: Value(contact),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory CareTeamRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CareTeamRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      role: serializer.fromJson<String>(json['role']),
+      contact: serializer.fromJson<String>(json['contact']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'role': serializer.toJson<String>(role),
+      'contact': serializer.toJson<String>(contact),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  CareTeamRow copyWith({
+    String? id,
+    String? name,
+    String? role,
+    String? contact,
+    DateTime? createdAt,
+  }) => CareTeamRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    role: role ?? this.role,
+    contact: contact ?? this.contact,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  CareTeamRow copyWithCompanion(CareTeamRowsCompanion data) {
+    return CareTeamRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      role: data.role.present ? data.role.value : this.role,
+      contact: data.contact.present ? data.contact.value : this.contact,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CareTeamRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('role: $role, ')
+          ..write('contact: $contact, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, role, contact, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CareTeamRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.role == this.role &&
+          other.contact == this.contact &&
+          other.createdAt == this.createdAt);
+}
+
+class CareTeamRowsCompanion extends UpdateCompanion<CareTeamRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> role;
+  final Value<String> contact;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const CareTeamRowsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.role = const Value.absent(),
+    this.contact = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CareTeamRowsCompanion.insert({
+    required String id,
+    required String name,
+    this.role = const Value.absent(),
+    this.contact = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<CareTeamRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? role,
+    Expression<String>? contact,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (role != null) 'role': role,
+      if (contact != null) 'contact': contact,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CareTeamRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? role,
+    Value<String>? contact,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return CareTeamRowsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      role: role ?? this.role,
+      contact: contact ?? this.contact,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (contact.present) {
+      map['contact'] = Variable<String>(contact.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CareTeamRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('role: $role, ')
+          ..write('contact: $contact, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4696,6 +5420,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MedicationScheduleRowsTable medicationScheduleRows =
       $MedicationScheduleRowsTable(this);
   late final $RecipeRowsTable recipeRows = $RecipeRowsTable(this);
+  late final $TrustedProductRowsTable trustedProductRows =
+      $TrustedProductRowsTable(this);
+  late final $CareTeamRowsTable careTeamRows = $CareTeamRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4713,6 +5440,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     appSettingsRows,
     medicationScheduleRows,
     recipeRows,
+    trustedProductRows,
+    careTeamRows,
   ];
 }
 
@@ -7324,6 +8053,423 @@ typedef $$RecipeRowsTableProcessedTableManager =
       RecipeRow,
       PrefetchHooks Function()
     >;
+typedef $$TrustedProductRowsTableCreateCompanionBuilder =
+    TrustedProductRowsCompanion Function({
+      required String barcode,
+      Value<String> name,
+      required DateTime markedAt,
+      Value<String> verdictLevel,
+      Value<String> fingerprint,
+      Value<int> rowid,
+    });
+typedef $$TrustedProductRowsTableUpdateCompanionBuilder =
+    TrustedProductRowsCompanion Function({
+      Value<String> barcode,
+      Value<String> name,
+      Value<DateTime> markedAt,
+      Value<String> verdictLevel,
+      Value<String> fingerprint,
+      Value<int> rowid,
+    });
+
+class $$TrustedProductRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $TrustedProductRowsTable> {
+  $$TrustedProductRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get markedAt => $composableBuilder(
+    column: $table.markedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get verdictLevel => $composableBuilder(
+    column: $table.verdictLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TrustedProductRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TrustedProductRowsTable> {
+  $$TrustedProductRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get markedAt => $composableBuilder(
+    column: $table.markedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get verdictLevel => $composableBuilder(
+    column: $table.verdictLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TrustedProductRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TrustedProductRowsTable> {
+  $$TrustedProductRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get barcode =>
+      $composableBuilder(column: $table.barcode, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get markedAt =>
+      $composableBuilder(column: $table.markedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get verdictLevel => $composableBuilder(
+    column: $table.verdictLevel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => column,
+  );
+}
+
+class $$TrustedProductRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TrustedProductRowsTable,
+          TrustedProductRow,
+          $$TrustedProductRowsTableFilterComposer,
+          $$TrustedProductRowsTableOrderingComposer,
+          $$TrustedProductRowsTableAnnotationComposer,
+          $$TrustedProductRowsTableCreateCompanionBuilder,
+          $$TrustedProductRowsTableUpdateCompanionBuilder,
+          (
+            TrustedProductRow,
+            BaseReferences<
+              _$AppDatabase,
+              $TrustedProductRowsTable,
+              TrustedProductRow
+            >,
+          ),
+          TrustedProductRow,
+          PrefetchHooks Function()
+        > {
+  $$TrustedProductRowsTableTableManager(
+    _$AppDatabase db,
+    $TrustedProductRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TrustedProductRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TrustedProductRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TrustedProductRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> barcode = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DateTime> markedAt = const Value.absent(),
+                Value<String> verdictLevel = const Value.absent(),
+                Value<String> fingerprint = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TrustedProductRowsCompanion(
+                barcode: barcode,
+                name: name,
+                markedAt: markedAt,
+                verdictLevel: verdictLevel,
+                fingerprint: fingerprint,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String barcode,
+                Value<String> name = const Value.absent(),
+                required DateTime markedAt,
+                Value<String> verdictLevel = const Value.absent(),
+                Value<String> fingerprint = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TrustedProductRowsCompanion.insert(
+                barcode: barcode,
+                name: name,
+                markedAt: markedAt,
+                verdictLevel: verdictLevel,
+                fingerprint: fingerprint,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TrustedProductRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TrustedProductRowsTable,
+      TrustedProductRow,
+      $$TrustedProductRowsTableFilterComposer,
+      $$TrustedProductRowsTableOrderingComposer,
+      $$TrustedProductRowsTableAnnotationComposer,
+      $$TrustedProductRowsTableCreateCompanionBuilder,
+      $$TrustedProductRowsTableUpdateCompanionBuilder,
+      (
+        TrustedProductRow,
+        BaseReferences<
+          _$AppDatabase,
+          $TrustedProductRowsTable,
+          TrustedProductRow
+        >,
+      ),
+      TrustedProductRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CareTeamRowsTableCreateCompanionBuilder =
+    CareTeamRowsCompanion Function({
+      required String id,
+      required String name,
+      Value<String> role,
+      Value<String> contact,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$CareTeamRowsTableUpdateCompanionBuilder =
+    CareTeamRowsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> role,
+      Value<String> contact,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$CareTeamRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $CareTeamRowsTable> {
+  $$CareTeamRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contact => $composableBuilder(
+    column: $table.contact,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CareTeamRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CareTeamRowsTable> {
+  $$CareTeamRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contact => $composableBuilder(
+    column: $table.contact,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CareTeamRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CareTeamRowsTable> {
+  $$CareTeamRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get contact =>
+      $composableBuilder(column: $table.contact, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$CareTeamRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CareTeamRowsTable,
+          CareTeamRow,
+          $$CareTeamRowsTableFilterComposer,
+          $$CareTeamRowsTableOrderingComposer,
+          $$CareTeamRowsTableAnnotationComposer,
+          $$CareTeamRowsTableCreateCompanionBuilder,
+          $$CareTeamRowsTableUpdateCompanionBuilder,
+          (
+            CareTeamRow,
+            BaseReferences<_$AppDatabase, $CareTeamRowsTable, CareTeamRow>,
+          ),
+          CareTeamRow,
+          PrefetchHooks Function()
+        > {
+  $$CareTeamRowsTableTableManager(_$AppDatabase db, $CareTeamRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CareTeamRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CareTeamRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CareTeamRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> role = const Value.absent(),
+                Value<String> contact = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CareTeamRowsCompanion(
+                id: id,
+                name: name,
+                role: role,
+                contact: contact,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> role = const Value.absent(),
+                Value<String> contact = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CareTeamRowsCompanion.insert(
+                id: id,
+                name: name,
+                role: role,
+                contact: contact,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CareTeamRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CareTeamRowsTable,
+      CareTeamRow,
+      $$CareTeamRowsTableFilterComposer,
+      $$CareTeamRowsTableOrderingComposer,
+      $$CareTeamRowsTableAnnotationComposer,
+      $$CareTeamRowsTableCreateCompanionBuilder,
+      $$CareTeamRowsTableUpdateCompanionBuilder,
+      (
+        CareTeamRow,
+        BaseReferences<_$AppDatabase, $CareTeamRowsTable, CareTeamRow>,
+      ),
+      CareTeamRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7355,4 +8501,8 @@ class $AppDatabaseManager {
       );
   $$RecipeRowsTableTableManager get recipeRows =>
       $$RecipeRowsTableTableManager(_db, _db.recipeRows);
+  $$TrustedProductRowsTableTableManager get trustedProductRows =>
+      $$TrustedProductRowsTableTableManager(_db, _db.trustedProductRows);
+  $$CareTeamRowsTableTableManager get careTeamRows =>
+      $$CareTeamRowsTableTableManager(_db, _db.careTeamRows);
 }

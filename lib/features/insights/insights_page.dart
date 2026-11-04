@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/database/log_repository.dart';
 import '../../core/patterns/insights_engine.dart';
 import '../../core/patterns/pattern_detector.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 
 /// Insights: the on-device pattern detector run over everything in the
@@ -48,11 +49,12 @@ Widget _evidenceSection(BuildContext context, InsightsData data) {
         ),
       );
 
+  final s = context.strings;
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        'Evidence pack',
+        s.evidencePackTitle,
         style: Theme.of(context).textTheme.titleLarge,
       ),
       const SizedBox(height: AppSpacing.sm),
@@ -66,8 +68,8 @@ Widget _evidenceSection(BuildContext context, InsightsData data) {
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: line(
             Icons.calendar_month,
-            'Symptom cluster',
-            'Most recent: ${clusters.last.summary}',
+            s.symptomClusterTitle,
+            s.mostRecentLine(clusters.last.summary),
           ),
         ),
       if (exposure != null)
@@ -75,11 +77,11 @@ Widget _evidenceSection(BuildContext context, InsightsData data) {
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: line(
             Icons.speed,
-            'Latest episode confidence: ${exposure.level}',
-            'Score ${exposure.score.toStringAsFixed(2)} out of 1.00. '
-                '${exposure.factors.join(' ')} '
-                'A score weighs how the log lines up; it is not proof '
-                'of an exposure.',
+            s.episodeConfidenceTitle(exposure.level),
+            s.exposureScoreBody(
+              exposure.score.toStringAsFixed(2),
+              exposure.factors.join(' '),
+            ),
           ),
         ),
       for (final e in effectiveness)
@@ -109,9 +111,10 @@ class _InsightsPageState extends State<InsightsPage> {
             !snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
+        final s = context.strings;
         if (snapshot.hasError) {
           return Center(
-            child: Text('Could not load insights: ${snapshot.error}'),
+            child: Text(s.couldNotLoadInsights('${snapshot.error}')),
           );
         }
         final data = snapshot.data;
@@ -121,12 +124,9 @@ class _InsightsPageState extends State<InsightsPage> {
         return ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Text('Insights', style: Theme.of(context).textTheme.headlineSmall),
+            Text(s.navInsights, style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
-            Text(
-              'Based on ${data.symptomCount} symptoms and '
-              '${data.mealCount} meals logged so far.',
-            ),
+            Text(s.insightsBasedOn(data.symptomCount, data.mealCount)),
             const SizedBox(height: 16),
             _weekCard(context, data.weekCounts),
             const SizedBox(height: 16),
@@ -136,12 +136,11 @@ class _InsightsPageState extends State<InsightsPage> {
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   child: Text(
                     data.episodeCount < PatternDetector.minHits
-                        ? 'No patterns yet. The detector needs at least '
-                              '${PatternDetector.minHits} significant episodes '
-                              '(severity 3 or more) before it can look for '
-                              'patterns. You have ${data.episodeCount}.'
-                        : 'No candidate patterns detected yet. Keep logging; '
-                              'patterns usually take about a week of data.',
+                        ? s.noPatternsNeedMore(
+                            PatternDetector.minHits,
+                            data.episodeCount,
+                          )
+                        : s.noPatternsKeepLogging,
                   ),
                 ),
               )
@@ -188,10 +187,7 @@ class _InsightsPageState extends State<InsightsPage> {
             const SizedBox(height: 16),
             _evidenceSection(context, data),
             const SizedBox(height: 16),
-            const Text(
-              'Patterns are candidates for discussion with your care '
-              'team, not a diagnosis.',
-            ),
+            Text(s.patternsFooter),
           ],
         );
       },
@@ -202,21 +198,20 @@ class _InsightsPageState extends State<InsightsPage> {
   /// one bar per day, height proportional to that day's entry count.
   Widget _weekCard(BuildContext context, List<int> counts) {
     final theme = Theme.of(context);
+    final s = context.strings;
     final maxCount = counts.fold<int>(0, (a, b) => a > b ? a : b);
     final today = DateTime.now();
-    const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final letters = s.weekdayInitials;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Your last 7 days', style: theme.textTheme.titleMedium),
+            Text(s.yourLast7Days, style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              maxCount == 0
-                  ? 'Nothing logged in the last week yet.'
-                  : 'Entries per day, all types.',
+              maxCount == 0 ? s.nothingLoggedWeek : s.entriesPerDay,
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: AppSpacing.md),

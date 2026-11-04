@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../packs/condition_pack.dart';
 
@@ -48,6 +49,9 @@ class _WatchlistSectionState extends State<WatchlistSection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Display follows the app language (v16 pack-content pass); the
+    // stored watched names and categories stay canonical English.
+    final spanish = context.appLanguage == AppLanguage.spanish;
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,16 +65,20 @@ class _WatchlistSectionState extends State<WatchlistSection> {
                 AppSpacing.xs,
               ),
               child: Text(
-                category.name,
+                spanish ? category.nameLabelEs : category.name,
                 style: theme.textTheme.titleSmall,
               ),
             ),
-            for (final trigger in category.triggers)
+            for (var i = 0; i < category.triggers.length; i++)
               SwitchListTile(
-                title: Text(trigger),
-                value: _watched.contains(trigger),
+                title: Text(
+                  spanish
+                      ? category.triggerLabelEs(i)
+                      : category.triggers[i],
+                ),
+                value: _watched.contains(category.triggers[i]),
                 onChanged: (watched) => widget.repository.setTriggerWatched(
-                  name: trigger,
+                  name: category.triggers[i],
                   category: category.name,
                   watched: watched,
                 ),

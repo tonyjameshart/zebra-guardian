@@ -8,6 +8,7 @@ import '../../core/patterns/pattern_detector.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
+import '../import/import_mychart_page.dart';
 import '../medications/medication_schedule.dart';
 
 /// Today: the dashboard. A greeting, the streak, today's counts, one
@@ -169,6 +170,8 @@ class _TodayPageState extends State<TodayPage> {
             _feelCard(context),
             const SizedBox(height: AppSpacing.md),
             _scanCard(context),
+            const SizedBox(height: AppSpacing.md),
+            _importCard(context),
             const SizedBox(height: AppSpacing.md),
             _countsRow(context, data),
             if (data.dueDoses.isNotEmpty) ...[
@@ -835,6 +838,37 @@ class _TodayPageState extends State<TodayPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// One-tap MyChart import entry point (v16 change set 3): brings
+  /// in medications and care team from a MyChart printout PDF, with
+  /// the whole import on a single review screen.
+  Widget _importCard(BuildContext context) {
+    final s = context.strings;
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.upload_file),
+        title: Text(s.importFromMychart),
+        subtitle: Text(s.importCardBody),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () async {
+          final s = context.strings;
+          final result =
+              await Navigator.of(context).push<MyChartImportResult>(
+            MaterialPageRoute(
+              builder: (_) =>
+                  ImportMyChartPage(repository: widget.repository),
+            ),
+          );
+          if (!mounted || result == null) return;
+          _snack(
+            result.careTeam > 0
+                ? s.importedSnack(result.medications, result.careTeam)
+                : s.importedMedicationsSnack(result.medications),
+          );
+        },
       ),
     );
   }

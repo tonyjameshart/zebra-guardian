@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../recipes/recipe_form_page.dart';
 import 'photo_text.dart';
@@ -45,8 +46,7 @@ class _ImportRecipePhotoPageState extends State<ImportRecipePhotoPage> {
       if (bytes == null) {
         setState(() {
           _busy = false;
-          _error = 'That photo could not be read. Try again with the '
-              'page flat and well lit.';
+          _error = context.strings.photoPageUnreadable;
         });
         return;
       }
@@ -59,9 +59,7 @@ class _ImportRecipePhotoPageState extends State<ImportRecipePhotoPage> {
       if (draft.isEmpty) {
         setState(() {
           _busy = false;
-          _error = 'No recipe could be picked out of that photo. A '
-              'straight-on photo of the whole page, title included, '
-              'reads best. Or add the recipe by hand instead.';
+          _error = context.strings.photoNoRecipeFound;
         });
         return;
       }
@@ -69,12 +67,10 @@ class _ImportRecipePhotoPageState extends State<ImportRecipePhotoPage> {
       final formResult = await Navigator.of(context).push<RecipeFormResult>(
         MaterialPageRoute(
           builder: (_) => RecipeFormPage(
-            heading: 'Review the recipe',
-            intro: 'This is what the photo read. Check the title, '
-                'ingredients and steps against the page and fix '
-                'anything the read got wrong, then save.',
+            heading: context.strings.reviewRecipeHeading,
+            intro: context.strings.reviewRecipeIntro,
             initialTitle: draft.title,
-            initialSource: 'Cookbook photo',
+            initialSource: context.strings.cookbookPhotoSource,
             initialIngredients: draft.ingredients,
             initialSteps: draft.steps,
             initialNotes: draft.notes,
@@ -95,8 +91,7 @@ class _ImportRecipePhotoPageState extends State<ImportRecipePhotoPage> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'The photo could not be read ($e). It stays on your '
-            'device either way; nothing was sent anywhere.';
+        _error = context.strings.photoReadError('$e');
       });
     }
   }
@@ -104,19 +99,14 @@ class _ImportRecipePhotoPageState extends State<ImportRecipePhotoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Import a recipe photo')),
+      appBar: AppBar(title: Text(context.strings.importRecipePhotoTitle)),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Photograph one cookbook or magazine page. The text '
-                'is read on this device only, split into title, '
-                'ingredients and steps, and shown to you for review '
-                'before the recipe is saved.',
-              ),
+              Text(context.strings.importRecipePhotoBody),
               const SizedBox(height: AppSpacing.lg),
               if (_busy)
                 const Center(child: CircularProgressIndicator())
@@ -124,7 +114,7 @@ class _ImportRecipePhotoPageState extends State<ImportRecipePhotoPage> {
                 FilledButton.icon(
                   onPressed: _pick,
                   icon: const Icon(Icons.photo_camera),
-                  label: const Text('Choose a page photo'),
+                  label: Text(context.strings.choosePagePhotoAction),
                 ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpacing.lg),

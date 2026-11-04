@@ -591,7 +591,7 @@ class _LogPageState extends State<LogPage> {
         children: [
           for (final factor in _factorOptions())
             FilterChip(
-              label: Text(factor),
+              label: Text(_factorDisplay(factor)),
               selected: _factors.contains(factor),
               onSelected: (selected) => setState(() {
                 if (selected) {
@@ -835,10 +835,10 @@ class _LogPageState extends State<LogPage> {
 
   /// Factor chips for the symptom log: the active pack's factors plus
   /// any watched triggers from the MCAS watchlist, so a watched trigger
-  /// is one tap to log. Deduplicated, pack order first. Factor names
-  /// are pack data; Spanish factor labels are not in the pack data
-  /// yet, so factors display as stored in both languages (tracked in
-  /// PENDING-CHANGES with the rest of the pack-content pass).
+  /// is one tap to log. Deduplicated, pack order first. The values
+  /// here stay canonical English (they are what gets saved); the chip
+  /// labels go through [_factorDisplay], which swaps in the pack's
+  /// Spanish labels in Spanish mode (v16 pack-content pass).
   List<String> _factorOptions() {
     final seen = <String>{};
     final options = <String>[];
@@ -849,5 +849,14 @@ class _LogPageState extends State<LogPage> {
       if (seen.add(trigger.name.toLowerCase())) options.add(trigger.name);
     }
     return options;
+  }
+
+  /// Display label for a canonical factor or watched-trigger name:
+  /// the pack's Spanish label in Spanish mode, the canonical name
+  /// otherwise (and for anything the pack does not translate, such
+  /// as the user's own custom factors, which are not in this list).
+  String _factorDisplay(String canonical) {
+    if (context.appLanguage != AppLanguage.spanish) return canonical;
+    return packById(_profile.packId).labelEsFor(canonical);
   }
 }

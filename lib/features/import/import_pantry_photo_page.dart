@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import 'pantry_photo.dart';
 import 'photo_text.dart';
@@ -54,8 +55,7 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
       if (bytes == null) {
         setState(() {
           _busy = false;
-          _error = 'That photo could not be read. Try taking it again '
-              'with the package flat and well lit.';
+          _error = context.strings.photoPackageUnreadable;
         });
         return;
       }
@@ -67,9 +67,7 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
       if (lines.isEmpty) {
         setState(() {
           _busy = false;
-          _error = 'No text could be read in that photo. A straight-on '
-              'photo of the front of the package, in good light, '
-              'reads best. Or add the item by hand instead.';
+          _error = context.strings.photoNoTextFound;
         });
         return;
       }
@@ -84,8 +82,7 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'The photo could not be read ($e). It stays on your '
-            'device either way; nothing was sent anywhere.';
+        _error = context.strings.photoReadError('$e');
       });
     }
   }
@@ -115,7 +112,7 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Import from a photo')),
+      appBar: AppBar(title: Text(context.strings.importPantryPhotoTitle)),
       body: SafeArea(
         child: _guess == null ? _startView(context) : _reviewView(context),
       ),
@@ -128,11 +125,7 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Photograph the front of the package. The text is read on '
-            'this device only, and you confirm the name and date '
-            'before anything is saved to the pantry.',
-          ),
+          Text(context.strings.importPantryPhotoBody),
           const SizedBox(height: AppSpacing.lg),
           if (_busy)
             const Center(child: CircularProgressIndicator())
@@ -140,7 +133,7 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
             FilledButton.icon(
               onPressed: _pick,
               icon: const Icon(Icons.photo_camera),
-              label: const Text('Choose a packaging photo'),
+              label: Text(context.strings.choosePackagingPhotoAction),
             ),
           if (_error != null) ...[
             const SizedBox(height: AppSpacing.lg),
@@ -159,14 +152,13 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        const Text(
-          'Check the guess against the package. If the name is wrong, '
-          'tap the right line from the photo below.',
-        ),
+        Text(context.strings.pantryPhotoReviewBody),
         const SizedBox(height: AppSpacing.lg),
         TextField(
           controller: _nameController,
-          decoration: const InputDecoration(labelText: 'Product name'),
+          decoration: InputDecoration(
+            labelText: context.strings.productNameLabel,
+          ),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -175,7 +167,9 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
             Expanded(
               child: TextField(
                 controller: _quantityController,
-                decoration: const InputDecoration(labelText: 'Quantity'),
+                decoration: InputDecoration(
+                  labelText: context.strings.quantityLabel,
+                ),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
@@ -188,8 +182,10 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
                 icon: const Icon(Icons.event),
                 label: Text(
                   _expiry == null
-                      ? 'Set use-by date'
-                      : 'Use by ${_expiry!.month}/${_expiry!.day}/${_expiry!.year}',
+                      ? context.strings.setUseByDateAction
+                      : context.strings.useByLabel(
+                          '${_expiry!.month}/${_expiry!.day}/${_expiry!.year}',
+                        ),
                 ),
               ),
             ),
@@ -197,7 +193,7 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(
-          'Lines read from the photo',
+          context.strings.linesFromPhotoTitle,
           style: Theme.of(context).textTheme.titleSmall,
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -217,7 +213,7 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
         FilledButton.icon(
           onPressed: _nameController.text.trim().isEmpty ? null : _save,
           icon: const Icon(Icons.download_done),
-          label: const Text('Add to pantry'),
+          label: Text(context.strings.addToPantry),
         ),
       ],
     );

@@ -102,6 +102,44 @@ class ProductCacheRows extends Table {
   Set<Column> get primaryKey => {barcode};
 }
 
+/// Products the user personally trusts (my-safe-foods, schema v8):
+/// when a scan lands on Caution only because label data is missing,
+/// the user can mark the product trusted. The row records what the
+/// app verdict was at marking time and a fingerprint of the label
+/// data behind it, so a later data change makes the trust stale
+/// instead of silently extending it to new data. Keyed by barcode.
+class TrustedProductRows extends Table {
+  TextColumn get barcode => text()();
+  TextColumn get name => text().withDefault(const Constant(''))();
+  DateTimeColumn get markedAt => dateTime()();
+
+  /// The app verdict level at marking time ('caution').
+  TextColumn get verdictLevel =>
+      text().withDefault(const Constant('caution'))();
+
+  /// Fingerprint of the label data the verdict was computed from
+  /// (see labelDataFingerprint in trusted_product.dart).
+  TextColumn get fingerprint => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {barcode};
+}
+
+/// The user's care team (schema v8): providers imported from a
+/// MyChart printout (change set 3) with their role or specialty and
+/// any contact detail the export carried. On-device only, like
+/// everything else in this store.
+class CareTeamRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get role => text().withDefault(const Constant(''))();
+  TextColumn get contact => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Vitals readings: heart rate and blood pressure with the body
 /// position at the time (lying, sitting, standing), so positional
 /// changes can be captured for the POTS pack.
@@ -200,13 +238,15 @@ class FavoriteRows extends Table {
     AppSettingsRows,
     MedicationScheduleRows,
     RecipeRows,
+    TrustedProductRows,
+    CareTeamRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -233,6 +273,10 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 7) {
             await m.createTable(recipeRows);
+          }
+          if (from < 8) {
+            await m.createTable(trustedProductRows);
+            await m.createTable(careTeamRows);
           }
         },
       );

@@ -4,9 +4,11 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 
+import '../../features/care/care_team.dart';
 import '../../features/medications/medication_schedule.dart';
 import '../../features/pantry/pantry.dart';
 import '../../features/recipes/recipe.dart';
+import '../../features/scan/trusted_product.dart';
 import '../models/allergy_profile.dart';
 import '../models/log_entries.dart';
 import '../models/product.dart';
@@ -451,6 +453,119 @@ class LogRepository {
         );
   }
 
+  // Trusted products (my-safe-foods, v16) -------------------------------------
+
+  TrustedProduct _trustedFromRow(TrustedProductRow row) => TrustedProduct(
+        barcode: row.barcode,
+        name: row.name,
+        markedAt: row.markedAt,
+        verdictLevel: row.verdictLevel,
+        fingerprint: row.fingerprint,
+      );
+
+  Future<TrustedProduct?> trustedProduct(String barcode) async {
+    final row = await (_db.select(_db.trustedProductRows)
+          ..where((t) => t.barcode.equals(barcode)))
+        .getSingleOrNull();
+    return row == null ? null : _trustedFromRow(row);
+  }
+
+  /// Marks (or re-marks) a product as trusted by the user, bound to
+  /// the label data behind the current verdict by its fingerprint.
+  Future<TrustedProduct> trustProduct({
+    required CachedProduct product,
+    required String verdictLevel,
+    DateTime? at,
+  }) async {
+    final trusted = TrustedProduct(
+      barcode: product.barcode,
+      name: product.displayName,
+      markedAt: at ?? DateTime.now(),
+      verdictLevel: verdictLevel,
+      fingerprint: labelDataFingerprint(product.label),
+    );
+    await _db.into(_db.trustedProductRows).insertOnConflictUpdate(
+          TrustedProductRowsCompanion.insert(
+            barcode: trusted.barcode,
+            name: Value(trusted.name),
+            markedAt: trusted.markedAt,
+            verdictLevel: Value(trusted.verdictLevel),
+            fingerprint: Value(trusted.fingerprint),
+          ),
+        );
+    return trusted;
+  }
+
+  Future<void> untrustProduct(String barcode) =>
+      (_db.delete(_db.trustedProductRows)
+            ..where((t) => t.barcode.equals(barcode)))
+          .go();
+
+  Future<List<TrustedProduct>> trustedProducts() async {
+    final rows = await (_db.select(_db.trustedProductRows)
+          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+        .get();
+    return rows.map(_trustedFromRow).toList();
+  }
+
+  Stream<List<TrustedProduct>> watchTrustedProducts() {
+    return (_db.select(_db.trustedProductRows)
+          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+        .watch()
+        .map((rows) => rows.map(_trustedFromRow).toList());
+  }
+
+  // Care team (v16 change set 3) -----------------------------------------------
+
+  CareTeamMember _careTeamFromRow(CareTeamRow row) => CareTeamMember(
+        id: row.id,
+        name: row.name,
+        role: row.role,
+        contact: row.contact,
+        createdAt: row.createdAt,
+      );
+
+  Future<CareTeamMember> addCareTeamMember({
+    required String name,
+    String role = '',
+    String contact = '',
+  }) async {
+    final member = CareTeamMember(
+      id: _newId(),
+      name: name,
+      role: role,
+      contact: contact,
+      createdAt: DateTime.now(),
+    );
+    await _db.into(_db.careTeamRows).insert(
+          CareTeamRowsCompanion.insert(
+            id: member.id,
+            name: member.name,
+            role: Value(member.role),
+            contact: Value(member.contact),
+            createdAt: member.createdAt,
+          ),
+        );
+    return member;
+  }
+
+  Future<List<CareTeamMember>> careTeamMembers() async {
+    final rows = await (_db.select(_db.careTeamRows)
+          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+        .get();
+    return rows.map(_careTeamFromRow).toList();
+  }
+
+  Future<void> deleteCareTeamMember(String id) =>
+      (_db.delete(_db.careTeamRows)..where((t) => t.id.equals(id))).go();
+
+  Stream<List<CareTeamMember>> watchCareTeamMembers() {
+    return (_db.select(_db.careTeamRows)
+          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+        .watch()
+        .map((rows) => rows.map(_careTeamFromRow).toList());
+  }
+
   // Favorites -------------------------------------------------------------------
 
   Future<FavoriteItem> addFavorite({
@@ -669,6 +784,10 @@ class LogRepository {
         for (final s in await medicationSchedules()) s.toJson(),
       ],
       'recipes': [for (final r in await recipes()) r.toJson()],
+      'trustedProducts': [
+        for (final t in await trustedProducts()) t.toJson(),
+      ],
+      'careTeam': [for (final m in await careTeamMembers()) m.toJson()],
     };
   }
 
@@ -693,6 +812,8 @@ class LogRepository {
       await _db.delete(_db.pantryItemRows).go();
       await _db.delete(_db.medicationScheduleRows).go();
       await _db.delete(_db.recipeRows).go();
+      await _db.delete(_db.trustedProductRows).go();
+      await _db.delete(_db.careTeamRows).go();
 
       for (final json in rows('symptoms')) {
         final e = SymptomEntry.fromJson(json);
@@ -824,6 +945,30 @@ class LogRepository {
                 steps: Value(_storeLines(recipe.steps)),
                 notes: Value(recipe.notes),
                 createdAt: recipe.createdAt,
+              ),
+            );
+      }
+      for (final json in rows('trustedProducts')) {
+        final trusted = TrustedProduct.fromJson(json);
+        await _db.into(_db.trustedProductRows).insert(
+              TrustedProductRowsCompanion.insert(
+                barcode: trusted.barcode,
+                name: Value(trusted.name),
+                markedAt: trusted.markedAt,
+                verdictLevel: Value(trusted.verdictLevel),
+                fingerprint: Value(trusted.fingerprint),
+              ),
+            );
+      }
+      for (final json in rows('careTeam')) {
+        final member = CareTeamMember.fromJson(json);
+        await _db.into(_db.careTeamRows).insert(
+              CareTeamRowsCompanion.insert(
+                id: member.id,
+                name: member.name,
+                role: Value(member.role),
+                contact: Value(member.contact),
+                createdAt: member.createdAt,
               ),
             );
       }

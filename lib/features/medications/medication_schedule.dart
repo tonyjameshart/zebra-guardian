@@ -10,15 +10,25 @@ import '../../core/models/log_entries.dart';
 /// This is the user's own record of what they verified with the
 /// pharmacist or the package; the app does not verify medications.
 enum MedGlutenStatus {
-  notChecked('not_checked', 'Not checked'),
-  glutenFree('gluten_free', 'Gluten-free (verified)'),
-  containsGluten('contains_gluten', 'Contains gluten'),
-  unknownSource('unknown_source', 'Maker would not confirm');
+  notChecked('not_checked', 'Not checked', 'Sin revisar'),
+  glutenFree('gluten_free', 'Gluten-free (verified)', 'Sin gluten (verificado)'),
+  containsGluten('contains_gluten', 'Contains gluten', 'Contiene gluten'),
+  unknownSource(
+    'unknown_source',
+    'Maker would not confirm',
+    'El fabricante no lo confirmó',
+  );
 
-  const MedGlutenStatus(this.storageKey, this.label);
+  const MedGlutenStatus(this.storageKey, this.label, this.labelEs);
 
   final String storageKey;
   final String label;
+
+  /// Spanish display label (v16). The stored value is [storageKey]
+  /// in both languages.
+  final String labelEs;
+
+  String displayLabel(bool spanish) => spanish ? labelEs : label;
 
   static MedGlutenStatus fromStorage(String? key) {
     for (final s in MedGlutenStatus.values) {

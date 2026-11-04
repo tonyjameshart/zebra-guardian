@@ -9,6 +9,7 @@ class ConditionPack {
     required this.factorOptions,
     this.triggerCategories = const [],
     this.symptomOptionsEs = const [],
+    this.factorOptionsEs = const [],
   });
 
   final String id;
@@ -30,6 +31,30 @@ class ConditionPack {
   String symptomLabelEs(int index) =>
       index < symptomOptionsEs.length ? symptomOptionsEs[index] : symptomOptions[index];
 
+  /// Spanish factor labels, parallel to [factorOptions] (v16).
+  /// Display only: stored factor values stay canonical English,
+  /// exactly like symptom labels.
+  final List<String> factorOptionsEs;
+
+  /// The Spanish label for the factor at [index], or the English one
+  /// when no translation is loaded.
+  String factorLabelEs(int index) =>
+      index < factorOptionsEs.length ? factorOptionsEs[index] : factorOptions[index];
+
+  /// The Spanish label for a canonical factor or trigger name from
+  /// this pack, or the name itself when the pack carries no
+  /// translation for it. Used wherever pack vocabulary is displayed
+  /// (Log factor chips, the watchlist) while storage stays canonical.
+  String labelEsFor(String canonical) {
+    final fi = factorOptions.indexOf(canonical);
+    if (fi >= 0) return factorLabelEs(fi);
+    for (final category in triggerCategories) {
+      final ti = category.triggers.indexOf(canonical);
+      if (ti >= 0) return category.triggerLabelEs(ti);
+    }
+    return canonical;
+  }
+
   /// Every trigger name across all categories, in display order.
   List<String> get allTriggers => [
         for (final category in triggerCategories) ...category.triggers,
@@ -41,10 +66,30 @@ class ConditionPack {
 /// to keep an eye on and log quickly. They are informational only: a
 /// watched trigger is a note to watch, not a finding about the user.
 class TriggerCategory {
-  const TriggerCategory({required this.name, required this.triggers});
+  const TriggerCategory({
+    required this.name,
+    required this.triggers,
+    this.nameEs = '',
+    this.triggersEs = const [],
+  });
 
   final String name;
   final List<String> triggers;
+
+  /// Spanish category name (v16); empty when untranslated.
+  final String nameEs;
+
+  /// Spanish trigger labels, parallel to [triggers] (v16).
+  final List<String> triggersEs;
+
+  /// The Spanish category name, or the English one when no
+  /// translation is loaded.
+  String get nameLabelEs => nameEs.isNotEmpty ? nameEs : name;
+
+  /// The Spanish label for the trigger at [index], or the English
+  /// one when no translation is loaded.
+  String triggerLabelEs(int index) =>
+      index < triggersEs.length ? triggersEs[index] : triggers[index];
 }
 
 /// The flagship pack. Celiac is where Zebra Guardians starts; POTS, MCAS,
@@ -89,6 +134,14 @@ const ConditionPack celiacPack = ConditionPack(
     'Travel day',
     'Poor sleep',
     'High stress',
+  ],
+  factorOptionsEs: [
+    'Comí fuera',
+    'Comida nueva',
+    'Cocina compartida',
+    'Día de viaje',
+    'Dormí mal',
+    'Estrés alto',
   ],
 );
 
@@ -145,6 +198,18 @@ const ConditionPack potsPack = ConditionPack(
     'Skipped salt',
     'Alcohol',
   ],
+  factorOptionsEs: [
+    'Me levanté rápido',
+    'Mucho tiempo de pie',
+    'Ducha o baño caliente',
+    'Comida abundante',
+    'Pocos líquidos',
+    'Dormí mal',
+    'Estrés alto',
+    'Cuarto cálido',
+    'No tomé sal',
+    'Alcohol',
+  ],
 );
 
 /// MCAS (mast cell activation syndrome): reaction-style symptoms, common
@@ -199,9 +264,22 @@ const ConditionPack mcasPack = ConditionPack(
     'New medication',
     'Alcohol',
   ],
+  factorOptionsEs: [
+    'Comida nueva',
+    'Sobras',
+    'Calor',
+    'Frío',
+    'Ejercicio',
+    'Olores fuertes',
+    'Estrés alto',
+    'Picadura de insecto',
+    'Medicamento nuevo',
+    'Alcohol',
+  ],
   triggerCategories: [
     TriggerCategory(
       name: 'Foods',
+      nameEs: 'Alimentos',
       triggers: [
         'Aged cheese',
         'Fermented foods',
@@ -216,9 +294,24 @@ const ConditionPack mcasPack = ConditionPack(
         'Chocolate',
         'Food dyes and additives',
       ],
+      triggersEs: [
+        'Queso curado',
+        'Alimentos fermentados',
+        'Carnes curadas o ahumadas',
+        'Sobras',
+        'Alcohol',
+        'Vinagre y encurtidos',
+        'Tomates',
+        'Espinaca',
+        'Cítricos',
+        'Mariscos',
+        'Chocolate',
+        'Colorantes y aditivos alimentarios',
+      ],
     ),
     TriggerCategory(
       name: 'Environmental',
+      nameEs: 'Ambiente',
       triggers: [
         'Heat',
         'Cold',
@@ -231,9 +324,22 @@ const ConditionPack mcasPack = ConditionPack(
         'Insect stings',
         'Latex',
       ],
+      triggersEs: [
+        'Calor',
+        'Frío',
+        'Luz solar',
+        'Polen',
+        'Polvo',
+        'Moho',
+        'Olores fuertes y perfumes',
+        'Productos de limpieza',
+        'Picaduras de insectos',
+        'Látex',
+      ],
     ),
     TriggerCategory(
       name: 'Body and daily life',
+      nameEs: 'Cuerpo y vida diaria',
       triggers: [
         'Exercise',
         'Stress',
@@ -243,6 +349,16 @@ const ConditionPack mcasPack = ConditionPack(
         'Hormonal changes',
         'Infections',
         'New medications',
+      ],
+      triggersEs: [
+        'Ejercicio',
+        'Estrés',
+        'Falta de sueño',
+        'Fricción o presión en la piel',
+        'Duchas calientes',
+        'Cambios hormonales',
+        'Infecciones',
+        'Medicamentos nuevos',
       ],
     ),
   ],
@@ -285,6 +401,14 @@ const ConditionPack cvidPack = ConditionPack(
     'High stress',
     'Season change',
   ],
+  factorOptionsEs: [
+    'Día de tratamiento',
+    'Cerca de personas enfermas',
+    'Día de viaje',
+    'Dormí mal',
+    'Estrés alto',
+    'Cambio de estación',
+  ],
 );
 
 /// EDS (hypermobile Ehlers-Danlos): joint, skin, and GI vocabulary from
@@ -322,6 +446,15 @@ const ConditionPack edsPack = ConditionPack(
     'Weather change',
     'Poor sleep',
     'High stress',
+  ],
+  factorOptionsEs: [
+    'Estiramiento excesivo',
+    'Levantar peso',
+    'Mucho tiempo de pie',
+    'Mucho tiempo sentado',
+    'Cambio de clima',
+    'Dormí mal',
+    'Estrés alto',
   ],
 );
 
@@ -365,9 +498,19 @@ const ConditionPack mastocytosisPack = ConditionPack(
     'New medication',
     'Friction or pressure on skin',
   ],
+  factorOptionsEs: [
+    'Calor',
+    'Alcohol',
+    'Picadura de insecto',
+    'Estrés alto',
+    'Ejercicio',
+    'Medicamento nuevo',
+    'Fricción o presión en la piel',
+  ],
   triggerCategories: [
     TriggerCategory(
       name: 'Foods',
+      nameEs: 'Alimentos',
       triggers: [
         'Aged cheese',
         'Fermented foods',
@@ -376,9 +519,18 @@ const ConditionPack mastocytosisPack = ConditionPack(
         'Spicy foods',
         'Shellfish',
       ],
+      triggersEs: [
+        'Queso curado',
+        'Alimentos fermentados',
+        'Carnes curadas o ahumadas',
+        'Alcohol',
+        'Comidas picantes',
+        'Mariscos',
+      ],
     ),
     TriggerCategory(
       name: 'Environmental',
+      nameEs: 'Ambiente',
       triggers: [
         'Heat',
         'Cold',
@@ -386,15 +538,30 @@ const ConditionPack mastocytosisPack = ConditionPack(
         'Insect stings',
         'Strong scents and perfumes',
       ],
+      triggersEs: [
+        'Calor',
+        'Frío',
+        'Luz solar',
+        'Picaduras de insectos',
+        'Olores fuertes y perfumes',
+      ],
     ),
     TriggerCategory(
       name: 'Body and daily life',
+      nameEs: 'Cuerpo y vida diaria',
       triggers: [
         'Exercise',
         'Stress',
         'Friction or pressure on skin',
         'Hot showers',
         'New medications',
+      ],
+      triggersEs: [
+        'Ejercicio',
+        'Estrés',
+        'Fricción o presión en la piel',
+        'Duchas calientes',
+        'Medicamentos nuevos',
       ],
     ),
   ],
@@ -433,6 +600,14 @@ const ConditionPack marfanPack = ConditionPack(
     'High stress',
     'Long standing',
   ],
+  factorOptionsEs: [
+    'Levantar peso',
+    'Ejercicio intenso',
+    'Deportes de contacto',
+    'Dormí mal',
+    'Estrés alto',
+    'Mucho tiempo de pie',
+  ],
 );
 
 /// Loeys-Dietz syndrome: tracking vocabulary in the same pattern as
@@ -467,6 +642,14 @@ const ConditionPack loeysDietzPack = ConditionPack(
     'High stress',
     'Weather change',
     'Long standing',
+  ],
+  factorOptionsEs: [
+    'Levantar peso',
+    'Ejercicio intenso',
+    'Dormí mal',
+    'Estrés alto',
+    'Cambio de clima',
+    'Mucho tiempo de pie',
   ],
 );
 

@@ -8,11 +8,16 @@
 ///   store under the `app_language` setting ('en' / 'es'). It
 ///   defaults to the phone's language on first run and can be
 ///   changed at first open (onboarding) or any time in Profile.
-/// - [AppStrings] holds every user-facing string for the surfaces
-///   that have been localized: onboarding, the shell navigation,
-///   Today, Log, the flare check-in, Scan chrome, and the Profile
+/// - [AppStrings] holds every user-facing string for the localized
+///   surfaces: onboarding, the shell navigation, Today, Log, the
+///   flare check-in, Scan (chrome, camera errors, result detail),
+///   Pantry (including the safe list), Insights, Care (including
+///   backup and the care team), Recipes, the Import surfaces, the
+///   medication schedules section, and the Profile
 ///   language/accessibility sections. Strings with values in them
-///   are methods, so interpolation is typed, not templated.
+///   are methods, so interpolation is typed, not templated. The
+///   v16 pass completed the set: every user-facing surface is in
+///   the tables.
 /// - [AppStringsScope] carries the active strings down the tree.
 ///   Widgets read them with `context.strings`. Outside the app shell
 ///   (unit tests pumping a page on its own) the scope is absent and
@@ -206,6 +211,167 @@ class AppStrings {
     required this.loggedAsMealSnack,
     required this.accessibilityLabel,
     required this.accessibilityBody,
+    required this.pantryBody,
+    required this.scanToAdd,
+    required this.addByHand,
+    required this.importPackagingPhoto,
+    required this.recipesCardSubtitle,
+    required this.searchPantryLabel,
+    required this.searchPantryHint,
+    required this.pantryFacets,
+    required this.pantryEmpty,
+    required this.pantryNoMatch,
+    required this.addItemTitle,
+    required this.editItemTitle,
+    required this.nameLabel,
+    required this.quantityLabel,
+    required this.noExpiryDate,
+    required this.setDateAction,
+    required this.clearAction,
+    required this.cancelAction,
+    required this.saveAction,
+    required this.editTooltip,
+    required this.deleteTooltip,
+    required this.oneLessTooltip,
+    required this.oneMoreTooltip,
+    required this.runningLowTitle,
+    required this.pillContains,
+    required this.pillCaution,
+    required this.pillLow,
+    required this.pillNoListed,
+    required this.noLabelDataYet,
+    required this.safeListTitle,
+    required this.safeListBody,
+    required this.safeListEmpty,
+    required this.trustedByYou,
+    required this.trustThisProduct,
+    required this.trustStaleTitle,
+    required this.trustStaleBody,
+    required this.trustAgainAction,
+    required this.removeTrustAction,
+    required this.evidencePackTitle,
+    required this.symptomClusterTitle,
+    required this.patternsFooter,
+    required this.yourLast7Days,
+    required this.nothingLoggedWeek,
+    required this.entriesPerDay,
+    required this.weekdayInitials,
+    required this.careTitle,
+    required this.careBody,
+    required this.formatDoctorReport,
+    required this.formatFhir,
+    required this.formatResearchCsv,
+    required this.formatDataQuality,
+    required this.segmentReport,
+    required this.segmentQuality,
+    required this.plusLockedBody,
+    required this.seePlusAction,
+    required this.copyTooltip,
+    required this.printablePdfTooltip,
+    required this.reportLanguageLabel,
+    required this.reportLanguageBoth,
+    required this.careTeamTitle,
+    required this.careTeamBody,
+    required this.careTeamEmpty,
+    required this.backupTitle,
+    required this.backupBody,
+    required this.exportBackupAction,
+    required this.importBackupAction,
+    required this.setBackupPasswordTitle,
+    required this.backupPasswordTitle,
+    required this.passwordLabel,
+    required this.typeAgainLabel,
+    required this.passwordNoRecovery,
+    required this.continueAction,
+    required this.passwordsDontMatch,
+    required this.replaceEverythingTitle,
+    required this.replaceEverythingBody,
+    required this.replaceEverythingAction,
+    required this.couldNotReadFile,
+    required this.backupRestored,
+    required this.backupShareSubject,
+    required this.backupShareText,
+    required this.recipesTitle,
+    required this.recipesIntro,
+    required this.photoImportAction,
+    required this.recipesEmpty,
+    required this.addRecipeHeading,
+    required this.editRecipeHeading,
+    required this.recipeFallbackTitle,
+    required this.deleteRecipeTitle,
+    required this.keepItAction,
+    required this.deleteAction,
+    required this.stepsTitle,
+    required this.notesTitle,
+    required this.recipeGone,
+    required this.editRecipeTooltip,
+    required this.deleteRecipeTooltip,
+    required this.recipeTitleLabel,
+    required this.recipeSourceLabel,
+    required this.recipeSourceHint,
+    required this.recipeIngredientsLabel,
+    required this.recipeStepsLabel,
+    required this.recipeNotesHint,
+    required this.saveRecipeAction,
+    required this.reviewRecipeHeading,
+    required this.reviewRecipeIntro,
+    required this.cookbookPhotoSource,
+    required this.chooseMychartPdfAction,
+    required this.importFileUnreadable,
+    required this.medicationNameLabel,
+    required this.doseDirectionsLabel,
+    required this.timesOfDayLabel,
+    required this.chipAlreadyScheduled,
+    required this.chipAsNeeded,
+    required this.chipNoDirectionsDoc,
+    required this.chipNoDirectionsPhoto,
+    required this.importPhotoMedsTitle,
+    required this.importPhotoMedsBody,
+    required this.chooseSheetPhotoAction,
+    required this.photoSheetUnreadable,
+    required this.photoNoMedsFound,
+    required this.importPantryPhotoTitle,
+    required this.importPantryPhotoBody,
+    required this.choosePackagingPhotoAction,
+    required this.photoPackageUnreadable,
+    required this.photoNoTextFound,
+    required this.pantryPhotoReviewBody,
+    required this.productNameLabel,
+    required this.setUseByDateAction,
+    required this.linesFromPhotoTitle,
+    required this.importRecipePhotoTitle,
+    required this.importRecipePhotoBody,
+    required this.choosePagePhotoAction,
+    required this.photoPageUnreadable,
+    required this.photoNoRecipeFound,
+    required this.cameraPermissionOff,
+    required this.cameraUnsupported,
+    required this.verdictDisclaimer,
+    required this.sourceAllergensList,
+    required this.sourceIngredients,
+    required this.importFromMychart,
+    required this.importCardBody,
+    required this.importReviewTitle,
+    required this.importReviewBody,
+    required this.importMedicationsHeading,
+    required this.importCareTeamHeading,
+    required this.roleLabel,
+    required this.contactLabel,
+    required this.chipAlreadySaved,
+    required this.importNothingFound,
+    required this.primaryCareRole,
+    required this.prescriberRole,
+    required this.importFromMychartBody,
+    required this.doctorReportPdfTitle,
+    required this.medSchedulesTitle,
+    required this.medSchedulesBody,
+    required this.noSchedulesYet,
+    required this.addScheduledMedAction,
+    required this.doseExampleLabel,
+    required this.glutenStatusLabel,
+    required this.scheduleNeedsNameTime,
+    required this.removeScheduleTooltip,
+    required this.importPharmacyPhotoAction,
   });
 
   final bool isSpanish;
@@ -384,6 +550,198 @@ class AppStrings {
   final String accessibilityLabel;
   final String accessibilityBody;
 
+  // Pantry (v16 string pass). Facet display labels pair with the
+  // canonical facet keys the page logic switches on, same order.
+  final String pantryBody;
+  final String scanToAdd;
+  final String addByHand;
+  final String importPackagingPhoto;
+  final String recipesCardSubtitle;
+  final String searchPantryLabel;
+  final String searchPantryHint;
+  final List<String> pantryFacets;
+  final String pantryEmpty;
+  final String pantryNoMatch;
+  final String addItemTitle;
+  final String editItemTitle;
+  final String nameLabel;
+  final String quantityLabel;
+  final String noExpiryDate;
+  final String setDateAction;
+  final String clearAction;
+  final String cancelAction;
+  final String saveAction;
+  final String editTooltip;
+  final String deleteTooltip;
+  final String oneLessTooltip;
+  final String oneMoreTooltip;
+  final String runningLowTitle;
+  final String pillContains;
+  final String pillCaution;
+  final String pillLow;
+  final String pillNoListed;
+  final String noLabelDataYet;
+
+  // My-safe-foods (v16 change set 2): the household safe list in
+  // Pantry and the trust states on the Scan result card.
+  final String safeListTitle;
+  final String safeListBody;
+  final String safeListEmpty;
+  final String trustedByYou;
+  final String trustThisProduct;
+  final String trustStaleTitle;
+  final String trustStaleBody;
+  final String trustAgainAction;
+  final String removeTrustAction;
+
+  // Insights (v16 string pass).
+  final String evidencePackTitle;
+  final String symptomClusterTitle;
+  final String patternsFooter;
+  final String yourLast7Days;
+  final String nothingLoggedWeek;
+  final String entriesPerDay;
+
+  /// Weekday initials Monday..Sunday for the 7-day chart.
+  final List<String> weekdayInitials;
+
+  // Care (v16 string pass), including the report language picker
+  // labels and the care team section (change set 3).
+  final String careTitle;
+  final String careBody;
+  final String formatDoctorReport;
+  final String formatFhir;
+  final String formatResearchCsv;
+  final String formatDataQuality;
+  final String segmentReport;
+  final String segmentQuality;
+  final String plusLockedBody;
+  final String seePlusAction;
+  final String copyTooltip;
+  final String printablePdfTooltip;
+  final String reportLanguageLabel;
+  final String reportLanguageBoth;
+  final String careTeamTitle;
+  final String careTeamBody;
+  final String careTeamEmpty;
+
+  // Backup and restore (Care tab, v16 string pass).
+  final String backupTitle;
+  final String backupBody;
+  final String exportBackupAction;
+  final String importBackupAction;
+  final String setBackupPasswordTitle;
+  final String backupPasswordTitle;
+  final String passwordLabel;
+  final String typeAgainLabel;
+  final String passwordNoRecovery;
+  final String continueAction;
+  final String passwordsDontMatch;
+  final String replaceEverythingTitle;
+  final String replaceEverythingBody;
+  final String replaceEverythingAction;
+  final String couldNotReadFile;
+  final String backupRestored;
+  final String backupShareSubject;
+  final String backupShareText;
+
+  // Recipes (v16 string pass).
+  final String recipesTitle;
+  final String recipesIntro;
+  final String photoImportAction;
+  final String recipesEmpty;
+  final String addRecipeHeading;
+  final String editRecipeHeading;
+  final String recipeFallbackTitle;
+  final String deleteRecipeTitle;
+  final String keepItAction;
+  final String deleteAction;
+  final String stepsTitle;
+  final String notesTitle;
+  final String recipeGone;
+  final String editRecipeTooltip;
+  final String deleteRecipeTooltip;
+  final String recipeTitleLabel;
+  final String recipeSourceLabel;
+  final String recipeSourceHint;
+  final String recipeIngredientsLabel;
+  final String recipeStepsLabel;
+  final String recipeNotesHint;
+  final String saveRecipeAction;
+  final String reviewRecipeHeading;
+  final String reviewRecipeIntro;
+  final String cookbookPhotoSource;
+
+  // Import surfaces (v16 string pass): MyChart PDF, pharmacy photo,
+  // pantry photo, recipe photo.
+  final String chooseMychartPdfAction;
+  final String importFileUnreadable;
+  final String medicationNameLabel;
+  final String doseDirectionsLabel;
+  final String timesOfDayLabel;
+  final String chipAlreadyScheduled;
+  final String chipAsNeeded;
+  final String chipNoDirectionsDoc;
+  final String chipNoDirectionsPhoto;
+  final String importPhotoMedsTitle;
+  final String importPhotoMedsBody;
+  final String chooseSheetPhotoAction;
+  final String photoSheetUnreadable;
+  final String photoNoMedsFound;
+  final String importPantryPhotoTitle;
+  final String importPantryPhotoBody;
+  final String choosePackagingPhotoAction;
+  final String photoPackageUnreadable;
+  final String photoNoTextFound;
+  final String pantryPhotoReviewBody;
+  final String productNameLabel;
+  final String setUseByDateAction;
+  final String linesFromPhotoTitle;
+  final String importRecipePhotoTitle;
+  final String importRecipePhotoBody;
+  final String choosePagePhotoAction;
+  final String photoPageUnreadable;
+  final String photoNoRecipeFound;
+
+  // Scan result detail (v16 string pass): camera errors, match
+  // lines, cautions, and the disclaimer, displayed in the app
+  // language. The engine's own strings stay canonical English.
+  final String cameraPermissionOff;
+  final String cameraUnsupported;
+  final String verdictDisclaimer;
+  final String sourceAllergensList;
+  final String sourceIngredients;
+
+  // Unified MyChart import (v16 change set 3).
+  final String importFromMychart;
+  final String importCardBody;
+  final String importReviewTitle;
+  final String importReviewBody;
+  final String importMedicationsHeading;
+  final String importCareTeamHeading;
+  final String roleLabel;
+  final String contactLabel;
+  final String chipAlreadySaved;
+  final String importNothingFound;
+
+  /// Display labels for the two canonical care-team roles the
+  /// MyChart parser assigns. Stored roles stay canonical English.
+  final String primaryCareRole;
+  final String prescriberRole;
+  final String importFromMychartBody;
+  final String doctorReportPdfTitle;
+
+  // Medication schedules section (Log tab; v16 string pass).
+  final String medSchedulesTitle;
+  final String medSchedulesBody;
+  final String noSchedulesYet;
+  final String addScheduledMedAction;
+  final String doseExampleLabel;
+  final String glutenStatusLabel;
+  final String scheduleNeedsNameTime;
+  final String removeScheduleTooltip;
+  final String importPharmacyPhotoAction;
+
   // -- Interpolated strings (methods, so values stay typed) ---------
 
   String daysGlutenFree(int days) =>
@@ -455,6 +813,174 @@ class AppStrings {
 
   String guidedStep(int step, int total) =>
       isSpanish ? 'Paso $step de $total' : 'Step $step of $total';
+
+  // -- v16 interpolated strings --------------------------------------
+
+  String expiresOn(String date) =>
+      isSpanish ? 'Vence el $date' : 'Expires $date';
+
+  String expiredOn(String date) =>
+      isSpanish ? 'Venció el $date' : 'Expired $date';
+
+  String removedSnack(String name) =>
+      isSpanish ? 'Eliminado: $name' : 'Removed: $name';
+
+  String andMore(int count) =>
+      isSpanish ? ', y $count más' : ', and $count more';
+
+  String leftCount(String quantity) =>
+      isSpanish ? 'quedan $quantity' : '$quantity left';
+
+  String trustedOn(String date) =>
+      isSpanish ? 'Marcado el $date' : 'Marked on $date';
+
+  String insightsBasedOn(int symptoms, int meals) => isSpanish
+      ? 'Según $symptoms síntomas y $meals comidas registradas hasta ahora.'
+      : 'Based on $symptoms symptoms and $meals meals logged so far.';
+
+  String couldNotLoadInsights(String error) => isSpanish
+      ? 'No se pudieron cargar los patrones: $error'
+      : 'Could not load insights: $error';
+
+  String mostRecentLine(String summary) =>
+      isSpanish ? 'Más reciente: $summary' : 'Most recent: $summary';
+
+  String episodeConfidenceTitle(String level) => isSpanish
+      ? 'Confianza del último episodio: $level'
+      : 'Latest episode confidence: $level';
+
+  String exposureScoreBody(String score, String factors) => isSpanish
+      ? 'Puntuación $score de 1.00. $factors Una puntuación pesa cómo '
+          'coincide el registro; no es prueba de una exposición.'
+      : 'Score $score out of 1.00. $factors A score weighs how the '
+          'log lines up; it is not proof of an exposure.';
+
+  String noPatternsNeedMore(int minHits, int episodes) => isSpanish
+      ? 'Aún no hay patrones. El detector necesita al menos $minHits '
+          'episodios importantes (gravedad 3 o más) antes de buscar '
+          'patrones. Tienes $episodes.'
+      : 'No patterns yet. The detector needs at least $minHits '
+          'significant episodes (severity 3 or more) before it can '
+          'look for patterns. You have $episodes.';
+
+  String get noPatternsKeepLogging => isSpanish
+      ? 'Aún no se detectaron patrones posibles. Sigue registrando; '
+          'los patrones suelen tardar una semana de datos.'
+      : 'No candidate patterns detected yet. Keep logging; patterns '
+          'usually take about a week of data.';
+
+  String buildExportAction(String label) =>
+      isSpanish ? 'Crear $label' : 'Build $label';
+
+  String unlockExportAction(String label) => isSpanish
+      ? 'Desbloquear $label con Plus'
+      : 'Unlock $label with Plus';
+
+  String copiedSnack(String label) => isSpanish
+      ? '$label copiado al portapapeles.'
+      : '$label copied to clipboard.';
+
+  String backupFailed(String error) =>
+      isSpanish ? 'La copia falló: $error' : 'Backup failed: $error';
+
+  String backupImportFailed(String error) => isSpanish
+      ? 'La importación falló, no se cambió nada: $error'
+      : 'Import failed, nothing was changed: $error';
+
+  String recipeIngredientsCount(int count) =>
+      isSpanish ? '$count ingredientes' : '$count ingredients';
+
+  String recipeStepsCount(int count) =>
+      isSpanish ? '$count pasos' : '$count steps';
+
+  String deleteRecipeBody(String title) => isSpanish
+      ? '"$title" se eliminará de tus recetas.'
+      : '"$title" will be removed from your recipes.';
+
+  String importMedicationsActionCount(int count) => isSpanish
+      ? 'Importar $count medicamentos'
+      : 'Import $count medications';
+
+  String importFoundPossibleMeds(int count) => isSpanish
+      ? 'Se encontraron $count medicamentos posibles. Leer fotos no '
+          'es perfecto: compara cada nombre, dosis y hora con la '
+          'hoja, desmarca lo que no sea un medicamento y luego importa.'
+      : 'Found $count possible medications. Photo reading is '
+          'imperfect: check each name, dose and time against the '
+          'sheet, uncheck anything that is not a medication, then '
+          'import.';
+
+  String alsoKnownAsChip(String name) => isSpanish
+      ? 'También conocido como $name'
+      : 'Also known as $name';
+
+  String genericChip(String name) =>
+      isSpanish ? 'Genérico: $name' : 'Generic: $name';
+
+  String importReadError(String error) => isSpanish
+      ? 'No se pudo leer el documento ($error). Se queda en tu '
+          'dispositivo de todos modos; no se envió nada a ningún lado.'
+      : 'The document could not be read ($error). It stays on your '
+          'device either way; nothing was sent anywhere.';
+
+  String photoReadError(String error) => isSpanish
+      ? 'No se pudo leer la foto ($error). Se queda en tu '
+          'dispositivo de todos modos; no se envió nada a ningún lado.'
+      : 'The photo could not be read ($error). It stays on your '
+          'device either way; nothing was sent anywhere.';
+
+  String useByLabel(String date) =>
+      isSpanish ? 'Usar antes del $date' : 'Use by $date';
+
+  String cameraProblem(String code) => isSpanish
+      ? 'La cámara tuvo un problema ($code). Escribe el número del '
+          'código de barras abajo, o sal y vuelve a abrir esta pestaña.'
+      : 'The camera hit a problem ($code). Type the barcode number '
+          'below, or leave and reopen this tab.';
+
+  String matchListedLine(String label, String source) => isSpanish
+      ? '$label: aparece en los datos de la etiqueta ($source).'
+      : '$label: listed on the label data ($source).';
+
+  String matchFoundLine(String label, String terms) => isSpanish
+      ? '$label: encontrado en los ingredientes ($terms).'
+      : '$label: found in the ingredients ($terms).';
+
+  String cautionTraces(String name) => isSpanish
+      ? 'Los datos de la etiqueta indican posibles trazas de $name.'
+      : 'The label data lists possible traces of $name.';
+
+  String get cautionNoIngredients => isSpanish
+      ? 'La fuente de datos no lista ingredientes para este producto.'
+      : 'The data source lists no ingredients for this product.';
+
+  String get cautionNoDeclaration => isSpanish
+      ? 'La fuente de datos no da ninguna declaración de alérgenos.'
+      : 'The data source gives no allergen declaration.';
+
+  String barcodeLine(String barcode) =>
+      isSpanish ? 'Código de barras $barcode' : 'Barcode $barcode';
+
+  String sourceLine(bool fromCache) => isSpanish
+      ? 'Fuente: Open Food Facts'
+          '${fromCache ? ' (guardado en este dispositivo)' : ''}.'
+      : 'Source: Open Food Facts'
+          '${fromCache ? ' (saved on this device)' : ''}.';
+
+  String prescriberLine(String name) => isSpanish
+      ? 'Recetado por: $name'
+      : 'Prescriber: $name';
+
+  String saveImportAction(int count) =>
+      isSpanish ? 'Guardar $count elementos' : 'Save $count items';
+
+  String importedSnack(int meds, int team) => isSpanish
+      ? 'Importado: $meds medicamentos y $team del equipo de cuidado.'
+      : 'Imported: $meds medications and $team care team members.';
+
+  String importedMedicationsSnack(int meds) => isSpanish
+      ? 'Importados $meds medicamentos.'
+      : 'Imported $meds medications.';
 
   /// The two language instances.
   static const AppStrings en = AppStrings(
@@ -643,6 +1169,270 @@ class AppStrings {
         'Guided mode asks one question at a time. The app also '
         'follows your phone\u2019s text size and screen reader; every '
         'verdict is spoken and shown in words, never by color alone.',
+    pantryBody:
+        'What is on hand at home. Scan a product to add it with '
+        'its label check, or add items by hand.',
+    scanToAdd: 'Scan to add',
+    addByHand: 'Add by hand',
+    importPackagingPhoto: 'Import from a packaging photo',
+    recipesCardSubtitle: 'Saved recipes, by hand or from a cookbook photo',
+    searchPantryLabel: 'Search your pantry',
+    searchPantryHint: 'e.g. rice flour',
+    pantryFacets: ['All', 'Low stock', 'Expiring', 'Scanned', 'By hand'],
+    pantryEmpty:
+        'Nothing in the pantry yet. Scan a staple you keep at home, '
+        'or add it by hand.',
+    pantryNoMatch: 'Nothing in the pantry matches that search or group yet.',
+    addItemTitle: 'Add an item',
+    editItemTitle: 'Edit item',
+    nameLabel: 'Name',
+    quantityLabel: 'Quantity',
+    noExpiryDate: 'No expiry date',
+    setDateAction: 'Set date',
+    clearAction: 'Clear',
+    cancelAction: 'Cancel',
+    saveAction: 'Save',
+    editTooltip: 'Edit',
+    deleteTooltip: 'Delete',
+    oneLessTooltip: 'One less',
+    oneMoreTooltip: 'One more',
+    runningLowTitle: 'Running low',
+    pillContains: 'Contains',
+    pillCaution: 'Caution',
+    pillLow: 'Low',
+    pillNoListed: 'No listed',
+    noLabelDataYet: 'No label data saved for this item yet.',
+    safeListTitle: 'Trusted by you',
+    safeListBody:
+        'Products you marked as trusted in the scanner. The app '
+        'still shows its own verdict on every scan; your trust sits '
+        'alongside it, never in its place.',
+    safeListEmpty:
+        'Nothing here yet. When a scan lands on Caution only '
+        'because label data is missing, you can mark the product '
+        'as trusted by you.',
+    trustedByYou: 'Trusted by you',
+    trustThisProduct: 'I trust this product',
+    trustStaleTitle: 'The label data changed',
+    trustStaleBody:
+        'The product data behind your trust has changed since you '
+        'marked it. The app verdict leads again. Check the '
+        'package, then trust it again or remove your trust.',
+    trustAgainAction: 'Trust it again',
+    removeTrustAction: 'Remove my trust',
+    evidencePackTitle: 'Evidence pack',
+    symptomClusterTitle: 'Symptom cluster',
+    patternsFooter:
+        'Patterns are candidates for discussion with your care '
+        'team, not a diagnosis.',
+    yourLast7Days: 'Your last 7 days',
+    nothingLoggedWeek: 'Nothing logged in the last week yet.',
+    entriesPerDay: 'Entries per day, all types.',
+    weekdayInitials: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+    careTitle: 'Care Team Evidence',
+    careBody:
+        'Build an evidence export on this device for your care '
+        'team or a research team. Doctor Report is a readable '
+        'summary. FHIR R4 is the standard bundle, now including '
+        'vitals. Research CSV is a de-identified tidy table with '
+        'no note text. Data Quality measures coverage and '
+        'completeness. Every export is de-identified: the patient '
+        'is listed only as "zebra-guardian-user".',
+    formatDoctorReport: 'Doctor Report',
+    formatFhir: 'FHIR R4 JSON export',
+    formatResearchCsv: 'Research CSV',
+    formatDataQuality: 'Data Quality Report',
+    segmentReport: 'Report',
+    segmentQuality: 'Quality',
+    plusLockedBody:
+        'This export is a Plus feature. The Doctor Report stays '
+        'free; FHIR R4, Research CSV, and Data Quality are part '
+        'of Plus.',
+    seePlusAction: 'See Zebra Guardian Plus',
+    copyTooltip: 'Copy to clipboard',
+    printablePdfTooltip: 'Printable PDF',
+    reportLanguageLabel: 'Report language',
+    reportLanguageBoth: 'Both',
+    careTeamTitle: 'Your care team',
+    careTeamBody:
+        'The people on your care team, imported from MyChart. '
+        'Stored only on this device.',
+    careTeamEmpty:
+        'No care team saved yet. Import from MyChart to bring yours in.',
+    backupTitle: 'Backup and restore',
+    backupBody:
+        'Move your data to a new device with one encrypted backup '
+        'file. The file is protected by a password you choose. '
+        'Nothing is uploaded anywhere by the app; you send the '
+        'file yourself.',
+    exportBackupAction: 'Export backup',
+    importBackupAction: 'Import backup',
+    setBackupPasswordTitle: 'Set a backup password',
+    backupPasswordTitle: 'Backup password',
+    passwordLabel: 'Password',
+    typeAgainLabel: 'Type it again',
+    passwordNoRecovery:
+        'There is no recovery if you forget it. The password is '
+        'never stored by the app.',
+    continueAction: 'Continue',
+    passwordsDontMatch: 'The two passwords do not match.',
+    replaceEverythingTitle: 'Replace everything?',
+    replaceEverythingBody:
+        'Importing a backup replaces ALL data currently in the '
+        'app: logs, vitals, favorites, pantry, profile, '
+        'everything. There is no undo. Export a backup of the '
+        'current data first if you might want it back.',
+    replaceEverythingAction: 'Replace everything',
+    couldNotReadFile: 'Could not read that file.',
+    backupRestored: 'Backup restored. Your data is now from the backup file.',
+    backupShareSubject: 'Zebra Guardian backup',
+    backupShareText:
+        'Encrypted Zebra Guardian backup. Keep the password safe; '
+        'there is no recovery without it.',
+    recipesTitle: 'Recipes',
+    recipesIntro:
+        'Recipes you keep. Add one by hand, or photograph a '
+        'cookbook or magazine page and check the read before it '
+        'is saved.',
+    photoImportAction: 'Photo import',
+    recipesEmpty:
+        'No recipes yet. Photograph a favorite page before the '
+        'cookbook goes back to the shelf.',
+    addRecipeHeading: 'Add a recipe',
+    editRecipeHeading: 'Edit recipe',
+    recipeFallbackTitle: 'Recipe',
+    deleteRecipeTitle: 'Delete this recipe?',
+    keepItAction: 'Keep it',
+    deleteAction: 'Delete',
+    stepsTitle: 'Steps',
+    notesTitle: 'Notes',
+    recipeGone: 'This recipe is no longer here.',
+    editRecipeTooltip: 'Edit recipe',
+    deleteRecipeTooltip: 'Delete recipe',
+    recipeTitleLabel: 'Recipe title',
+    recipeSourceLabel: 'Source (optional)',
+    recipeSourceHint: 'A cookbook, a magazine, a family card',
+    recipeIngredientsLabel: 'Ingredients, one per line',
+    recipeStepsLabel: 'Steps, one per line',
+    recipeNotesHint: 'Serves 4, needs a 9x13 pan, and so on',
+    saveRecipeAction: 'Save recipe',
+    reviewRecipeHeading: 'Review the recipe',
+    reviewRecipeIntro:
+        'This is what the photo read. Check the title, '
+        'ingredients and steps against the page and fix anything '
+        'the read got wrong, then save.',
+    cookbookPhotoSource: 'Cookbook photo',
+    chooseMychartPdfAction: 'Choose the MyChart PDF',
+    importFileUnreadable:
+        'That file could not be read. Try downloading the '
+        'medications PDF from MyChart again.',
+    medicationNameLabel: 'Medication name',
+    doseDirectionsLabel: 'Dose / directions',
+    timesOfDayLabel: 'Times of day',
+    chipAlreadyScheduled: 'Already in your schedules',
+    chipAsNeeded: 'As needed',
+    chipNoDirectionsDoc: 'No directions in document',
+    chipNoDirectionsPhoto: 'No directions found in photo',
+    importPhotoMedsTitle: 'Import from a pharmacy photo',
+    importPhotoMedsBody:
+        'Photograph the pharmacy sheet that came with your '
+        'prescription. The text is read on this device only, and '
+        'you review every entry before anything is saved.',
+    chooseSheetPhotoAction: 'Choose a photo of the sheet',
+    photoSheetUnreadable:
+        'That photo could not be read. Try again with the sheet '
+        'flat and well lit.',
+    photoNoMedsFound:
+        'No medications could be picked out of that photo. '
+        'Pharmacy sheets vary; a straight-on photo of the part '
+        'that lists each drug, dose and directions reads best. '
+        'You can still add medications by hand.',
+    importPantryPhotoTitle: 'Import from a photo',
+    importPantryPhotoBody:
+        'Photograph the front of the package. The text is read '
+        'on this device only, and you confirm the name and date '
+        'before anything is saved to the pantry.',
+    choosePackagingPhotoAction: 'Choose a packaging photo',
+    photoPackageUnreadable:
+        'That photo could not be read. Try taking it again with '
+        'the package flat and well lit.',
+    photoNoTextFound:
+        'No text could be read in that photo. A straight-on photo '
+        'of the front of the package, in good light, reads best. '
+        'Or add the item by hand instead.',
+    pantryPhotoReviewBody:
+        'Check the guess against the package. If the name is '
+        'wrong, tap the right line from the photo below.',
+    productNameLabel: 'Product name',
+    setUseByDateAction: 'Set use-by date',
+    linesFromPhotoTitle: 'Lines read from the photo',
+    importRecipePhotoTitle: 'Import a recipe photo',
+    importRecipePhotoBody:
+        'Photograph one cookbook or magazine page. The text is '
+        'read on this device only, split into title, ingredients '
+        'and steps, and shown to you for review before the recipe '
+        'is saved.',
+    choosePagePhotoAction: 'Choose a page photo',
+    photoPageUnreadable:
+        'That photo could not be read. Try again with the page '
+        'flat and well lit.',
+    photoNoRecipeFound:
+        'No recipe could be picked out of that photo. A '
+        'straight-on photo of the whole page, title included, '
+        'reads best. Or add the recipe by hand instead.',
+    cameraPermissionOff:
+        'Camera permission is off. Turn it on in Settings, Apps, '
+        'Zebra Guardian, Permissions, Camera, then Allow. Or type '
+        'the barcode number below.',
+    cameraUnsupported:
+        'This device reports no usable camera. Type the barcode '
+        'number below instead.',
+    verdictDisclaimer:
+        'This is label information only, from the data source '
+        'shown. Label data can be incomplete or out of date, and '
+        'recipes change. Always check the physical package '
+        'before you eat.',
+    sourceAllergensList: 'allergens list',
+    sourceIngredients: 'ingredients',
+    importFromMychart: 'Import from MyChart',
+    importCardBody:
+        'Bring in your medications and care team from a MyChart '
+        'PDF. One review screen, nothing saved until you say so.',
+    importReviewTitle: 'Review this import',
+    importReviewBody:
+        'Check everything the document read. Edit anything that '
+        'looks off, uncheck what you do not want, then save once. '
+        'Duplicates are already unchecked.',
+    importMedicationsHeading: 'Medications',
+    importCareTeamHeading: 'Care team',
+    roleLabel: 'Role or specialty',
+    contactLabel: 'Contact (optional)',
+    chipAlreadySaved: 'Already saved',
+    importNothingFound:
+        'Nothing could be read from that document. This import '
+        'reads MyChart printouts (the Medications list and care '
+        'team details). The document stays on your device either '
+        'way.',
+    primaryCareRole: 'Primary care provider',
+    prescriberRole: 'Prescriber',
+    importFromMychartBody:
+        'Pick a MyChart printout PDF (for example the Medications '
+        'page saved as a PDF). Medications and care team details '
+        'are read on this device only, and you review everything '
+        'on one screen before anything is saved.',
+    doctorReportPdfTitle: 'Doctor Report PDF',
+    medSchedulesTitle: 'Medication schedules',
+    medSchedulesBody:
+        'Medications you take on a schedule show up on Today as '
+        'a due list. The gluten status is your own record of '
+        'what you verified with the pharmacist or the package.',
+    noSchedulesYet: 'No scheduled medications yet.',
+    addScheduledMedAction: 'Add a scheduled medication',
+    doseExampleLabel: 'Dose (e.g. 10 mg)',
+    glutenStatusLabel: 'Gluten status (your record)',
+    scheduleNeedsNameTime: 'A schedule needs a name and at least one time.',
+    removeScheduleTooltip: 'Remove schedule',
+    importPharmacyPhotoAction: 'Import from a pharmacy photo',
   );
 
   static const AppStrings es = AppStrings(
@@ -837,6 +1627,283 @@ class AppStrings {
         'también sigue el tamaño de texto y el lector de pantalla de '
         'tu teléfono; cada resultado se dice y se muestra en '
         'palabras, nunca solo por color.',
+    pantryBody:
+        'Lo que hay en casa. Escanea un producto para añadirlo '
+        'con su revisión de etiqueta, o añade artículos a mano.',
+    scanToAdd: 'Escanear para añadir',
+    addByHand: 'Añadir a mano',
+    importPackagingPhoto: 'Importar de una foto del envase',
+    recipesCardSubtitle:
+        'Recetas guardadas, a mano o de una foto de libro de cocina',
+    searchPantryLabel: 'Busca en tu despensa',
+    searchPantryHint: 'ej. harina de arroz',
+    pantryFacets: ['Todo', 'Poco stock', 'Por vencer', 'Escaneados', 'A mano'],
+    pantryEmpty:
+        'Aún no hay nada en la despensa. Escanea un básico que '
+        'guardes en casa, o añádelo a mano.',
+    pantryNoMatch:
+        'Nada en la despensa coincide con esa búsqueda o grupo todavía.',
+    addItemTitle: 'Añadir un artículo',
+    editItemTitle: 'Editar artículo',
+    nameLabel: 'Nombre',
+    quantityLabel: 'Cantidad',
+    noExpiryDate: 'Sin fecha de caducidad',
+    setDateAction: 'Poner fecha',
+    clearAction: 'Quitar',
+    cancelAction: 'Cancelar',
+    saveAction: 'Guardar',
+    editTooltip: 'Editar',
+    deleteTooltip: 'Eliminar',
+    oneLessTooltip: 'Uno menos',
+    oneMoreTooltip: 'Uno más',
+    runningLowTitle: 'Queda poco',
+    pillContains: 'Contiene',
+    pillCaution: 'Precaución',
+    pillLow: 'Poco',
+    pillNoListed: 'Ninguno listado',
+    noLabelDataYet: 'Aún no hay datos de etiqueta guardados para este artículo.',
+    safeListTitle: 'Con tu confianza',
+    safeListBody:
+        'Productos que marcaste como confiables en el escáner. '
+        'La aplicación sigue mostrando su propio resultado en '
+        'cada escaneo; tu confianza va junto a él, nunca en su '
+        'lugar.',
+    safeListEmpty:
+        'Nada aquí todavía. Cuando un escaneo cae en Precaución '
+        'solo porque faltan datos de la etiqueta, puedes marcar '
+        'el producto como confiable para ti.',
+    trustedByYou: 'Confiable para ti',
+    trustThisProduct: 'Confío en este producto',
+    trustStaleTitle: 'Los datos de la etiqueta cambiaron',
+    trustStaleBody:
+        'Los datos del producto detrás de tu confianza cambiaron '
+        'desde que lo marcaste. El resultado de la aplicación '
+        'manda otra vez. Revisa el envase y luego confía de '
+        'nuevo o quita tu confianza.',
+    trustAgainAction: 'Confiar de nuevo',
+    removeTrustAction: 'Quitar mi confianza',
+    evidencePackTitle: 'Paquete de evidencia',
+    symptomClusterTitle: 'Grupo de síntomas',
+    patternsFooter:
+        'Los patrones son temas para hablar con tu equipo de '
+        'cuidado, no un diagnóstico.',
+    yourLast7Days: 'Tus últimos 7 días',
+    nothingLoggedWeek: 'Aún no registraste nada la semana pasada.',
+    entriesPerDay: 'Registros por día, de todo tipo.',
+    weekdayInitials: ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
+    careTitle: 'Evidencia para el equipo de cuidado',
+    careBody:
+        'Crea una exportación de evidencia en este dispositivo '
+        'para tu equipo de cuidado o un equipo de investigación. '
+        'El Informe para el médico es un resumen legible. FHIR '
+        'R4 es el paquete estándar, ahora con signos vitales. El '
+        'CSV de investigación es una tabla ordenada y '
+        'anonimizada, sin texto de notas. Calidad de datos mide '
+        'cobertura y completitud. Toda exportación es '
+        'anonimizada: el paciente aparece solo como '
+        '"zebra-guardian-user".',
+    formatDoctorReport: 'Informe para el médico',
+    formatFhir: 'Exportación FHIR R4 en JSON',
+    formatResearchCsv: 'CSV de investigación',
+    formatDataQuality: 'Informe de calidad de datos',
+    segmentReport: 'Informe',
+    segmentQuality: 'Calidad',
+    plusLockedBody:
+        'Esta exportación es una función Plus. El Informe para '
+        'el médico sigue gratis; FHIR R4, CSV de investigación y '
+        'Calidad de datos son parte de Plus.',
+    seePlusAction: 'Ver Zebra Guardian Plus',
+    copyTooltip: 'Copiar al portapapeles',
+    printablePdfTooltip: 'PDF imprimible',
+    reportLanguageLabel: 'Idioma del informe',
+    reportLanguageBoth: 'Ambos',
+    careTeamTitle: 'Tu equipo de cuidado',
+    careTeamBody:
+        'Las personas de tu equipo de cuidado, importadas de '
+        'MyChart. Se guardan solo en este dispositivo.',
+    careTeamEmpty:
+        'Aún no hay equipo de cuidado guardado. Importa de '
+        'MyChart para traer el tuyo.',
+    backupTitle: 'Copia de seguridad y restauración',
+    backupBody:
+        'Mueve tus datos a un dispositivo nuevo con un solo '
+        'archivo de copia cifrado. El archivo está protegido por '
+        'una contraseña que tú eliges. La aplicación no sube '
+        'nada a ningún lado; tú envías el archivo.',
+    exportBackupAction: 'Exportar copia',
+    importBackupAction: 'Importar copia',
+    setBackupPasswordTitle: 'Crea una contraseña para la copia',
+    backupPasswordTitle: 'Contraseña de la copia',
+    passwordLabel: 'Contraseña',
+    typeAgainLabel: 'Escríbela otra vez',
+    passwordNoRecovery:
+        'No hay recuperación si la olvidas. La aplicación nunca '
+        'guarda la contraseña.',
+    continueAction: 'Continuar',
+    passwordsDontMatch: 'Las dos contraseñas no coinciden.',
+    replaceEverythingTitle: '¿Reemplazar todo?',
+    replaceEverythingBody:
+        'Importar una copia reemplaza TODOS los datos actuales '
+        'de la aplicación: registros, signos, favoritos, '
+        'despensa, perfil, todo. No se puede deshacer. Exporta '
+        'primero una copia de los datos actuales si podrías '
+        'quererlos de vuelta.',
+    replaceEverythingAction: 'Reemplazar todo',
+    couldNotReadFile: 'No se pudo leer ese archivo.',
+    backupRestored:
+        'Copia restaurada. Tus datos ahora vienen del archivo de copia.',
+    backupShareSubject: 'Copia de Zebra Guardian',
+    backupShareText:
+        'Copia cifrada de Zebra Guardian. Guarda bien la '
+        'contraseña; sin ella no hay recuperación.',
+    recipesTitle: 'Recetas',
+    recipesIntro:
+        'Las recetas que guardas. Añade una a mano, o fotografía '
+        'una página de un libro o revista de cocina y revisa la '
+        'lectura antes de guardarla.',
+    photoImportAction: 'Importar foto',
+    recipesEmpty:
+        'Aún no hay recetas. Fotografía una página favorita '
+        'antes de que el libro vuelva al estante.',
+    addRecipeHeading: 'Añadir una receta',
+    editRecipeHeading: 'Editar receta',
+    recipeFallbackTitle: 'Receta',
+    deleteRecipeTitle: '¿Eliminar esta receta?',
+    keepItAction: 'Conservarla',
+    deleteAction: 'Eliminar',
+    stepsTitle: 'Pasos',
+    notesTitle: 'Notas',
+    recipeGone: 'Esta receta ya no está.',
+    editRecipeTooltip: 'Editar receta',
+    deleteRecipeTooltip: 'Eliminar receta',
+    recipeTitleLabel: 'Título de la receta',
+    recipeSourceLabel: 'Fuente (opcional)',
+    recipeSourceHint: 'Un libro de cocina, una revista, una tarjeta familiar',
+    recipeIngredientsLabel: 'Ingredientes, uno por línea',
+    recipeStepsLabel: 'Pasos, uno por línea',
+    recipeNotesHint: 'Rinde 4 porciones, necesita un molde 9x13, y así',
+    saveRecipeAction: 'Guardar receta',
+    reviewRecipeHeading: 'Revisa la receta',
+    reviewRecipeIntro:
+        'Esto es lo que leyó la foto. Compara el título, los '
+        'ingredientes y los pasos con la página y corrige lo que '
+        'la lectura haya errado, luego guarda.',
+    cookbookPhotoSource: 'Foto de libro de cocina',
+    chooseMychartPdfAction: 'Elige el PDF de MyChart',
+    importFileUnreadable:
+        'No se pudo leer ese archivo. Intenta descargar de nuevo '
+        'el PDF de medicamentos de MyChart.',
+    medicationNameLabel: 'Nombre del medicamento',
+    doseDirectionsLabel: 'Dosis / indicaciones',
+    timesOfDayLabel: 'Horas del día',
+    chipAlreadyScheduled: 'Ya está en tus horarios',
+    chipAsNeeded: 'Según necesidad',
+    chipNoDirectionsDoc: 'Sin indicaciones en el documento',
+    chipNoDirectionsPhoto: 'Sin indicaciones en la foto',
+    importPhotoMedsTitle: 'Importar de una foto de farmacia',
+    importPhotoMedsBody:
+        'Fotografía la hoja de la farmacia que vino con tu '
+        'receta. El texto se lee solo en este dispositivo, y '
+        'revisas cada entrada antes de que se guarde algo.',
+    chooseSheetPhotoAction: 'Elige una foto de la hoja',
+    photoSheetUnreadable:
+        'No se pudo leer esa foto. Inténtalo de nuevo con la '
+        'hoja plana y bien iluminada.',
+    photoNoMedsFound:
+        'No se pudieron sacar medicamentos de esa foto. Las '
+        'hojas de farmacia varían; una foto de frente de la '
+        'parte que lista cada medicamento, dosis e indicaciones '
+        'se lee mejor. Aun así puedes añadir medicamentos a mano.',
+    importPantryPhotoTitle: 'Importar de una foto',
+    importPantryPhotoBody:
+        'Fotografía el frente del envase. El texto se lee solo '
+        'en este dispositivo, y confirmas el nombre y la fecha '
+        'antes de que se guarde algo en la despensa.',
+    choosePackagingPhotoAction: 'Elige una foto del envase',
+    photoPackageUnreadable:
+        'No se pudo leer esa foto. Inténtalo de nuevo con el '
+        'envase plano y bien iluminado.',
+    photoNoTextFound:
+        'No se pudo leer texto en esa foto. Una foto de frente '
+        'del envase, con buena luz, se lee mejor. O añade el '
+        'artículo a mano.',
+    pantryPhotoReviewBody:
+        'Compara la suposición con el envase. Si el nombre está '
+        'mal, toca la línea correcta de la foto de abajo.',
+    productNameLabel: 'Nombre del producto',
+    setUseByDateAction: 'Poner fecha de caducidad',
+    linesFromPhotoTitle: 'Líneas leídas de la foto',
+    importRecipePhotoTitle: 'Importar una foto de receta',
+    importRecipePhotoBody:
+        'Fotografía una página de un libro o revista de cocina. '
+        'El texto se lee solo en este dispositivo, se divide en '
+        'título, ingredientes y pasos, y se te muestra para '
+        'revisión antes de guardar la receta.',
+    choosePagePhotoAction: 'Elige una foto de la página',
+    photoPageUnreadable:
+        'No se pudo leer esa foto. Inténtalo de nuevo con la '
+        'página plana y bien iluminada.',
+    photoNoRecipeFound:
+        'No se pudo sacar una receta de esa foto. Una foto de '
+        'frente de toda la página, con el título, se lee mejor. '
+        'O añade la receta a mano.',
+    cameraPermissionOff:
+        'El permiso de cámara está apagado. Actívalo en Ajustes, '
+        'Aplicaciones, Zebra Guardian, Permisos, Cámara, y luego '
+        'Permitir. O escribe el número del código de barras abajo.',
+    cameraUnsupported:
+        'Este dispositivo no reporta una cámara usable. Escribe '
+        'el número del código de barras abajo.',
+    verdictDisclaimer:
+        'Esto es solo información de la etiqueta, de la fuente '
+        'de datos indicada. Los datos de la etiqueta pueden '
+        'estar incompletos o desactualizados, y las recetas '
+        'cambian. Revisa siempre el envase físico antes de comer.',
+    sourceAllergensList: 'lista de alérgenos',
+    sourceIngredients: 'ingredientes',
+    importFromMychart: 'Importar de MyChart',
+    importCardBody:
+        'Trae tus medicamentos y tu equipo de cuidado desde un '
+        'PDF de MyChart. Una sola pantalla de revisión; nada se '
+        'guarda hasta que tú lo digas.',
+    importReviewTitle: 'Revisa esta importación',
+    importReviewBody:
+        'Revisa todo lo que leyó el documento. Edita lo que se '
+        'vea mal, desmarca lo que no quieras y luego guarda una '
+        'sola vez. Los duplicados ya vienen desmarcados.',
+    importMedicationsHeading: 'Medicamentos',
+    importCareTeamHeading: 'Equipo de cuidado',
+    roleLabel: 'Rol o especialidad',
+    contactLabel: 'Contacto (opcional)',
+    chipAlreadySaved: 'Ya guardado',
+    importNothingFound:
+        'No se pudo leer nada de ese documento. Esta importación '
+        'lee impresiones de MyChart (la lista de Medicamentos y '
+        'los datos del equipo de cuidado). El documento se queda '
+        'en tu dispositivo de todos modos.',
+    primaryCareRole: 'Médico de cabecera',
+    prescriberRole: 'Quien receta',
+    importFromMychartBody:
+        'Elige un PDF de una impresión de MyChart (por ejemplo '
+        'la página de Medicamentos guardada como PDF). Los '
+        'medicamentos y los datos del equipo de cuidado se leen '
+        'solo en este dispositivo, y revisas todo en una sola '
+        'pantalla antes de que se guarde algo.',
+    doctorReportPdfTitle: 'Informe para el médico en PDF',
+    medSchedulesTitle: 'Horarios de medicamentos',
+    medSchedulesBody:
+        'Los medicamentos que tomas con horario aparecen en Hoy '
+        'como una lista de pendientes. El estado de gluten es tu '
+        'propio registro de lo que verificaste con el '
+        'farmacéutico o el envase.',
+    noSchedulesYet: 'Aún no hay medicamentos con horario.',
+    addScheduledMedAction: 'Añadir un medicamento con horario',
+    doseExampleLabel: 'Dosis (ej. 10 mg)',
+    glutenStatusLabel: 'Estado de gluten (tu registro)',
+    scheduleNeedsNameTime:
+        'Un horario necesita un nombre y al menos una hora.',
+    removeScheduleTooltip: 'Quitar horario',
+    importPharmacyPhotoAction: 'Importar de una foto de farmacia',
   );
 
   static AppStrings of(AppLanguage language) =>

@@ -3,9 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
-import '../import/import_medications_page.dart';
 import '../import/import_medications_photo_page.dart';
+import '../import/import_mychart_page.dart';
 import 'medication_schedule.dart';
 
 /// Medication schedules manager (medication pack): the user's
@@ -13,6 +14,10 @@ import 'medication_schedule.dart';
 /// per medication. The flag is the user's own record of what they
 /// verified with the pharmacist or the package; the app does not
 /// verify medications.
+///
+/// The PDF import is the unified MyChart flow (v16 change set 3):
+/// medications and care team in one review screen. The pharmacy
+/// photo path stays as its own button.
 class MedicationSchedulesSection extends StatefulWidget {
   const MedicationSchedulesSection({super.key, required this.repository});
 
@@ -43,6 +48,8 @@ class _MedicationSchedulesSectionState
   }
 
   Future<void> _add() async {
+    final s = context.strings;
+    final spanish = context.appLanguage == AppLanguage.spanish;
     final nameController = TextEditingController();
     final doseController = TextEditingController();
     final timesController = TextEditingController();
@@ -51,39 +58,42 @@ class _MedicationSchedulesSectionState
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Add a scheduled medication'),
+          title: Text(s.addScheduledMedAction),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: nameController,
                 autofocus: true,
-                decoration: const InputDecoration(labelText: 'Medication name'),
+                decoration: InputDecoration(labelText: s.medicationNameLabel),
               ),
               const SizedBox(height: AppSpacing.sm),
               TextField(
                 controller: doseController,
-                decoration: const InputDecoration(
-                  labelText: 'Dose (e.g. 10 mg)',
+                decoration: InputDecoration(
+                  labelText: s.doseExampleLabel,
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
               TextField(
                 controller: timesController,
-                decoration: const InputDecoration(
-                  labelText: 'Times of day',
+                decoration: InputDecoration(
+                  labelText: s.timesOfDayLabel,
                   hintText: '08:00, 20:00',
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
               DropdownButtonFormField<MedGlutenStatus>(
                 initialValue: glutenStatus,
-                decoration: const InputDecoration(
-                  labelText: 'Gluten status (your record)',
+                decoration: InputDecoration(
+                  labelText: s.glutenStatusLabel,
                 ),
                 items: [
                   for (final status in MedGlutenStatus.values)
-                    DropdownMenuItem(value: status, child: Text(status.label)),
+                    DropdownMenuItem(
+                      value: status,
+                      child: Text(status.displayLabel(spanish)),
+                    ),
                 ],
                 onChanged: (value) =>
                     setDialogState(() => glutenStatus = value ?? glutenStatus),
@@ -93,11 +103,11 @@ class _MedicationSchedulesSectionState
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(s.cancelAction),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Save'),
+              child: Text(s.saveAction),
             ),
           ],
         ),
@@ -126,9 +136,7 @@ class _MedicationSchedulesSectionState
     if (name.isEmpty || times.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('A schedule needs a name and at least one time.'),
-        ),
+        SnackBar(content: Text(s.scheduleNeedsNameTime)),
       );
       return;
     }
@@ -143,19 +151,17 @@ class _MedicationSchedulesSectionState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = context.strings;
+    final spanish = context.appLanguage == AppLanguage.spanish;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Medication schedules', style: theme.textTheme.headlineSmall),
+        Text(s.medSchedulesTitle, style: theme.textTheme.headlineSmall),
         const SizedBox(height: AppSpacing.sm),
-        const Text(
-          'Medications you take on a schedule show up on Today as a '
-          'due list. The gluten status is your own record of what you '
-          'verified with the pharmacist or the package.',
-        ),
+        Text(s.medSchedulesBody),
         const SizedBox(height: AppSpacing.sm),
         if (_schedules.isEmpty)
-          const Text('No scheduled medications yet.')
+          Text(s.noSchedulesYet)
         else
           for (final schedule in _schedules)
             ListTile(
@@ -165,11 +171,12 @@ class _MedicationSchedulesSectionState
                 '${schedule.name}${schedule.dose.isEmpty ? '' : ' ${schedule.dose}'}',
               ),
               subtitle: Text(
-                '${schedule.times.join(', ')} · ${schedule.glutenStatus.label}',
+                '${schedule.times.join(', ')} · '
+                '${schedule.glutenStatus.displayLabel(spanish)}',
               ),
               trailing: IconButton(
                 icon: const Icon(Icons.delete_outline),
-                tooltip: 'Remove schedule',
+                tooltip: s.removeScheduleTooltip,
                 onPressed: () =>
                     widget.repository.deleteMedicationSchedule(schedule.id),
               ),
@@ -178,19 +185,19 @@ class _MedicationSchedulesSectionState
         OutlinedButton.icon(
           onPressed: _add,
           icon: const Icon(Icons.add),
-          label: const Text('Add a scheduled medication'),
+          label: Text(s.addScheduledMedAction),
         ),
         const SizedBox(height: AppSpacing.sm),
         OutlinedButton.icon(
           onPressed: _import,
           icon: const Icon(Icons.upload_file),
-          label: const Text('Import from a MyChart PDF'),
+          label: Text(s.importFromMychart),
         ),
         const SizedBox(height: AppSpacing.sm),
         OutlinedButton.icon(
           onPressed: _importPhoto,
           icon: const Icon(Icons.photo_camera),
-          label: const Text('Import from a pharmacy photo'),
+          label: Text(s.importPharmacyPhotoAction),
         ),
       ],
     );
@@ -205,19 +212,29 @@ class _MedicationSchedulesSectionState
     );
     if (!mounted || count == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Imported $count medications.')),
+      SnackBar(
+        content: Text(context.strings.importedMedicationsSnack(count)),
+      ),
     );
   }
 
   Future<void> _import() async {
-    final count = await Navigator.of(context).push<int>(
+    final result = await Navigator.of(context).push<MyChartImportResult>(
       MaterialPageRoute(
-        builder: (_) => ImportMedicationsPage(repository: widget.repository),
+        builder: (_) => ImportMyChartPage(repository: widget.repository),
       ),
     );
-    if (!mounted || count == null) return;
+    if (!mounted || result == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Imported $count medications.')),
+      SnackBar(
+        content: Text(
+          result.careTeam > 0
+              ? context.strings
+                  .importedSnack(result.medications, result.careTeam)
+              : context.strings
+                  .importedMedicationsSnack(result.medications),
+        ),
+      ),
     );
   }
 }

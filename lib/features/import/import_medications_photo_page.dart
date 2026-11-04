@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import 'mychart_medications.dart';
 import 'pharmacy_medications.dart';
@@ -48,8 +49,7 @@ class _ImportMedicationsPhotoPageState
       if (bytes == null) {
         setState(() {
           _busy = false;
-          _error = 'That photo could not be read. Try again with the '
-              'sheet flat and well lit.';
+          _error = context.strings.photoSheetUnreadable;
         });
         return;
       }
@@ -66,10 +66,7 @@ class _ImportMedicationsPhotoPageState
       if (parsed.isEmpty) {
         setState(() {
           _busy = false;
-          _error = 'No medications could be picked out of that photo. '
-              'Pharmacy sheets vary; a straight-on photo of the part '
-              'that lists each drug, dose and directions reads best. '
-              'You can still add medications by hand.';
+          _error = context.strings.photoNoMedsFound;
         });
         return;
       }
@@ -87,8 +84,7 @@ class _ImportMedicationsPhotoPageState
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'The photo could not be read ($e). It stays on your '
-            'device either way; nothing was sent anywhere.';
+        _error = context.strings.photoReadError('$e');
       });
     }
   }
@@ -119,7 +115,7 @@ class _ImportMedicationsPhotoPageState
   Widget build(BuildContext context) {
     final rows = _rows;
     return Scaffold(
-      appBar: AppBar(title: const Text('Import from a pharmacy photo')),
+      appBar: AppBar(title: Text(context.strings.importPhotoMedsTitle)),
       body: SafeArea(
         child: rows == null ? _startView(context) : _reviewView(context, rows),
       ),
@@ -132,11 +128,7 @@ class _ImportMedicationsPhotoPageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Photograph the pharmacy sheet that came with your '
-            'prescription. The text is read on this device only, and '
-            'you review every entry before anything is saved.',
-          ),
+          Text(context.strings.importPhotoMedsBody),
           const SizedBox(height: AppSpacing.lg),
           if (_busy)
             const Center(child: CircularProgressIndicator())
@@ -144,7 +136,7 @@ class _ImportMedicationsPhotoPageState
             FilledButton.icon(
               onPressed: _pick,
               icon: const Icon(Icons.photo_camera),
-              label: const Text('Choose a photo of the sheet'),
+              label: Text(context.strings.chooseSheetPhotoAction),
             ),
           if (_error != null) ...[
             const SizedBox(height: AppSpacing.lg),
@@ -170,10 +162,7 @@ class _ImportMedicationsPhotoPageState
             AppSpacing.sm,
           ),
           child: Text(
-            'Found ${rows.length} possible medications. Photo reading '
-            'is imperfect: check each name, dose and time against the '
-            'sheet, uncheck anything that is not a medication, then '
-            'import.',
+            context.strings.importFoundPossibleMeds(rows.length),
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         ),
@@ -188,7 +177,7 @@ class _ImportMedicationsPhotoPageState
           child: FilledButton.icon(
             onPressed: included == 0 ? null : _import,
             icon: const Icon(Icons.download_done),
-            label: Text('Import $included medications'),
+            label: Text(context.strings.importMedicationsActionCount(included)),
           ),
         ),
       ],
@@ -216,8 +205,8 @@ class _ImportMedicationsPhotoPageState
                 Expanded(
                   child: TextField(
                     controller: row.nameController,
-                    decoration: const InputDecoration(
-                      labelText: 'Medication name',
+                    decoration: InputDecoration(
+                      labelText: context.strings.medicationNameLabel,
                       isDense: true,
                     ),
                   ),
@@ -226,8 +215,8 @@ class _ImportMedicationsPhotoPageState
             ),
             TextField(
               controller: row.doseController,
-              decoration: const InputDecoration(
-                labelText: 'Dose / directions',
+              decoration: InputDecoration(
+                labelText: context.strings.doseDirectionsLabel,
                 isDense: true,
               ),
               maxLines: 2,
@@ -235,8 +224,8 @@ class _ImportMedicationsPhotoPageState
             const SizedBox(height: AppSpacing.sm),
             TextField(
               controller: row.timesController,
-              decoration: const InputDecoration(
-                labelText: 'Times of day',
+              decoration: InputDecoration(
+                labelText: context.strings.timesOfDayLabel,
                 hintText: '08:00, 20:00',
                 isDense: true,
               ),
@@ -246,10 +235,11 @@ class _ImportMedicationsPhotoPageState
               spacing: AppSpacing.sm,
               children: [
                 if (row.duplicate)
-                  const Chip(label: Text('Already in your schedules')),
-                if (med.asNeeded) const Chip(label: Text('As needed')),
+                  Chip(label: Text(context.strings.chipAlreadySaved)),
+                if (med.asNeeded)
+                  Chip(label: Text(context.strings.chipAsNeeded)),
                 if (!med.hasSig)
-                  const Chip(label: Text('No directions found in photo')),
+                  Chip(label: Text(context.strings.chipNoDirectionsPhoto)),
               ],
             ),
           ],

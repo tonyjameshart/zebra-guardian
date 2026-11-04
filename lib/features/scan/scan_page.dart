@@ -8,6 +8,7 @@ import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../voice/voice_text_field.dart';
 import 'open_food_facts.dart';
+import 'trusted_product.dart';
 import 'verdict_engine.dart';
 
 /// Scan: point the camera at a barcode (or type it), look the product
@@ -51,6 +52,11 @@ class _ScanPageState extends State<ScanPage> {
   Verdict? _verdict;
   bool _fromCache = false;
   String? _error;
+
+  /// The user's stored trust for the scanned barcode, if any
+  /// (my-safe-foods). Shown alongside the verdict, never instead of
+  /// it; staleness is computed from the label fingerprint.
+  TrustedProduct? _trusted;
 
   @override
   void initState() {
@@ -100,11 +106,13 @@ class _ScanPageState extends State<ScanPage> {
         return;
       }
       final profile = await widget.repository.profile();
+      final trusted = await widget.repository.trustedProduct(barcode);
       if (!mounted) return;
       final verdict = _engine.evaluate(product.label, profile);
       setState(() {
         _product = product;
         _verdict = verdict;
+        _trusted = trusted;
         _fromCache = wasCached;
         _phase = _Phase.result;
       });
@@ -146,6 +154,7 @@ class _ScanPageState extends State<ScanPage> {
       _phase = _Phase.scanning;
       _product = null;
       _verdict = null;
+      _trusted = null;
       _barcode = null;
     });
     try {
@@ -192,6 +201,76 @@ class _ScanPageState extends State<ScanPage> {
       ),
     );
     Navigator.of(context).pop();
+  }
+
+  /// Marks the scanned product as trusted by the user, bound to the
+  /// label data behind the current (Caution) verdict.
+  Future<void> _trust() async {
+    final product = _product;
+    final verdict = _verdict;
+    if (product == null || verdict == null) return;
+    final trusted = await widget.repository.trustProduct(
+      product: product,
+      verdictLevel: verdict.level.name,
+    );
+    if (!mounted) return;
+    setState(() => _trusted = trusted);
+  }
+
+  Future<void> _removeTrust() async {
+    final product = _product;
+    if (product == null) return;
+    await widget.repository.untrustProduct(product.barcode);
+    if (!mounted) return;
+    setState(() => _trusted = null);
+  }
+
+  /// Spanish display for a catalog allergen label. The engine's
+  /// labels are canonical English display data; a small map covers
+  /// the catalog, and anything else (custom allergens, in the
+  /// patient's own words) displays as stored.
+  static const Map<String, String> _allergenLabelsEs = {
+    'Gluten': 'Gluten',
+    'Wheat': 'Trigo',
+    'Milk': 'Leche',
+    'Egg': 'Huevo',
+    'Eggs': 'Huevo',
+    'Peanut': 'Maní',
+    'Peanuts': 'Maní',
+    'Tree nuts': 'Frutos secos',
+    'Soy': 'Soja',
+    'Fish': 'Pescado',
+    'Shellfish': 'Mariscos',
+    'Sesame': 'Sésamo',
+  };
+
+  String _allergenDisplay(AppStrings s, String label) =>
+      s.isSpanish ? (_allergenLabelsEs[label] ?? label) : label;
+
+  /// A caution line in the app language. The engine's cautions are
+  /// canonical English (they are also what older stored data used);
+  /// the three shapes it produces are re-rendered from the string
+  /// table in Spanish mode.
+  String _localizedCaution(AppStrings s, String caution) {
+    if (!s.isSpanish) return caution;
+    if (caution == 'The data source lists no ingredients for this product.') {
+      return s.cautionNoIngredients;
+    }
+    if (caution == 'The data source gives no allergen declaration.') {
+      return s.cautionNoDeclaration;
+    }
+    final traces = RegExp(
+      r'^The label data lists possible traces of (.+)\.$',
+    ).firstMatch(caution);
+    if (traces != null) {
+      final lower = traces.group(1)!;
+      final label = _allergenLabelsEs.keys.firstWhere(
+        (k) => k.toLowerCase() == lower,
+        orElse: () => lower,
+      );
+      return s.cautionTraces(_allergenDisplay(s, label).toLowerCase());
+    }
+    return caution;
   }
 
   Future<void> _saveFavorite() async {
@@ -250,6 +329,7 @@ class _ScanPageState extends State<ScanPage> {
 
   Widget _cameraCard(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final s = context.strings;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
@@ -268,17 +348,10 @@ class _ScanPageState extends State<ScanPage> {
                     child: Text(
                       switch (error.errorCode) {
                         MobileScannerErrorCode.permissionDenied =>
-                          'Camera permission is off. Turn it on in '
-                              'Settings, Apps, Zebra Guardian, Permissions, '
-                              'Camera, then Allow. Or type the barcode '
-                              'number below.',
+                          s.cameraPermissionOff,
                         MobileScannerErrorCode.unsupported =>
-                          'This device reports no usable camera. '
-                              'Type the barcode number below instead.',
-                        _ =>
-                          'The camera hit a problem '
-                              '(${error.errorCode.name}). Type the barcode '
-                              'number below, or leave and reopen this tab.',
+                          s.cameraUnsupported,
+                        _ => s.cameraProblem(error.errorCode.name),
                       },
                       textAlign: TextAlign.center,
                       style: TextStyle(color: scheme.onSurfaceVariant),
@@ -478,18 +551,10 @@ class _ScanPageState extends State<ScanPage> {
               children: [
                 Text(product.displayName, style: theme.textTheme.titleMedium),
                 const SizedBox(height: AppSpacing.xs),
-                Text(
-                  context.strings.isSpanish
-                      ? 'Código de barras ${product.barcode}'
-                      : 'Barcode ${product.barcode}',
-                ),
+                Text(context.strings.barcodeLine(product.barcode)),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  context.strings.isSpanish
-                      ? 'Fuente: Open Food Facts'
-                          '${_fromCache ? ' (guardado en este dispositivo)' : ''}.'
-                      : 'Source: Open Food Facts'
-                          '${_fromCache ? ' (saved on this device)' : ''}.',
+                  context.strings.sourceLine(_fromCache),
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -526,10 +591,22 @@ class _ScanPageState extends State<ScanPage> {
                     padding: const EdgeInsets.only(top: AppSpacing.sm),
                     child: Text(
                       match.matchedTerms.isEmpty
-                          ? '${match.allergenLabel}: listed on the label data '
-                                '(${match.source}).'
-                          : '${match.allergenLabel}: found in the ingredients '
-                                '(${match.matchedTerms.join(', ')}).',
+                          ? context.strings.matchListedLine(
+                              _allergenDisplay(
+                                context.strings,
+                                match.allergenLabel,
+                              ),
+                              match.source == 'allergens list'
+                                  ? context.strings.sourceAllergensList
+                                  : context.strings.sourceIngredients,
+                            )
+                          : context.strings.matchFoundLine(
+                              _allergenDisplay(
+                                context.strings,
+                                match.allergenLabel,
+                              ),
+                              match.matchedTerms.join(', '),
+                            ),
                       style: TextStyle(color: verdictForeground),
                     ),
                   ),
@@ -537,13 +614,13 @@ class _ScanPageState extends State<ScanPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.sm),
                     child: Text(
-                      caution,
+                      _localizedCaution(context.strings, caution),
                       style: TextStyle(color: verdictForeground),
                     ),
                   ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  VerdictEngine.disclaimer,
+                  context.strings.verdictDisclaimer,
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontStyle: FontStyle.italic,
                     color: verdictForeground,
@@ -553,6 +630,7 @@ class _ScanPageState extends State<ScanPage> {
             ),
           ),
         ),
+        ..._trustSection(context),
         const SizedBox(height: AppSpacing.md),
         Card(
           child: Padding(
@@ -634,6 +712,123 @@ class _ScanPageState extends State<ScanPage> {
       ],
     );
   }
+
+  /// The my-safe-foods trust block (v16 change set 2), sitting
+  /// between the verdict card and the ingredients: an offer to trust
+  /// when the verdict is Caution and no trust exists, a "Trusted by
+  /// you" state when the trust is current, and a stale warning with
+  /// re-confirm / remove when the label data changed. The app
+  /// verdict above always stands on its own; this never replaces it.
+  List<Widget> _trustSection(BuildContext context) {
+    final s = context.strings;
+    final theme = Theme.of(context);
+    final product = _product!;
+    final verdict = _verdict!;
+    final state = trustStateFor(_trusted, product.label);
+    if (state == TrustState.none && verdict.level != VerdictLevel.caution) {
+      return const [];
+    }
+    return [
+      const SizedBox(height: AppSpacing.md),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (state == TrustState.current) ...[
+                Row(
+                  children: [
+                    Icon(
+                      Icons.verified_user_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        s.trustedByYou,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  s.trustedOn(_formatDate(_trusted!.markedAt)),
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                TextButton.icon(
+                  onPressed: _removeTrust,
+                  icon: const Icon(Icons.remove_circle_outline),
+                  label: Text(s.removeTrustAction),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                ),
+              ] else if (state == TrustState.stale) ...[
+                Row(
+                  children: [
+                    Icon(
+                      Icons.update_outlined,
+                      color: context.tokens.caution,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        s.trustStaleTitle,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(s.trustStaleBody),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  children: [
+                    if (verdict.level == VerdictLevel.caution)
+                      FilledButton.tonalIcon(
+                        onPressed: _trust,
+                        icon: const Icon(Icons.verified_user_outlined),
+                        label: Text(s.trustAgainAction),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                      ),
+                    TextButton.icon(
+                      onPressed: _removeTrust,
+                      icon: const Icon(Icons.remove_circle_outline),
+                      label: Text(s.removeTrustAction),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                    ),
+                  ],
+                ),
+              ] else ...[
+                // Caution from missing or insufficient data, and the
+                // user has not trusted this barcode: offer the mark.
+                FilledButton.tonalIcon(
+                  onPressed: _trust,
+                  icon: const Icon(Icons.verified_user_outlined),
+                  label: Text(s.trustThisProduct),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ];
+  }
+
+  static String _formatDate(DateTime t) =>
+      '${t.year}-${t.month.toString().padLeft(2, '0')}-'
+      '${t.day.toString().padLeft(2, '0')}';
 
   Widget _highlightedIngredients(
     BuildContext context,

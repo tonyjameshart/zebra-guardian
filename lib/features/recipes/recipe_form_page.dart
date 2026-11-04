@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../voice/voice_text_field.dart';
 
@@ -103,34 +104,34 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
             ],
             VoiceTextField(
               controller: _titleController,
-              labelText: 'Recipe title',
+              labelText: context.strings.recipeTitleLabel,
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: AppSpacing.md),
             VoiceTextField(
               controller: _sourceController,
-              labelText: 'Source (optional)',
-              hintText: 'A cookbook, a magazine, a family card',
+              labelText: context.strings.recipeSourceLabel,
+              hintText: context.strings.recipeSourceHint,
             ),
             const SizedBox(height: AppSpacing.md),
             VoiceTextField(
               controller: _ingredientsController,
-              labelText: 'Ingredients, one per line',
+              labelText: context.strings.recipeIngredientsLabel,
               alignLabelWithHint: true,
               maxLines: 8,
             ),
             const SizedBox(height: AppSpacing.md),
             VoiceTextField(
               controller: _stepsController,
-              labelText: 'Steps, one per line',
+              labelText: context.strings.recipeStepsLabel,
               alignLabelWithHint: true,
               maxLines: 8,
             ),
             const SizedBox(height: AppSpacing.md),
             VoiceTextField(
               controller: _notesController,
-              labelText: 'Notes (optional)',
-              hintText: 'Serves 4, needs a 9x13 pan, and so on',
+              labelText: context.strings.notesOptional,
+              hintText: context.strings.recipeNotesHint,
               alignLabelWithHint: true,
               maxLines: 3,
             ),
@@ -138,7 +139,7 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
             FilledButton.icon(
               onPressed: _titleController.text.trim().isEmpty ? null : _save,
               icon: const Icon(Icons.save),
-              label: const Text('Save recipe'),
+              label: Text(context.strings.saveRecipeAction),
             ),
           ],
         ),

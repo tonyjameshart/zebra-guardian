@@ -4,14 +4,19 @@ import 'package:flutter/services.dart';
 import '../../core/database/log_repository.dart';
 import '../../core/models/log_entries.dart';
 import '../../core/patterns/pattern_detector.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../billing/entitlement.dart';
 import '../billing/plus_page.dart';
 import '../evidence/doctor_report.dart';
 import '../evidence/doctor_report_pdf.dart';
 import '../evidence/fhir_export_service.dart';
+import '../evidence/report_language.dart';
 import '../evidence/research_export_service.dart';
+import '../import/import_mychart_page.dart';
+import '../import/mychart_care_team.dart';
 import 'backup_section.dart';
+import 'care_team.dart';
 import 'doctor_report_pdf_page.dart';
 
 enum _ExportFormat { doctorReport, fhirJson, researchCsv, dataQuality }
@@ -25,6 +30,11 @@ EvidenceExportKind _kindFor(_ExportFormat format) => switch (format) {
 
 /// Care: the care team evidence layer. Generates the Doctor Report or
 /// FHIR R4 JSON export from the local store completely on-device.
+///
+/// v16: the page is localized like the rest of the app; the Doctor
+/// Report carries a per-report language choice (English / Spanish /
+/// both, defaulting to the app language); the MyChart import entry
+/// point lives here next to the saved care team list.
 class CarePage extends StatefulWidget {
   const CarePage({super.key, required this.repository});
 
@@ -40,6 +50,14 @@ class _CarePageState extends State<CarePage> {
   bool _busy = false;
   Entitlement _entitlement = const Entitlement();
 
+  /// The per-report language choice; null means "follow the app
+  /// language", resolved at build time.
+  ReportLanguage? _reportLanguage;
+
+  /// The language the current output was built in, so the PDF
+  /// preview matches the text export it came from.
+  ReportLanguage _builtReportLanguage = ReportLanguage.english;
+
   @override
   void initState() {
     super.initState();
@@ -53,6 +71,12 @@ class _CarePageState extends State<CarePage> {
 
   bool get _formatLocked => !canUseExport(_entitlement, _kindFor(_format));
 
+  ReportLanguage get _effectiveReportLanguage =>
+      _reportLanguage ??
+      (context.appLanguage == AppLanguage.spanish
+          ? ReportLanguage.spanish
+          : ReportLanguage.english);
+
   Future<void> _openPlus() async {
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -65,15 +89,16 @@ class _CarePageState extends State<CarePage> {
       _entitlement = Entitlement(tier: EntitlementTier.fromStorage(tier));
     });
   }
+
   List<SymptomEntry> _lastSymptoms = const [];
   List<MealEntry> _lastMeals = const [];
   List<PatternFinding> _lastFindings = const [];
 
-  String get _formatLabel => switch (_format) {
-        _ExportFormat.doctorReport => 'Doctor Report',
-        _ExportFormat.fhirJson => 'FHIR R4 JSON export',
-        _ExportFormat.researchCsv => 'Research CSV',
-        _ExportFormat.dataQuality => 'Data Quality Report',
+  String _formatLabel(AppStrings s) => switch (_format) {
+        _ExportFormat.doctorReport => s.formatDoctorReport,
+        _ExportFormat.fhirJson => s.formatFhir,
+        _ExportFormat.researchCsv => s.formatResearchCsv,
+        _ExportFormat.dataQuality => s.formatDataQuality,
       };
 
   Future<void> _buildExport() async {
@@ -91,6 +116,7 @@ class _CarePageState extends State<CarePage> {
     _lastSymptoms = symptoms;
     _lastMeals = meals;
     _lastFindings = findings;
+    _builtReportLanguage = _effectiveReportLanguage;
 
     String result;
     switch (_format) {
@@ -101,6 +127,7 @@ class _CarePageState extends State<CarePage> {
           meals: meals,
           findings: findings,
           generatedAt: now,
+          language: _builtReportLanguage,
         );
       case _ExportFormat.fhirJson:
         result = const FhirExportService().buildBundleJson(
@@ -161,6 +188,7 @@ class _CarePageState extends State<CarePage> {
       meals: _lastMeals,
       findings: _lastFindings,
       generatedAt: DateTime.now(),
+      language: _builtReportLanguage,
     );
     final bytes = await buildDoctorReportPdf(model);
     if (!mounted) return;
@@ -174,50 +202,83 @@ class _CarePageState extends State<CarePage> {
     if (output == null) return;
     Clipboard.setData(ClipboardData(text: output));
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$_formatLabel copied to clipboard.')),
+      SnackBar(
+        content: Text(context.strings.copiedSnack(_formatLabel(context.strings))),
+      ),
     );
+  }
+
+  Future<void> _openImport() async {
+    final result = await Navigator.of(context).push<MyChartImportResult>(
+      MaterialPageRoute(
+        builder: (_) => ImportMyChartPage(repository: widget.repository),
+      ),
+    );
+    if (!mounted || result == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.careTeam > 0
+              ? context.strings
+                  .importedSnack(result.medications, result.careTeam)
+              : context.strings.importedMedicationsSnack(result.medications),
+        ),
+      ),
+    );
+  }
+
+  /// Display label for a stored care-team role: the two roles the
+  /// MyChart parser assigns get string-table labels; a specialty
+  /// from the export displays as stored.
+  String _roleDisplay(AppStrings s, String role) {
+    if (role == pcpRole) return s.primaryCareRole;
+    if (role == prescriberRole) return s.prescriberRole;
+    return role;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = context.strings;
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        Text('Care Team Evidence', style: theme.textTheme.headlineSmall),
+        Text(s.careTitle, style: theme.textTheme.headlineSmall),
         const SizedBox(height: AppSpacing.sm),
-        const Text(
-          'Build an evidence export on this device for your care team '
-          'or a research team. Doctor Report is a readable summary. '
-          'FHIR R4 is the standard bundle, now including vitals. '
-          'Research CSV is a de-identified tidy table with no note '
-          'text. Data Quality measures coverage and completeness. '
-          'Every export is de-identified: the patient is listed only '
-          'as "zebra-guardian-user".',
+        Text(s.careBody),
+        const SizedBox(height: AppSpacing.md),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.upload_file),
+            title: Text(s.importFromMychart),
+            subtitle: Text(s.importCardBody),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _openImport,
+          ),
         ),
         const SizedBox(height: AppSpacing.md),
         SegmentedButton<_ExportFormat>(
           showSelectedIcon: false,
-          segments: const [
+          segments: [
             ButtonSegment(
               value: _ExportFormat.doctorReport,
-              label: Text('Report'),
-              icon: Icon(Icons.description_outlined),
+              label: Text(s.segmentReport),
+              icon: const Icon(Icons.description_outlined),
             ),
-            ButtonSegment(
+            const ButtonSegment(
               value: _ExportFormat.fhirJson,
               label: Text('FHIR R4'),
               icon: Icon(Icons.code),
             ),
-            ButtonSegment(
+            const ButtonSegment(
               value: _ExportFormat.researchCsv,
               label: Text('CSV'),
               icon: Icon(Icons.table_chart_outlined),
             ),
             ButtonSegment(
               value: _ExportFormat.dataQuality,
-              label: Text('Quality'),
-              icon: Icon(Icons.fact_check_outlined),
+              label: Text(s.segmentQuality),
+              icon: const Icon(Icons.fact_check_outlined),
             ),
           ],
           selected: {_format},
@@ -228,6 +289,35 @@ class _CarePageState extends State<CarePage> {
             });
           },
         ),
+        if (_format == _ExportFormat.doctorReport) ...[
+          const SizedBox(height: AppSpacing.md),
+          Text(s.reportLanguageLabel, style: theme.textTheme.titleSmall),
+          const SizedBox(height: AppSpacing.sm),
+          SegmentedButton<ReportLanguage>(
+            showSelectedIcon: false,
+            segments: [
+              const ButtonSegment(
+                value: ReportLanguage.english,
+                label: Text('English'),
+              ),
+              const ButtonSegment(
+                value: ReportLanguage.spanish,
+                label: Text('Español'),
+              ),
+              ButtonSegment(
+                value: ReportLanguage.both,
+                label: Text(s.reportLanguageBoth),
+              ),
+            ],
+            selected: {_effectiveReportLanguage},
+            onSelectionChanged: (selected) {
+              setState(() => _reportLanguage = selected.first);
+            },
+            style: SegmentedButton.styleFrom(
+              minimumSize: const Size(0, 48),
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.md),
         if (_formatLocked)
           Card(
@@ -236,16 +326,12 @@ class _CarePageState extends State<CarePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'This export is a Plus feature. The Doctor Report '
-                    'stays free; FHIR R4, Research CSV, and Data '
-                    'Quality are part of Plus.',
-                  ),
+                  Text(s.plusLockedBody),
                   const SizedBox(height: AppSpacing.sm),
                   FilledButton.icon(
                     onPressed: _openPlus,
                     icon: const Icon(Icons.lock_open_outlined),
-                    label: const Text('See Zebra Guardian Plus'),
+                    label: Text(s.seePlusAction),
                   ),
                 ],
               ),
@@ -258,7 +344,9 @@ class _CarePageState extends State<CarePage> {
                 onPressed: _busy ? null : _buildExport,
                 icon: const Icon(Icons.auto_awesome),
                 label: Text(
-                  _formatLocked ? 'Unlock $_formatLabel with Plus' : 'Build $_formatLabel',
+                  _formatLocked
+                      ? s.unlockExportAction(_formatLabel(s))
+                      : s.buildExportAction(_formatLabel(s)),
                 ),
               ),
             ),
@@ -266,14 +354,14 @@ class _CarePageState extends State<CarePage> {
               const SizedBox(width: AppSpacing.sm),
               IconButton.filledTonal(
                 icon: const Icon(Icons.copy),
-                tooltip: 'Copy to clipboard',
+                tooltip: s.copyTooltip,
                 onPressed: _copyToClipboard,
               ),
               if (_format == _ExportFormat.doctorReport) ...[
                 const SizedBox(width: AppSpacing.sm),
                 IconButton.filledTonal(
                   icon: const Icon(Icons.picture_as_pdf_outlined),
-                  tooltip: 'Printable PDF',
+                  tooltip: s.printablePdfTooltip,
                   onPressed: _openPdf,
                 ),
               ],
@@ -293,7 +381,56 @@ class _CarePageState extends State<CarePage> {
             ),
           ),
         const Divider(height: 48),
+        _careTeamSection(context),
+        const Divider(height: 48),
         BackupSection(repository: widget.repository),
+      ],
+    );
+  }
+
+  /// The saved care team (change set 3): everyone the imports have
+  /// brought in, each removable. The list is the record the Doctor
+  /// Report conversations start from; it never leaves the device.
+  Widget _careTeamSection(BuildContext context) {
+    final theme = Theme.of(context);
+    final s = context.strings;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(s.careTeamTitle, style: theme.textTheme.headlineSmall),
+        const SizedBox(height: AppSpacing.sm),
+        Text(s.careTeamBody),
+        const SizedBox(height: AppSpacing.sm),
+        StreamBuilder<List<CareTeamMember>>(
+          stream: widget.repository.watchCareTeamMembers(),
+          builder: (context, snapshot) {
+            final members = snapshot.data ?? const <CareTeamMember>[];
+            if (members.isEmpty) return Text(s.careTeamEmpty);
+            return Column(
+              children: [
+                for (final member in members)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.medical_services_outlined),
+                    title: Text(member.name),
+                    subtitle: Text(
+                      [
+                        if (member.role.isNotEmpty)
+                          _roleDisplay(s, member.role),
+                        if (member.contact.isNotEmpty) member.contact,
+                      ].join(' · '),
+                    ),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      tooltip: s.deleteTooltip,
+                      onPressed: () =>
+                          widget.repository.deleteCareTeamMember(member.id),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       ],
     );
   }

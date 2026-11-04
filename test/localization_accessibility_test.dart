@@ -5,6 +5,8 @@ import 'package:zebra_guardian/core/database/app_database.dart';
 import 'package:zebra_guardian/core/database/log_repository.dart';
 import 'package:zebra_guardian/features/log/flare_log_page.dart';
 import 'package:zebra_guardian/features/log/log_page.dart';
+import 'package:zebra_guardian/features/packs/condition_pack.dart';
+import 'package:zebra_guardian/features/pantry/pantry_page.dart';
 import 'package:zebra_guardian/l10n/app_language.dart';
 
 /// Bilingual + low-effort plan (Tony, 2026-11-04): English/Spanish
@@ -39,6 +41,70 @@ void main() {
       expect(AppStrings.en.severityWord(5), 'Severe');
       expect(AppStrings.es.guidedStep(2, 4), 'Paso 2 de 4');
       expect(AppStrings.en.guidedStep(2, 4), 'Step 2 of 4');
+    });
+
+    test('v16 surfaces carry complete strings in both languages', () {
+      for (final s in [AppStrings.en, AppStrings.es]) {
+        // Pantry (incl. safe list), Insights, Care, Recipes, Import.
+        expect(s.pantryFacets, hasLength(5));
+        expect(s.weekdayInitials, hasLength(7));
+        expect(s.pantryBody, isNotEmpty);
+        expect(s.safeListTitle, isNotEmpty);
+        expect(s.trustThisProduct, isNotEmpty);
+        expect(s.trustStaleBody, isNotEmpty);
+        expect(s.evidencePackTitle, isNotEmpty);
+        expect(s.patternsFooter, isNotEmpty);
+        expect(s.careTitle, isNotEmpty);
+        expect(s.careBody, isNotEmpty);
+        expect(s.reportLanguageLabel, isNotEmpty);
+        expect(s.careTeamTitle, isNotEmpty);
+        expect(s.backupTitle, isNotEmpty);
+        expect(s.recipesIntro, isNotEmpty);
+        expect(s.saveRecipeAction, isNotEmpty);
+        expect(s.importPhotoMedsBody, isNotEmpty);
+        expect(s.importPantryPhotoBody, isNotEmpty);
+        expect(s.cameraPermissionOff, isNotEmpty);
+        expect(s.cameraUnsupported, isNotEmpty);
+        expect(s.verdictDisclaimer, isNotEmpty);
+        expect(s.importFromMychart, isNotEmpty);
+        expect(s.importReviewBody, isNotEmpty);
+        expect(s.medSchedulesTitle, isNotEmpty);
+      }
+      // And the Spanish is a translation, not a copy.
+      expect(AppStrings.es.pantryFacets.first, 'Todo');
+      expect(AppStrings.es.safeListTitle, 'Con tu confianza');
+      expect(AppStrings.es.trustThisProduct, 'Confío en este producto');
+      expect(AppStrings.es.cameraUnsupported,
+          isNot(AppStrings.en.cameraUnsupported));
+      expect(AppStrings.es.importFromMychart, 'Importar de MyChart');
+    });
+
+    test('pack factors and watchlists carry parallel Spanish labels', () {
+      for (final pack in allPacks) {
+        expect(
+          pack.factorOptionsEs,
+          hasLength(pack.factorOptions.length),
+          reason: '${pack.id} factor labels must parallel the factors',
+        );
+        for (final label in pack.factorOptionsEs) {
+          expect(label, isNotEmpty, reason: '${pack.id} factor label');
+        }
+        for (final category in pack.triggerCategories) {
+          expect(category.nameEs, isNotEmpty,
+              reason: '${pack.id} category name');
+          expect(
+            category.triggersEs,
+            hasLength(category.triggers.length),
+            reason: '${pack.id} trigger labels must parallel triggers',
+          );
+        }
+      }
+      // Spot-check real translations and the canonical lookup.
+      expect(celiacPack.factorLabelEs(0), 'Comí fuera');
+      expect(celiacPack.labelEsFor('Ate out'), 'Comí fuera');
+      expect(mcasPack.labelEsFor('Aged cheese'), 'Queso curado');
+      expect(mcasPack.labelEsFor('Not a pack value'), 'Not a pack value');
+      expect(mcasPack.triggerCategories.first.nameLabelEs, 'Alimentos');
     });
 
     test('language storage round-trips', () {
@@ -96,6 +162,87 @@ void main() {
     // cleanup timer at cancel time. Unmounting here lets that
     // timer fire inside the test instead of tripping the binding's
     // pending-timer check after it.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('Spanish Pantry shows Spanish chrome and the safe list',
+      (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repository = LogRepository(db);
+    addTearDown(db.close);
+    // One item in the pantry: the facet chips render with the list.
+    await repository.addPantryItem(name: 'Pasta de arroz', quantity: 1);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppStringsScope(
+          language: AppLanguage.spanish,
+          child: Scaffold(body: PantryPage(repository: repository)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Despensa'), findsOneWidget);
+    expect(find.text('Escanear para añadir'), findsOneWidget);
+    // The page is one lazy ListView: scroll the facet chips into
+    // existence before asserting on them.
+    await tester.scrollUntilVisible(
+      find.text('Todo'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Todo'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Con tu confianza'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Con tu confianza'), findsOneWidget);
+    expect(
+      find.text(
+        'Nada aquí todavía. Cuando un escaneo cae en Precaución '
+        'solo porque faltan datos de la etiqueta, puedes marcar '
+        'el producto como confiable para ti.',
+      ),
+      findsOneWidget,
+    );
+
+    // Unmount inside the test (drift stream cleanup timers).
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('Spanish Log shows Spanish factor chips from pack data',
+      (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repository = LogRepository(db);
+    addTearDown(db.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppStringsScope(
+          language: AppLanguage.spanish,
+          child: Scaffold(body: LogPage(repository: repository)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The celiac pack's first factor, displayed in Spanish while the
+    // stored value stays the canonical 'Ate out'.
+    await tester.scrollUntilVisible(
+      find.text('Comí fuera'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // The factor chip (and the meal section's own ate-out chip,
+    // which uses the same translated string) show Spanish; the
+    // canonical English factor text appears nowhere.
+    expect(find.text('Comí fuera'), findsWidgets);
+    expect(find.text('Ate out'), findsNothing);
+
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 100));
   });
