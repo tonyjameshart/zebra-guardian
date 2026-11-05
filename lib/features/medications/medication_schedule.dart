@@ -49,6 +49,7 @@ class MedicationSchedule {
     required this.glutenStatus,
     required this.active,
     required this.createdAt,
+    this.photoId,
   });
 
   final String id;
@@ -61,6 +62,10 @@ class MedicationSchedule {
   final bool active;
   final DateTime createdAt;
 
+  /// Attached photo id (schema v9): a bottle label photo kept with
+  /// the medication at import, when the user chose to keep one.
+  final String? photoId;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
@@ -69,6 +74,7 @@ class MedicationSchedule {
         'glutenStatus': glutenStatus.storageKey,
         'active': active,
         'createdAt': createdAt.toUtc().toIso8601String(),
+        'photoId': photoId,
       };
 
   factory MedicationSchedule.fromJson(Map<String, dynamic> json) =>
@@ -82,6 +88,7 @@ class MedicationSchedule {
         ),
         active: (json['active'] as bool?) ?? true,
         createdAt: DateTime.parse(json['createdAt'] as String),
+        photoId: json['photoId'] as String?,
       );
 }
 

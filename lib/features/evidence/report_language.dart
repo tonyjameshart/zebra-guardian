@@ -10,6 +10,8 @@
 /// mirroring the UI's canonical-storage rule.
 library;
 
+import '../../core/patterns/pattern_detector.dart';
+
 /// The per-report language choice.
 enum ReportLanguage {
   english,
@@ -54,6 +56,11 @@ class ReportStrings {
     required this.glutenFreeTag,
     required this.ateOutTag,
     required this.mealTypes,
+    required this.digestTitle,
+    required this.digestNone,
+    required this.confidenceStrong,
+    required this.confidenceModerate,
+    required this.confidenceEarly,
   });
 
   final bool isSpanish;
@@ -84,6 +91,47 @@ class ReportStrings {
   /// Display names for the four canonical meal types, in stored
   /// order (Breakfast, Lunch, Dinner, Snack).
   final List<String> mealTypes;
+
+  /// Weekly digest section (v17): title, and the line when no
+  /// pattern stood out.
+  final String digestTitle;
+  final String digestNone;
+
+  /// Shown-work confidence labels (v17), parallel to the UI's.
+  final String confidenceStrong;
+  final String confidenceModerate;
+  final String confidenceEarly;
+
+  /// The digest's counts line: last-7-days symptoms, significant
+  /// episodes among them, and meals.
+  String digestLine(int symptoms, int episodes, int meals) => isSpanish
+      ? 'Últimos 7 días: $symptoms síntomas registrados, $episodes '
+          'episodios importantes, $meals comidas registradas.'
+      : 'Last 7 days: $symptoms symptoms logged, $episodes '
+          'significant episodes, $meals meals logged.';
+
+  String digestTopLine(String summary) => isSpanish
+      ? 'Patrón principal: $summary'
+      : 'Top pattern: $summary';
+
+  /// The evidence line under a finding (v17 shown work): the counts
+  /// and the confidence band, in the report's language. The finding
+  /// summary itself stays canonical, like all stored data.
+  String findingEvidenceLine(PatternFinding finding) {
+    final percent = (finding.share * 100).round();
+    final band = switch (finding.confidence) {
+      FindingConfidence.strong => confidenceStrong,
+      FindingConfidence.moderate => confidenceModerate,
+      FindingConfidence.early => confidenceEarly,
+    };
+    return isSpanish
+        ? 'Evidencia: apareció antes de ${finding.hits} de '
+            '${finding.episodes} episodios importantes ($percent%). '
+            '$band.'
+        : 'Evidence: appeared before ${finding.hits} of '
+            '${finding.episodes} significant episodes ($percent%). '
+            '$band.';
+  }
 
   String symptomsLogged(int count) => isSpanish
       ? 'Síntomas registrados: $count'
@@ -127,6 +175,11 @@ class ReportStrings {
     glutenFreeTag: 'gluten-free',
     ateOutTag: 'ate out',
     mealTypes: ['Breakfast', 'Lunch', 'Dinner', 'Snack'],
+    digestTitle: 'The week in brief',
+    digestNone: 'No candidate pattern stood out this week.',
+    confidenceStrong: 'Strong pattern so far',
+    confidenceModerate: 'Moderate pattern so far',
+    confidenceEarly: 'Early signal',
   );
 
   static const ReportStrings es = ReportStrings(
@@ -151,6 +204,11 @@ class ReportStrings {
     glutenFreeTag: 'sin gluten',
     ateOutTag: 'comió fuera',
     mealTypes: ['Desayuno', 'Almuerzo', 'Cena', 'Merienda'],
+    digestTitle: 'La semana en breve',
+    digestNone: 'Ningún patrón posible destacó esta semana.',
+    confidenceStrong: 'Patrón fuerte hasta ahora',
+    confidenceModerate: 'Patrón moderado hasta ahora',
+    confidenceEarly: 'Señal temprana',
   );
 
   /// The strings for one part of a report. For

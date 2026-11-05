@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/models/log_entries.dart';
+import '../../core/patterns/digest.dart';
 import '../../core/patterns/pattern_detector.dart';
 import 'report_language.dart';
 
@@ -31,6 +32,8 @@ class DoctorReportModel {
     required this.symptomRows,
     required this.mealLines,
     required this.footerLine,
+    this.digestTitle = '',
+    this.digestLines = const [],
   });
 
   final String title;
@@ -52,6 +55,11 @@ class DoctorReportModel {
   final List<List<String>> symptomRows;
   final List<String> mealLines;
   final String footerLine;
+
+  /// Weekly digest section (v17): empty when the caller did not
+  /// supply a digest, in which case the section is not rendered.
+  final String digestTitle;
+  final List<String> digestLines;
 }
 
 String _date(DateTime t) =>
@@ -81,6 +89,7 @@ DoctorReportModel buildDoctorReportModel({
   required List<PatternFinding> findings,
   required DateTime generatedAt,
   ReportLanguage language = ReportLanguage.english,
+  WeeklyDigest? digest,
 }) {
   final parts = [
     for (final part in language.parts)
@@ -91,6 +100,7 @@ DoctorReportModel buildDoctorReportModel({
         meals: meals,
         findings: findings,
         generatedAt: generatedAt,
+        digest: digest,
       ),
   ];
   if (parts.length == 1) return parts.single;
@@ -115,6 +125,8 @@ DoctorReportModel buildDoctorReportModel({
     symptomRows: en.symptomRows,
     mealLines: [...en.mealLines, ...es.mealLines],
     footerLine: '${en.footerLine} ${es.footerLine}',
+    digestTitle: join2(en.digestTitle, es.digestTitle),
+    digestLines: [...en.digestLines, ...es.digestLines],
   );
 }
 
@@ -125,6 +137,7 @@ DoctorReportModel _buildPart(
   required List<MealEntry> meals,
   required List<PatternFinding> findings,
   required DateTime generatedAt,
+  WeeklyDigest? digest,
 }) {
   final episodes =
       symptoms.where((e) => e.severity >= PatternDetector.minSeverity).length;
@@ -154,7 +167,25 @@ DoctorReportModel _buildPart(
     ],
     patternLines: findings.isEmpty
         ? [s.noPatterns]
-        : [for (final f in findings) f.summary],
+        : [
+            for (final f in findings) ...[
+              f.summary,
+              s.findingEvidenceLine(f),
+            ],
+          ],
+    digestTitle: digest == null ? '' : s.digestTitle,
+    digestLines: digest == null
+        ? const []
+        : [
+            s.digestLine(
+              digest.symptomCount,
+              digest.flareCount,
+              digest.mealCount,
+            ),
+            digest.topFinding == null
+                ? s.digestNone
+                : s.digestTopLine(digest.topFinding!.summary),
+          ],
     symptomRows: [
       for (final e in symptoms.take(20))
         [_dateTime(e.timestamp), e.symptom, s.severityOf5(e.severity)],
@@ -245,6 +276,8 @@ Future<Uint8List> buildDoctorReportPdf(DoctorReportModel model) async {
         pw.Text(model.generatedLine),
         pw.Text(model.dateRangeLine),
         section(model.overviewTitle, [bullets(model.overviewLines)]),
+        if (model.digestLines.isNotEmpty)
+          section(model.digestTitle, [bullets(model.digestLines)]),
         section(model.patternsTitle, [bullets(model.patternLines)]),
         if (model.symptomRows.isNotEmpty)
           section(model.symptomsTitle, [

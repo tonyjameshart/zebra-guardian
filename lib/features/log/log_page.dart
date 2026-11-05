@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/a11y.dart';
@@ -7,11 +8,17 @@ import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
 import '../../core/models/log_entries.dart';
 import '../../core/models/product.dart';
+import '../../core/photos/photo_store.dart';
 import '../../l10n/app_language.dart';
+import '../import/dose_by_bottle_page.dart';
+import '../import/photo_capture.dart';
+import '../import/photo_text.dart';
 import '../medications/medication_schedules_section.dart';
 import '../packs/condition_pack.dart';
 import '../scan/verdict_engine.dart';
 import '../voice/voice_text_field.dart';
+import 'photo_attach_field.dart';
+import 'vitals_photo.dart';
 
 /// Log: the 10-second logging surface. Symptom (pick, rate, save), meal
 /// (type, foods, two toggles), and medication (name, dose). Everything
@@ -87,6 +94,18 @@ class _LogPageState extends State<LogPage> {
   final TextEditingController _vitalsNotesController =
       TextEditingController();
 
+  /// Attached photos (v17 change set 2), held as bytes until the
+  /// entry is saved: a photo is only stored when its entry is.
+  Uint8List? _symptomPhotoBytes;
+  Uint8List? _mealPhotoBytes;
+  Uint8List? _vitalsPhotoBytes;
+
+  /// Derived keystroke state (v17 change set 3): what the two text
+  /// listeners actually feed. The page rebuilds only when one of
+  /// these changes, not on every keystroke.
+  List<String> _headsUpLabels = const [];
+  bool _customSymptomEmpty = true;
+
   AllergyProfile _profile = AllergyProfile.defaults();
   List<MealEntry> _recentMeals = const [];
   List<FavoriteItem> _mealFavorites = const [];
@@ -113,7 +132,10 @@ class _LogPageState extends State<LogPage> {
   void initState() {
     super.initState();
     _profileSub = widget.repository.watchProfile().listen((p) {
-      if (mounted) setState(() => _profile = p);
+      if (mounted) {
+        setState(() => _profile = p);
+        _foodsChanged();
+      }
     });
     _mealsSub = widget.repository.watchMeals().listen((m) {
       if (mounted) setState(() => _recentMeals = m.take(6).toList());
@@ -135,8 +157,40 @@ class _LogPageState extends State<LogPage> {
     widget.repository.getSetting('guided_mode').then((value) {
       if (mounted && value == 'true') setState(() => _guided = true);
     });
-    _foodsController.addListener(() => setState(() {}));
-    _customSymptomController.addListener(() => setState(() {}));
+    // Keystroke-rebuild fix (v17 change set 3): these listeners used
+    // to setState on EVERY keystroke, rebuilding the whole form per
+    // character. Each field's text feeds exactly one derived thing
+    // (the foods text feeds the allergen heads-up; the custom
+    // symptom text feeds chip selection states and the save
+    // button's enabled state through its emptiness), so the page
+    // rebuilds only when that derived value actually changes.
+    _foodsController.addListener(_foodsChanged);
+    _customSymptomController.addListener(_customSymptomChanged);
+  }
+
+  void _foodsChanged() {
+    final labels = const VerdictEngine()
+        .profileLabelsIn(_foodsController.text, _profile);
+    if (listEquals(labels, _headsUpLabels)) return;
+    _headsUpLabels = labels;
+    if (mounted) setState(() {});
+  }
+
+  void _customSymptomChanged() {
+    final empty = _customSymptomController.text.trim().isEmpty;
+    if (empty == _customSymptomEmpty) return;
+    _customSymptomEmpty = empty;
+    if (mounted) setState(() {});
+  }
+
+  /// Stores pending photo bytes through the photo store and returns
+  /// the new photo id, or null when there is no photo or the store
+  /// is unavailable. Called only from save handlers: attaching is
+  /// staging, saving is the commit.
+  Future<String?> _storePendingPhoto(Uint8List? bytes) async {
+    if (bytes == null) return null;
+    final stored = await PhotoStore(widget.repository).savePhoto(bytes);
+    return stored?.id;
   }
 
   @override
@@ -217,6 +271,7 @@ class _LogPageState extends State<LogPage> {
       symptom: symptom,
       severity: _severity,
       notes: notes,
+      photoId: await _storePendingPhoto(_symptomPhotoBytes),
     );
     if (!mounted) return;
     final message = context.strings.symptomLogged(symptom, _severity);
@@ -227,6 +282,7 @@ class _LogPageState extends State<LogPage> {
       _factors.clear();
       _customSymptomController.clear();
       _symptomNotesController.clear();
+      _symptomPhotoBytes = null;
     });
   }
 
@@ -250,6 +306,7 @@ class _LogPageState extends State<LogPage> {
       systolic: systolic,
       diastolic: diastolic,
       notes: _vitalsNotesController.text.trim(),
+      photoId: await _storePendingPhoto(_vitalsPhotoBytes),
     );
     if (!mounted) return;
     _snack(
@@ -261,7 +318,46 @@ class _LogPageState extends State<LogPage> {
     _systolicController.clear();
     _diastolicController.clear();
     _vitalsNotesController.clear();
-    setState(() {});
+    setState(() => _vitalsPhotoBytes = null);
+  }
+
+  /// Cuff-photo vitals (v17 change set 2): photograph the cuff
+  /// display, read it on-device, and prefill the three fields. The
+  /// photo attaches to the reading on save; the numbers are the
+  /// user's to check first, and a photo that cannot be read says so
+  /// instead of prefilling guesses.
+  Future<void> _cuffPhoto() async {
+    final s = context.strings;
+    final photo = await showPhotoSourceSheet(context, s);
+    if (photo == null || !mounted) return;
+    try {
+      final lines = await recognizePhotoLines(
+        photo.bytes,
+        extension: photo.extension,
+      );
+      final reading = parseCuffReading(lines);
+      if (!mounted) return;
+      if (reading.isEmpty) {
+        _snack(s.photoReadFailed);
+        return;
+      }
+      setState(() {
+        if (reading.systolic != null) {
+          _systolicController.text = '${reading.systolic}';
+        }
+        if (reading.diastolic != null) {
+          _diastolicController.text = '${reading.diastolic}';
+        }
+        if (reading.heartRate != null) {
+          _heartRateController.text = '${reading.heartRate}';
+        }
+        _vitalsPhotoBytes = photo.bytes;
+      });
+      _snack(s.cuffPrefillNote);
+    } catch (_) {
+      if (!mounted) return;
+      _snack(s.photoReadFailed);
+    }
   }
 
   List<String> get _typedFoods => _foodsController.text
@@ -284,6 +380,7 @@ class _LogPageState extends State<LogPage> {
       glutenFree: _glutenFree,
       ateOut: _ateOut,
       notes: notes,
+      photoId: await _storePendingPhoto(_mealPhotoBytes),
     );
     if (_saveAsFavorite) {
       await widget.repository.addFavorite(
@@ -302,7 +399,10 @@ class _LogPageState extends State<LogPage> {
     _snack(context.strings.mealLogged(_mealTypeDisplay(_mealType)));
     _foodsController.clear();
     _mealNotesController.clear();
-    setState(() => _saveAsFavorite = false);
+    setState(() {
+      _saveAsFavorite = false;
+      _mealPhotoBytes = null;
+    });
   }
 
   Future<void> _relogFavorite(FavoriteItem favorite) async {
@@ -350,9 +450,10 @@ class _LogPageState extends State<LogPage> {
   /// information only: it never blocks the log, and it says the package
   /// is the source of truth.
   List<Widget> _allergenHeadsUp(BuildContext context) {
-    final text = _foodsController.text;
-    if (text.trim().isEmpty) return const [];
-    final labels = const VerdictEngine().profileLabelsIn(text, _profile);
+    // Reads the derived label set the foods listener maintains, so
+    // this costs nothing per build and rebuilds happen only when
+    // the set changes (see _foodsChanged).
+    final labels = _headsUpLabels;
     if (labels.isEmpty) return const [];
     final theme = Theme.of(context);
     return [
@@ -664,6 +765,12 @@ class _LogPageState extends State<LogPage> {
         hintText: s.symptomNotesHint,
       ),
       const SizedBox(height: 12),
+      PhotoAttachField(
+        hasPhoto: _symptomPhotoBytes != null,
+        onPicked: (bytes) => setState(() => _symptomPhotoBytes = bytes),
+        onRemoved: () => setState(() => _symptomPhotoBytes = null),
+      ),
+      const SizedBox(height: 12),
       FilledButton(
         onPressed: _effectiveSymptom == null ? null : _saveSymptom,
         style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
@@ -718,6 +825,12 @@ class _LogPageState extends State<LogPage> {
         controlAffinity: ListTileControlAffinity.leading,
         contentPadding: EdgeInsets.zero,
       ),
+      PhotoAttachField(
+        hasPhoto: _mealPhotoBytes != null,
+        onPicked: (bytes) => setState(() => _mealPhotoBytes = bytes),
+        onRemoved: () => setState(() => _mealPhotoBytes = null),
+      ),
+      const SizedBox(height: 12),
       FilledButton(
         onPressed: _saveMeal,
         style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
@@ -766,6 +879,17 @@ class _LogPageState extends State<LogPage> {
         onPressed: _saveMedication,
         style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
         child: Text(s.logMedicationAction),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => DoseByBottlePage(repository: widget.repository),
+          ),
+        ),
+        icon: const Icon(Icons.medication_outlined),
+        label: Text(s.photoOfBottleAction),
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
       ),
     ];
   }
@@ -823,6 +947,27 @@ class _LogPageState extends State<LogPage> {
         controller: _vitalsNotesController,
         labelText: s.notesOptional,
         hintText: s.vitalsNotesHint,
+      ),
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: _cuffPhoto,
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: Text(s.cuffPhotoAction),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 48),
+              ),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      PhotoAttachField(
+        hasPhoto: _vitalsPhotoBytes != null,
+        onPicked: (bytes) => setState(() => _vitalsPhotoBytes = bytes),
+        onRemoved: () => setState(() => _vitalsPhotoBytes = null),
       ),
       const SizedBox(height: 12),
       FilledButton(

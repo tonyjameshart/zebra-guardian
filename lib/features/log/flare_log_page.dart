@@ -17,16 +17,19 @@
 library;
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import '../../core/a11y.dart';
 import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
+import '../../core/photos/photo_store.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../packs/condition_pack.dart';
 import '../voice/voice_text_field.dart';
+import 'photo_attach_field.dart';
 
 class FlareLogPage extends StatefulWidget {
   const FlareLogPage({super.key, required this.repository});
@@ -44,6 +47,12 @@ class _FlareLogPageState extends State<FlareLogPage> {
   int _severity = 3;
   String? _symptom; // canonical English, as stored
   bool _earlierToday = false;
+
+  /// An optional photo for the check-in (v17 change set 2): attach
+  /// only. The check-in stays taps-first; the camera is never the
+  /// way this form is filled in, it just lets a visible symptom
+  /// ride along as evidence.
+  Uint8List? _photoBytes;
   final TextEditingController _notesController = TextEditingController();
 
   AllergyProfile _profile = AllergyProfile.defaults();
@@ -98,10 +107,17 @@ class _FlareLogPageState extends State<FlareLogPage> {
       if (extra.isNotEmpty) extra,
     ].join('; ');
     final now = DateTime.now();
+    String? photoId;
+    final bytes = _photoBytes;
+    if (bytes != null) {
+      final stored = await PhotoStore(widget.repository).savePhoto(bytes);
+      photoId = stored?.id;
+    }
     await widget.repository.logSymptom(
       symptom: symptom,
       severity: _severity,
       notes: notes,
+      photoId: photoId,
       at: _earlierToday
           ? DateTime(now.year, now.month, now.day, 9)
           : now,
@@ -206,6 +222,12 @@ class _FlareLogPageState extends State<FlareLogPage> {
                 onSelected: (_) => setState(() => _earlierToday = true),
               ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          PhotoAttachField(
+            hasPhoto: _photoBytes != null,
+            onPicked: (bytes) => setState(() => _photoBytes = bytes),
+            onRemoved: () => setState(() => _photoBytes = null),
           ),
           const SizedBox(height: AppSpacing.lg),
           FilledButton(

@@ -372,6 +372,66 @@ class AppStrings {
     required this.scheduleNeedsNameTime,
     required this.removeScheduleTooltip,
     required this.importPharmacyPhotoAction,
+    required this.whyThisVerdict,
+    required this.provNoIngredients,
+    required this.provNoDeclaration,
+    required this.provCertificationUnknown,
+    required this.refreshDataAction,
+    required this.dataRefreshedSnack,
+    required this.confidenceStrong,
+    required this.confidenceModerate,
+    required this.confidenceEarly,
+    required this.digestTitle,
+    required this.digestNoPattern,
+    required this.privacySectionTitle,
+    required this.privacySectionBody,
+    required this.privacyTitle,
+    required this.privacyBody,
+    required this.privacyLedgerStarts,
+    required this.privacyNoCalls,
+    required this.privacyExportAction,
+    required this.privacyAllBarcode,
+    required this.privacyOutcomeFound,
+    required this.privacyOutcomeNotFound,
+    required this.privacyOutcomeFailed,
+    required this.lastBackupToday,
+    required this.lastBackupOneDay,
+    required this.noBackupYet,
+    required this.backupOldWarning,
+    required this.importHubBody,
+    required this.importTitle,
+    required this.importSourceMychartTitle,
+    required this.importSourceMychartBody,
+    required this.importSourceBottleTitle,
+    required this.importSourceBottleBody,
+    required this.importSourcePharmacyTitle,
+    required this.importSourcePharmacyBody,
+    required this.importSourceDocumentTitle,
+    required this.importSourceDocumentBody,
+    required this.takePhotoAction,
+    required this.choosePdfAction,
+    required this.chooseFromGalleryAction,
+    required this.addAnotherPhotoAction,
+    required this.bottleInstructions,
+    required this.chipCheckThis,
+    required this.badgeBottle,
+    required this.badgePharmacy,
+    required this.badgeMychart,
+    required this.badgeDocument,
+    required this.pharmacyRole,
+    required this.keepLabelPhotoLabel,
+    required this.photoOfBottleAction,
+    required this.doseByBottleTitle,
+    required this.doseByBottleBody,
+    required this.logTakenNowAction,
+    required this.doseNoMatchBody,
+    required this.reviewAsImportAction,
+    required this.cuffPhotoAction,
+    required this.cuffPrefillNote,
+    required this.addPhotoAction,
+    required this.photoAttached,
+    required this.removePhotoAction,
+    required this.photoReadFailed,
   });
 
   final bool isSpanish;
@@ -742,6 +802,83 @@ class AppStrings {
   final String removeScheduleTooltip;
   final String importPharmacyPhotoAction;
 
+  // Verdict provenance (v17 change set 4).
+  final String whyThisVerdict;
+  final String provNoIngredients;
+  final String provNoDeclaration;
+  final String provCertificationUnknown;
+
+  // Cache refresh (v17 change set 3).
+  final String refreshDataAction;
+  final String dataRefreshedSnack;
+
+  // Shown-work confidence (v17 change set 4).
+  final String confidenceStrong;
+  final String confidenceModerate;
+  final String confidenceEarly;
+
+  // Weekly digest (v17 change set 3).
+  final String digestTitle;
+  final String digestNoPattern;
+
+  // Privacy receipt (v17 change set 4).
+  final String privacySectionTitle;
+  final String privacySectionBody;
+  final String privacyTitle;
+  final String privacyBody;
+  final String privacyLedgerStarts;
+  final String privacyNoCalls;
+  final String privacyExportAction;
+  final String privacyAllBarcode;
+  final String privacyOutcomeFound;
+  final String privacyOutcomeNotFound;
+  final String privacyOutcomeFailed;
+
+  // Backup nudge (v17 change set 3).
+  final String lastBackupToday;
+  final String lastBackupOneDay;
+  final String noBackupYet;
+  final String backupOldWarning;
+
+  // Universal import (v17 change set 1).
+  final String importHubBody;
+  final String importTitle;
+  final String importSourceMychartTitle;
+  final String importSourceMychartBody;
+  final String importSourceBottleTitle;
+  final String importSourceBottleBody;
+  final String importSourcePharmacyTitle;
+  final String importSourcePharmacyBody;
+  final String importSourceDocumentTitle;
+  final String importSourceDocumentBody;
+  final String takePhotoAction;
+  final String choosePdfAction;
+  final String chooseFromGalleryAction;
+  final String addAnotherPhotoAction;
+  final String bottleInstructions;
+  final String chipCheckThis;
+  final String badgeBottle;
+  final String badgePharmacy;
+  final String badgeMychart;
+  final String badgeDocument;
+  final String pharmacyRole;
+  final String keepLabelPhotoLabel;
+
+  // Camera capture: dose by bottle, cuff vitals, photo attach (v17
+  // change set 2).
+  final String photoOfBottleAction;
+  final String doseByBottleTitle;
+  final String doseByBottleBody;
+  final String logTakenNowAction;
+  final String doseNoMatchBody;
+  final String reviewAsImportAction;
+  final String cuffPhotoAction;
+  final String cuffPrefillNote;
+  final String addPhotoAction;
+  final String photoAttached;
+  final String removePhotoAction;
+  final String photoReadFailed;
+
   // -- Interpolated strings (methods, so values stay typed) ---------
 
   String daysGlutenFree(int days) =>
@@ -981,6 +1118,82 @@ class AppStrings {
   String importedMedicationsSnack(int meds) => isSpanish
       ? 'Importados $meds medicamentos.'
       : 'Imported $meds medications.';
+
+  // -- v17 interpolated strings --------------------------------------
+
+  String provMatchedList(String name) => isSpanish
+      ? '$name aparece en la lista de alérgenos declarados de la etiqueta.'
+      : '$name is on the label\'s declared allergen list.';
+
+  String provMatchedIngredients(String name) => isSpanish
+      ? '$name aparece en el texto de ingredientes.'
+      : '$name appears in the ingredients text.';
+
+  String provTrace(String name) => isSpanish
+      ? 'La etiqueta advierte que $name puede estar presente como traza.'
+      : 'The label warns $name may be present as a trace.';
+
+  String provCheckedNotFound(String name) => isSpanish
+      ? 'Se buscó $name en los datos de la etiqueta y no se encontró.'
+      : '$name was checked for in the label data and not found.';
+
+  String dataAgeNow() =>
+      isSpanish ? 'Datos de ahora mismo' : 'Data from just now';
+
+  String dataAgeMinutes(int minutes) => isSpanish
+      ? 'Datos de hace $minutes minutos'
+      : 'Data from $minutes minutes ago';
+
+  String dataAgeHours(int hours) =>
+      isSpanish ? 'Datos de hace $hours horas' : 'Data from $hours hours ago';
+
+  String dataAgeDays(int days) =>
+      isSpanish ? 'Datos de hace $days días' : 'Data from $days days ago';
+
+  String findingEvidenceCounts(int hits, int episodes, int percent) =>
+      isSpanish
+          ? 'Apareció antes de $hits de $episodes días de síntomas '
+              'importantes ($percent%).'
+          : 'Appeared before $hits of $episodes significant symptom '
+              'days ($percent%).';
+
+  String digestCounts(int symptoms, int flares, int meals) => isSpanish
+      ? 'Esta semana: $symptoms síntomas registrados, $flares días '
+          'difíciles, $meals comidas.'
+      : 'This week: $symptoms symptoms logged, $flares harder days, '
+          '$meals meals.';
+
+  String digestTopPattern(String summary) => isSpanish
+      ? 'Patrón principal: $summary'
+      : 'Top pattern: $summary';
+
+  String privacyCallsThisMonth(int count) => isSpanish
+      ? '$count llamadas este mes'
+      : '$count calls this month';
+
+  String privacyResponseBytes(int bytes) => isSpanish
+      ? '$bytes bytes de respuesta'
+      : '$bytes bytes back';
+
+  String lastBackupDays(int days) => isSpanish
+      ? 'Última copia: hace $days días'
+      : 'Last backup: $days days ago';
+
+  String backupPhotosWarning(int megabytes) => isSpanish
+      ? 'Esta copia incluye fotos por un total aproximado de '
+          '$megabytes MB. Restaurar reemplazará todo lo que hay en '
+          'la app, fotos incluidas.'
+      : 'This backup includes photos totaling about $megabytes MB. '
+          'Restoring will replace everything in the app, photos '
+          'included.';
+
+  String photosReadyCount(int count) => isSpanish
+      ? '$count fotos listas'
+      : '$count photos ready';
+
+  String doseMatchedBody(String name, String dose) => isSpanish
+      ? 'Esto coincide con $name $dose de tu horario.'
+      : 'This matches $name $dose from your schedule.';
 
   /// The two language instances.
   static const AppStrings en = AppStrings(
@@ -1394,10 +1607,11 @@ class AppStrings {
         'before you eat.',
     sourceAllergensList: 'allergens list',
     sourceIngredients: 'ingredients',
-    importFromMychart: 'Import from MyChart',
+    importFromMychart: 'Import records',
     importCardBody:
-        'Bring in your medications and care team from a MyChart '
-        'PDF. One review screen, nothing saved until you say so.',
+        'Bring in medications and care team from a portal PDF, a '
+        'pill bottle, a pharmacy sheet, or a care document. One '
+        'review screen, nothing saved until you say so.',
     importReviewTitle: 'Review this import',
     importReviewBody:
         'Check everything the document read. Edit anything that '
@@ -1433,6 +1647,93 @@ class AppStrings {
     scheduleNeedsNameTime: 'A schedule needs a name and at least one time.',
     removeScheduleTooltip: 'Remove schedule',
     importPharmacyPhotoAction: 'Import from a pharmacy photo',
+    whyThisVerdict: 'Why this verdict',
+    provNoIngredients:
+        'The label data has no ingredients list, so nothing could be '
+        'checked against it.',
+    provNoDeclaration:
+        'The label data has no allergen declaration, so declared '
+        'allergens could not be checked.',
+    provCertificationUnknown:
+        'No gluten-free certification is shown for this product.',
+    refreshDataAction: 'Refresh data',
+    dataRefreshedSnack: 'Product data refreshed.',
+    confidenceStrong: 'Strong pattern so far',
+    confidenceModerate: 'Moderate pattern so far',
+    confidenceEarly: 'Early signal',
+    digestTitle: 'Your week in brief',
+    digestNoPattern: 'No clear pattern stood out this week.',
+    privacySectionTitle: 'Privacy',
+    privacySectionBody:
+        'See every time this app has used the network. Barcode '
+        'lookups are the only calls it makes.',
+    privacyTitle: 'Network activity',
+    privacyBody:
+        'Every network call this app makes is listed here. The only '
+        'calls are barcode lookups to Open Food Facts, which send '
+        'the barcode number and nothing about you.',
+    privacyLedgerStarts:
+        'This list starts with version 17 of the app. Earlier '
+        'lookups were not recorded anywhere and are not '
+        'reconstructed here.',
+    privacyNoCalls: 'No network calls recorded yet.',
+    privacyExportAction: 'Export this list',
+    privacyAllBarcode: 'Every call so far has been a barcode lookup.',
+    privacyOutcomeFound: 'Found',
+    privacyOutcomeNotFound: 'Not found',
+    privacyOutcomeFailed: 'Failed',
+    lastBackupToday: 'Last backup: today',
+    lastBackupOneDay: 'Last backup: yesterday',
+    noBackupYet: 'No backup made yet',
+    backupOldWarning: 'It has been over 30 days since the last backup.',
+    importTitle: 'Import records',
+    importHubBody:
+        'Bring records in from a portal printout, a pill bottle, a '
+        'pharmacy sheet, or almost any care document. Nothing is '
+        'saved until you review it.',
+    importSourceMychartTitle: 'Portal printout (PDF)',
+    importSourceMychartBody: 'A MyChart Medications or Summary PDF.',
+    importSourceBottleTitle: 'Pill bottle photos',
+    importSourceBottleBody: 'Take 2 or 3 photos around the label.',
+    importSourcePharmacyTitle: 'Pharmacy sheet',
+    importSourcePharmacyBody: 'A photo or PDF of the pharmacy printout.',
+    importSourceDocumentTitle: 'Any care document',
+    importSourceDocumentBody:
+        'Visit summaries, discharge papers, provider cards, '
+        'letters. A photo or a PDF.',
+    takePhotoAction: 'Take a photo',
+    choosePdfAction: 'Choose a PDF',
+    chooseFromGalleryAction: 'Choose from photos',
+    addAnotherPhotoAction: 'Add another photo',
+    bottleInstructions:
+        'Take 2 or 3 photos as you turn the bottle, so the whole '
+        'label is covered. The name printed for the patient is never '
+        'kept; it is read only to be skipped.',
+    chipCheckThis: 'Check this one',
+    badgeBottle: 'Pill bottle',
+    badgePharmacy: 'Pharmacy sheet',
+    badgeMychart: 'Portal PDF',
+    badgeDocument: 'Document',
+    pharmacyRole: 'Pharmacy',
+    keepLabelPhotoLabel: 'Keep the label photo with this medication',
+    photoOfBottleAction: 'Log with the bottle',
+    doseByBottleTitle: 'Log a dose from the bottle',
+    doseByBottleBody:
+        'Show the bottle label. The app reads it, matches it to '
+        'your scheduled medications, and asks you to confirm before '
+        'anything is logged.',
+    logTakenNowAction: 'Log as taken now',
+    doseNoMatchBody:
+        'That label did not match a scheduled medication. You can '
+        'review it as an import instead.',
+    reviewAsImportAction: 'Review as an import',
+    cuffPhotoAction: 'Photo of the cuff',
+    cuffPrefillNote: 'Read from your photo. Check the numbers before saving.',
+    addPhotoAction: 'Add a photo',
+    photoAttached: 'Photo attached',
+    removePhotoAction: 'Remove photo',
+    photoReadFailed:
+        'That photo could not be read. You can still type the numbers.',
   );
 
   static const AppStrings es = AppStrings(
@@ -1861,11 +2162,12 @@ class AppStrings {
         'cambian. Revisa siempre el envase físico antes de comer.',
     sourceAllergensList: 'lista de alérgenos',
     sourceIngredients: 'ingredientes',
-    importFromMychart: 'Importar de MyChart',
+    importFromMychart: 'Importar registros',
     importCardBody:
-        'Trae tus medicamentos y tu equipo de cuidado desde un '
-        'PDF de MyChart. Una sola pantalla de revisión; nada se '
-        'guarda hasta que tú lo digas.',
+        'Trae medicamentos y equipo de cuidado desde un PDF del '
+        'portal, un frasco de pastillas, una hoja de farmacia o un '
+        'documento de cuidado. Una sola pantalla de revisión; nada '
+        'se guarda hasta que tú lo digas.',
     importReviewTitle: 'Revisa esta importación',
     importReviewBody:
         'Revisa todo lo que leyó el documento. Edita lo que se '
@@ -1904,6 +2206,96 @@ class AppStrings {
         'Un horario necesita un nombre y al menos una hora.',
     removeScheduleTooltip: 'Quitar horario',
     importPharmacyPhotoAction: 'Importar de una foto de farmacia',
+    whyThisVerdict: 'Por qué este veredicto',
+    provNoIngredients:
+        'Los datos de la etiqueta no tienen lista de ingredientes, '
+        'así que no se pudo comprobar nada contra ella.',
+    provNoDeclaration:
+        'Los datos de la etiqueta no tienen declaración de '
+        'alérgenos, así que no se pudieron comprobar los alérgenos '
+        'declarados.',
+    provCertificationUnknown:
+        'No se muestra certificación sin gluten para este producto.',
+    refreshDataAction: 'Actualizar datos',
+    dataRefreshedSnack: 'Datos del producto actualizados.',
+    confidenceStrong: 'Patrón fuerte hasta ahora',
+    confidenceModerate: 'Patrón moderado hasta ahora',
+    confidenceEarly: 'Señal temprana',
+    digestTitle: 'Tu semana en breve',
+    digestNoPattern: 'Ningún patrón claro destacó esta semana.',
+    privacySectionTitle: 'Privacidad',
+    privacySectionBody:
+        'Mira cada vez que esta app ha usado la red. Las búsquedas '
+        'por código de barras son las únicas llamadas que hace.',
+    privacyTitle: 'Actividad de red',
+    privacyBody:
+        'Cada llamada de red que hace esta app aparece aquí. Las '
+        'únicas llamadas son búsquedas por código de barras a Open '
+        'Food Facts, que envían el número de código y nada sobre ti.',
+    privacyLedgerStarts:
+        'Esta lista empieza con la versión 17 de la app. Las '
+        'búsquedas anteriores no se registraron en ningún lugar y '
+        'no se reconstruyen aquí.',
+    privacyNoCalls: 'Aún no hay llamadas de red registradas.',
+    privacyExportAction: 'Exportar esta lista',
+    privacyAllBarcode:
+        'Todas las llamadas hasta ahora han sido búsquedas por '
+        'código de barras.',
+    privacyOutcomeFound: 'Encontrado',
+    privacyOutcomeNotFound: 'No encontrado',
+    privacyOutcomeFailed: 'Falló',
+    lastBackupToday: 'Última copia: hoy',
+    lastBackupOneDay: 'Última copia: ayer',
+    noBackupYet: 'Aún no se ha hecho una copia',
+    backupOldWarning: 'Han pasado más de 30 días desde la última copia.',
+    importTitle: 'Importar registros',
+    importHubBody:
+        'Trae registros desde una impresión del portal, un frasco '
+        'de pastillas, una hoja de farmacia o casi cualquier '
+        'documento de cuidado. Nada se guarda hasta que lo revises.',
+    importSourceMychartTitle: 'Impresión del portal (PDF)',
+    importSourceMychartBody: 'Un PDF de Medicamentos o Resumen de MyChart.',
+    importSourceBottleTitle: 'Fotos del frasco',
+    importSourceBottleBody: 'Toma 2 o 3 fotos alrededor de la etiqueta.',
+    importSourcePharmacyTitle: 'Hoja de farmacia',
+    importSourcePharmacyBody: 'Una foto o PDF de la impresión de la farmacia.',
+    importSourceDocumentTitle: 'Cualquier documento',
+    importSourceDocumentBody:
+        'Resúmenes de visita, papeles de alta, tarjetas de '
+        'proveedores, cartas. Una foto o un PDF.',
+    takePhotoAction: 'Tomar una foto',
+    choosePdfAction: 'Elegir un PDF',
+    chooseFromGalleryAction: 'Elegir de fotos',
+    addAnotherPhotoAction: 'Añadir otra foto',
+    bottleInstructions:
+        'Toma 2 o 3 fotos girando el frasco, para cubrir toda la '
+        'etiqueta. El nombre impreso para el paciente nunca se '
+        'guarda; se lee solo para omitirlo.',
+    chipCheckThis: 'Revisa este',
+    badgeBottle: 'Frasco',
+    badgePharmacy: 'Hoja de farmacia',
+    badgeMychart: 'PDF del portal',
+    badgeDocument: 'Documento',
+    pharmacyRole: 'Farmacia',
+    keepLabelPhotoLabel: 'Guardar la foto de la etiqueta con este medicamento',
+    photoOfBottleAction: 'Registrar con el frasco',
+    doseByBottleTitle: 'Registrar una dosis desde el frasco',
+    doseByBottleBody:
+        'Muestra la etiqueta del frasco. La app la lee, la compara '
+        'con tus medicamentos programados y te pide confirmación '
+        'antes de registrar nada.',
+    logTakenNowAction: 'Registrar como tomada ahora',
+    doseNoMatchBody:
+        'Esa etiqueta no coincidió con un medicamento programado. '
+        'Puedes revisarla como una importación.',
+    reviewAsImportAction: 'Revisar como importación',
+    cuffPhotoAction: 'Foto del tensiómetro',
+    cuffPrefillNote: 'Leído de tu foto. Revisa los números antes de guardar.',
+    addPhotoAction: 'Añadir una foto',
+    photoAttached: 'Foto adjunta',
+    removePhotoAction: 'Quitar foto',
+    photoReadFailed:
+        'No se pudo leer esa foto. Aún puedes escribir los números.',
   );
 
   static AppStrings of(AppLanguage language) =>

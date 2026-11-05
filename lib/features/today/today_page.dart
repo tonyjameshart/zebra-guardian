@@ -8,7 +8,9 @@ import '../../core/patterns/pattern_detector.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
-import '../import/import_mychart_page.dart';
+import '../../core/photos/photo_thumb.dart';
+import '../import/dose_by_bottle_page.dart';
+import '../import/universal_import_page.dart';
 import '../medications/medication_schedule.dart';
 
 /// Today: the dashboard. A greeting, the streak, today's counts, one
@@ -196,6 +198,8 @@ class _TodayPageState extends State<TodayPage> {
                 const SizedBox(height: AppSpacing.md),
                 _patternCard(context, data.findings.first),
               ],
+              const SizedBox(height: AppSpacing.md),
+              _digestCard(context, data),
               if (data.favorites.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.lg),
                 Text(
@@ -789,6 +793,25 @@ class _TodayPageState extends State<TodayPage> {
                   ],
                 ),
               ),
+            const SizedBox(height: AppSpacing.sm),
+            // Dose by bottle (v17 change set 2): the other way to
+            // log a due dose, for when the bottle is in hand.
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        DoseByBottlePage(repository: widget.repository),
+                  ),
+                ),
+                icon: const Icon(Icons.medication_outlined),
+                label: Text(s.photoOfBottleAction),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -856,10 +879,10 @@ class _TodayPageState extends State<TodayPage> {
         onTap: () async {
           final s = context.strings;
           final result =
-              await Navigator.of(context).push<MyChartImportResult>(
+              await Navigator.of(context).push<UniversalImportResult>(
             MaterialPageRoute(
               builder: (_) =>
-                  ImportMyChartPage(repository: widget.repository),
+                  UniversalImportPage(repository: widget.repository),
             ),
           );
           if (!mounted || result == null) return;
@@ -934,6 +957,49 @@ class _TodayPageState extends State<TodayPage> {
     );
   }
 
+  /// The weekly digest card (v17 change set 3): the last 7 days in
+  /// one plain-language breath, structured counts plus the top
+  /// pattern, rendered from TodayData.digest (the same digest the
+  /// Doctor Report carries).
+  Widget _digestCard(BuildContext context, TodayData data) {
+    final s = context.strings;
+    final theme = Theme.of(context);
+    final digest = data.digest;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.summarize_outlined,
+                    color: theme.colorScheme.primary),
+                const SizedBox(width: AppSpacing.sm),
+                Text(s.digestTitle, style: theme.textTheme.titleMedium),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              s.digestCounts(
+                digest.symptomCount,
+                digest.flareCount,
+                digest.mealCount,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              digest.topFinding == null
+                  ? s.digestNoPattern
+                  : s.digestTopPattern(digest.topFinding!.summary),
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _todayEntries(BuildContext context, TodayData data) {
     final s = context.strings;
     final total =
@@ -947,7 +1013,9 @@ class _TodayPageState extends State<TodayPage> {
       children: [
         for (final e in data.todaySymptoms)
           ListTile(
-            leading: const Icon(Icons.healing),
+            leading: e.photoId != null
+                ? PhotoThumb(repository: widget.repository, photoId: e.photoId!)
+                : const Icon(Icons.healing),
             title: Text('${e.symptom} (${s.severityOf(e.severity)})'),
             subtitle: Text(_time(e.timestamp)),
             trailing: IconButton(
@@ -957,7 +1025,9 @@ class _TodayPageState extends State<TodayPage> {
           ),
         for (final e in data.todayMeals)
           ListTile(
-            leading: const Icon(Icons.restaurant),
+            leading: e.photoId != null
+                ? PhotoThumb(repository: widget.repository, photoId: e.photoId!)
+                : const Icon(Icons.restaurant),
             title: Text(
               '${_mealTypeDisplay(context, e.mealType)}: '
               '${e.foods.isEmpty ? s.noFoodsListed : e.foods.join(', ')}',
@@ -974,7 +1044,9 @@ class _TodayPageState extends State<TodayPage> {
           ),
         for (final e in data.todayMedications)
           ListTile(
-            leading: const Icon(Icons.medication),
+            leading: e.photoId != null
+                ? PhotoThumb(repository: widget.repository, photoId: e.photoId!)
+                : const Icon(Icons.medication),
             title: Text(e.dose.isEmpty ? e.name : '${e.name} ${e.dose}'),
             subtitle: Text(
               '${_time(e.timestamp)}${e.status == 'skipped' ? ' · ${s.skippedState.toLowerCase()}' : ''}',

@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zebra_guardian/core/database/app_database.dart';
 import 'package:zebra_guardian/core/database/log_repository.dart';
-import 'package:zebra_guardian/features/import/import_mychart_page.dart';
+import 'package:zebra_guardian/features/import/universal_import_page.dart';
 import 'package:zebra_guardian/features/import/mychart_care_team.dart';
 import 'package:zebra_guardian/features/import/mychart_medications.dart';
 
-/// Easier MyChart import (v16 change set 3): medications and care
+/// Easier MyChart import (v16 change set 3, now the portal-PDF
+/// source of the v17 universal import): medications and care
 /// team parsed from one MyChart printout, deduped against existing
 /// app data, and committed by a single Save from one review screen.
 ///
@@ -101,14 +102,20 @@ void main() {
       role: pcpRole,
     );
 
-    MyChartImportResult? result;
+    UniversalImportResult? result;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: MyChartReviewView(
+          body: UniversalReviewView(
             repository: repository,
-            medications: parseMyChartMedications(lines),
-            careTeam: parseMyChartCareTeam(lines),
+            medications: [
+              for (final m in parseMyChartMedications(lines))
+                ImportMedication(med: m, source: ImportSource.mychartPdf),
+            ],
+            careTeam: [
+              for (final t in parseMyChartCareTeam(lines))
+                ImportTeamMember(member: t, source: ImportSource.mychartPdf),
+            ],
             onDone: (r) => result = r,
           ),
         ),

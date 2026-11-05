@@ -1,6 +1,12 @@
 import '../models/log_entries.dart';
 import 'symptom_categorizer.dart';
 
+/// How much evidence stands behind a finding, in words a patient
+/// and a clinician both read the same way (v17 shown work). The
+/// bands are fixed and mechanical, so the label can never drift
+/// from the counts it describes.
+enum FindingConfidence { strong, moderate, early }
+
 /// A candidate pattern: a meal factor that preceded a notable share of the
 /// user's recent significant symptom episodes.
 class PatternFinding {
@@ -26,6 +32,19 @@ class PatternFinding {
       return '$factor preceded $hits of your last $episodes significant $symptomCategory symptom episodes.';
     }
     return '$factor preceded $hits of your last $episodes significant symptom episodes.';
+  }
+
+  /// Share of examined episodes the factor preceded, 0.0 to 1.0.
+  double get share => episodes == 0 ? 0 : hits / episodes;
+
+  /// The shown-work confidence band for this finding: strong when
+  /// the factor preceded at least half of 8+ episodes, moderate
+  /// from 4+ hits at a 35%+ share, early otherwise (which includes
+  /// every finding at the detector's minimum reporting threshold).
+  FindingConfidence get confidence {
+    if (episodes >= 8 && share >= 0.5) return FindingConfidence.strong;
+    if (hits >= 4 && share >= 0.35) return FindingConfidence.moderate;
+    return FindingConfidence.early;
   }
 }
 

@@ -61,6 +61,17 @@ class $SymptomLogsTable extends SymptomLogs
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _photoIdMeta = const VerificationMeta(
+    'photoId',
+  );
+  @override
+  late final GeneratedColumn<String> photoId = GeneratedColumn<String>(
+    'photo_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -68,6 +79,7 @@ class $SymptomLogsTable extends SymptomLogs
     symptom,
     severity,
     notes,
+    photoId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -116,6 +128,12 @@ class $SymptomLogsTable extends SymptomLogs
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('photo_id')) {
+      context.handle(
+        _photoIdMeta,
+        photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
+      );
+    }
     return context;
   }
 
@@ -145,6 +163,10 @@ class $SymptomLogsTable extends SymptomLogs
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      photoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_id'],
+      ),
     );
   }
 
@@ -160,12 +182,17 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
   final String symptom;
   final int severity;
   final String notes;
+
+  /// Attached photo (schema v9), a [PhotoRows] id or null. Photos are
+  /// files next to the store; the row is the reference.
+  final String? photoId;
   const SymptomLog({
     required this.id,
     required this.timestamp,
     required this.symptom,
     required this.severity,
     required this.notes,
+    this.photoId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -175,6 +202,9 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
     map['symptom'] = Variable<String>(symptom);
     map['severity'] = Variable<int>(severity);
     map['notes'] = Variable<String>(notes);
+    if (!nullToAbsent || photoId != null) {
+      map['photo_id'] = Variable<String>(photoId);
+    }
     return map;
   }
 
@@ -185,6 +215,9 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
       symptom: Value(symptom),
       severity: Value(severity),
       notes: Value(notes),
+      photoId: photoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoId),
     );
   }
 
@@ -199,6 +232,7 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
       symptom: serializer.fromJson<String>(json['symptom']),
       severity: serializer.fromJson<int>(json['severity']),
       notes: serializer.fromJson<String>(json['notes']),
+      photoId: serializer.fromJson<String?>(json['photoId']),
     );
   }
   @override
@@ -210,6 +244,7 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
       'symptom': serializer.toJson<String>(symptom),
       'severity': serializer.toJson<int>(severity),
       'notes': serializer.toJson<String>(notes),
+      'photoId': serializer.toJson<String?>(photoId),
     };
   }
 
@@ -219,12 +254,14 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
     String? symptom,
     int? severity,
     String? notes,
+    Value<String?> photoId = const Value.absent(),
   }) => SymptomLog(
     id: id ?? this.id,
     timestamp: timestamp ?? this.timestamp,
     symptom: symptom ?? this.symptom,
     severity: severity ?? this.severity,
     notes: notes ?? this.notes,
+    photoId: photoId.present ? photoId.value : this.photoId,
   );
   SymptomLog copyWithCompanion(SymptomLogsCompanion data) {
     return SymptomLog(
@@ -233,6 +270,7 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
       symptom: data.symptom.present ? data.symptom.value : this.symptom,
       severity: data.severity.present ? data.severity.value : this.severity,
       notes: data.notes.present ? data.notes.value : this.notes,
+      photoId: data.photoId.present ? data.photoId.value : this.photoId,
     );
   }
 
@@ -243,13 +281,15 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
           ..write('timestamp: $timestamp, ')
           ..write('symptom: $symptom, ')
           ..write('severity: $severity, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('photoId: $photoId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, timestamp, symptom, severity, notes);
+  int get hashCode =>
+      Object.hash(id, timestamp, symptom, severity, notes, photoId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -258,7 +298,8 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
           other.timestamp == this.timestamp &&
           other.symptom == this.symptom &&
           other.severity == this.severity &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.photoId == this.photoId);
 }
 
 class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
@@ -267,6 +308,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
   final Value<String> symptom;
   final Value<int> severity;
   final Value<String> notes;
+  final Value<String?> photoId;
   final Value<int> rowid;
   const SymptomLogsCompanion({
     this.id = const Value.absent(),
@@ -274,6 +316,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     this.symptom = const Value.absent(),
     this.severity = const Value.absent(),
     this.notes = const Value.absent(),
+    this.photoId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SymptomLogsCompanion.insert({
@@ -282,6 +325,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     required String symptom,
     required int severity,
     this.notes = const Value.absent(),
+    this.photoId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        timestamp = Value(timestamp),
@@ -293,6 +337,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     Expression<String>? symptom,
     Expression<int>? severity,
     Expression<String>? notes,
+    Expression<String>? photoId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -301,6 +346,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
       if (symptom != null) 'symptom': symptom,
       if (severity != null) 'severity': severity,
       if (notes != null) 'notes': notes,
+      if (photoId != null) 'photo_id': photoId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -311,6 +357,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     Value<String>? symptom,
     Value<int>? severity,
     Value<String>? notes,
+    Value<String?>? photoId,
     Value<int>? rowid,
   }) {
     return SymptomLogsCompanion(
@@ -319,6 +366,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
       symptom: symptom ?? this.symptom,
       severity: severity ?? this.severity,
       notes: notes ?? this.notes,
+      photoId: photoId ?? this.photoId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -341,6 +389,9 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (photoId.present) {
+      map['photo_id'] = Variable<String>(photoId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -355,6 +406,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
           ..write('symptom: $symptom, ')
           ..write('severity: $severity, ')
           ..write('notes: $notes, ')
+          ..write('photoId: $photoId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -444,6 +496,17 @@ class $MealLogsTable extends MealLogs with TableInfo<$MealLogsTable, MealLog> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _photoIdMeta = const VerificationMeta(
+    'photoId',
+  );
+  @override
+  late final GeneratedColumn<String> photoId = GeneratedColumn<String>(
+    'photo_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -453,6 +516,7 @@ class $MealLogsTable extends MealLogs with TableInfo<$MealLogsTable, MealLog> {
     glutenFree,
     ateOut,
     notes,
+    photoId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -513,6 +577,12 @@ class $MealLogsTable extends MealLogs with TableInfo<$MealLogsTable, MealLog> {
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('photo_id')) {
+      context.handle(
+        _photoIdMeta,
+        photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
+      );
+    }
     return context;
   }
 
@@ -550,6 +620,10 @@ class $MealLogsTable extends MealLogs with TableInfo<$MealLogsTable, MealLog> {
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      photoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_id'],
+      ),
     );
   }
 
@@ -567,6 +641,9 @@ class MealLog extends DataClass implements Insertable<MealLog> {
   final bool glutenFree;
   final bool ateOut;
   final String notes;
+
+  /// Attached photo (schema v9), a [PhotoRows] id or null.
+  final String? photoId;
   const MealLog({
     required this.id,
     required this.timestamp,
@@ -575,6 +652,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
     required this.glutenFree,
     required this.ateOut,
     required this.notes,
+    this.photoId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -586,6 +664,9 @@ class MealLog extends DataClass implements Insertable<MealLog> {
     map['gluten_free'] = Variable<bool>(glutenFree);
     map['ate_out'] = Variable<bool>(ateOut);
     map['notes'] = Variable<String>(notes);
+    if (!nullToAbsent || photoId != null) {
+      map['photo_id'] = Variable<String>(photoId);
+    }
     return map;
   }
 
@@ -598,6 +679,9 @@ class MealLog extends DataClass implements Insertable<MealLog> {
       glutenFree: Value(glutenFree),
       ateOut: Value(ateOut),
       notes: Value(notes),
+      photoId: photoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoId),
     );
   }
 
@@ -614,6 +698,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
       glutenFree: serializer.fromJson<bool>(json['glutenFree']),
       ateOut: serializer.fromJson<bool>(json['ateOut']),
       notes: serializer.fromJson<String>(json['notes']),
+      photoId: serializer.fromJson<String?>(json['photoId']),
     );
   }
   @override
@@ -627,6 +712,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
       'glutenFree': serializer.toJson<bool>(glutenFree),
       'ateOut': serializer.toJson<bool>(ateOut),
       'notes': serializer.toJson<String>(notes),
+      'photoId': serializer.toJson<String?>(photoId),
     };
   }
 
@@ -638,6 +724,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
     bool? glutenFree,
     bool? ateOut,
     String? notes,
+    Value<String?> photoId = const Value.absent(),
   }) => MealLog(
     id: id ?? this.id,
     timestamp: timestamp ?? this.timestamp,
@@ -646,6 +733,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
     glutenFree: glutenFree ?? this.glutenFree,
     ateOut: ateOut ?? this.ateOut,
     notes: notes ?? this.notes,
+    photoId: photoId.present ? photoId.value : this.photoId,
   );
   MealLog copyWithCompanion(MealLogsCompanion data) {
     return MealLog(
@@ -658,6 +746,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
           : this.glutenFree,
       ateOut: data.ateOut.present ? data.ateOut.value : this.ateOut,
       notes: data.notes.present ? data.notes.value : this.notes,
+      photoId: data.photoId.present ? data.photoId.value : this.photoId,
     );
   }
 
@@ -670,14 +759,23 @@ class MealLog extends DataClass implements Insertable<MealLog> {
           ..write('foods: $foods, ')
           ..write('glutenFree: $glutenFree, ')
           ..write('ateOut: $ateOut, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('photoId: $photoId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, timestamp, mealType, foods, glutenFree, ateOut, notes);
+  int get hashCode => Object.hash(
+    id,
+    timestamp,
+    mealType,
+    foods,
+    glutenFree,
+    ateOut,
+    notes,
+    photoId,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -688,7 +786,8 @@ class MealLog extends DataClass implements Insertable<MealLog> {
           other.foods == this.foods &&
           other.glutenFree == this.glutenFree &&
           other.ateOut == this.ateOut &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.photoId == this.photoId);
 }
 
 class MealLogsCompanion extends UpdateCompanion<MealLog> {
@@ -699,6 +798,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
   final Value<bool> glutenFree;
   final Value<bool> ateOut;
   final Value<String> notes;
+  final Value<String?> photoId;
   final Value<int> rowid;
   const MealLogsCompanion({
     this.id = const Value.absent(),
@@ -708,6 +808,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
     this.glutenFree = const Value.absent(),
     this.ateOut = const Value.absent(),
     this.notes = const Value.absent(),
+    this.photoId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MealLogsCompanion.insert({
@@ -718,6 +819,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
     this.glutenFree = const Value.absent(),
     this.ateOut = const Value.absent(),
     this.notes = const Value.absent(),
+    this.photoId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        timestamp = Value(timestamp),
@@ -731,6 +833,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
     Expression<bool>? glutenFree,
     Expression<bool>? ateOut,
     Expression<String>? notes,
+    Expression<String>? photoId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -741,6 +844,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
       if (glutenFree != null) 'gluten_free': glutenFree,
       if (ateOut != null) 'ate_out': ateOut,
       if (notes != null) 'notes': notes,
+      if (photoId != null) 'photo_id': photoId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -753,6 +857,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
     Value<bool>? glutenFree,
     Value<bool>? ateOut,
     Value<String>? notes,
+    Value<String?>? photoId,
     Value<int>? rowid,
   }) {
     return MealLogsCompanion(
@@ -763,6 +868,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
       glutenFree: glutenFree ?? this.glutenFree,
       ateOut: ateOut ?? this.ateOut,
       notes: notes ?? this.notes,
+      photoId: photoId ?? this.photoId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -791,6 +897,9 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (photoId.present) {
+      map['photo_id'] = Variable<String>(photoId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -807,6 +916,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
           ..write('glutenFree: $glutenFree, ')
           ..write('ateOut: $ateOut, ')
           ..write('notes: $notes, ')
+          ..write('photoId: $photoId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -877,6 +987,17 @@ class $MedicationLogsTable extends MedicationLogs
     requiredDuringInsert: false,
     defaultValue: const Constant('taken'),
   );
+  static const VerificationMeta _photoIdMeta = const VerificationMeta(
+    'photoId',
+  );
+  @override
+  late final GeneratedColumn<String> photoId = GeneratedColumn<String>(
+    'photo_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -885,6 +1006,7 @@ class $MedicationLogsTable extends MedicationLogs
     dose,
     notes,
     status,
+    photoId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -939,6 +1061,12 @@ class $MedicationLogsTable extends MedicationLogs
         status.isAcceptableOrUnknown(data['status']!, _statusMeta),
       );
     }
+    if (data.containsKey('photo_id')) {
+      context.handle(
+        _photoIdMeta,
+        photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
+      );
+    }
     return context;
   }
 
@@ -972,6 +1100,10 @@ class $MedicationLogsTable extends MedicationLogs
         DriftSqlType.string,
         data['${effectivePrefix}status'],
       )!,
+      photoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_id'],
+      ),
     );
   }
 
@@ -990,6 +1122,10 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
 
   /// 'taken' or 'skipped' (medication pack, schema v6).
   final String status;
+
+  /// Attached photo (schema v9), a [PhotoRows] id or null: the
+  /// bottle-label photo a dose was logged from, when it was.
+  final String? photoId;
   const MedicationLog({
     required this.id,
     required this.timestamp,
@@ -997,6 +1133,7 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
     required this.dose,
     required this.notes,
     required this.status,
+    this.photoId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1007,6 +1144,9 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
     map['dose'] = Variable<String>(dose);
     map['notes'] = Variable<String>(notes);
     map['status'] = Variable<String>(status);
+    if (!nullToAbsent || photoId != null) {
+      map['photo_id'] = Variable<String>(photoId);
+    }
     return map;
   }
 
@@ -1018,6 +1158,9 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
       dose: Value(dose),
       notes: Value(notes),
       status: Value(status),
+      photoId: photoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoId),
     );
   }
 
@@ -1033,6 +1176,7 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
       dose: serializer.fromJson<String>(json['dose']),
       notes: serializer.fromJson<String>(json['notes']),
       status: serializer.fromJson<String>(json['status']),
+      photoId: serializer.fromJson<String?>(json['photoId']),
     );
   }
   @override
@@ -1045,6 +1189,7 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
       'dose': serializer.toJson<String>(dose),
       'notes': serializer.toJson<String>(notes),
       'status': serializer.toJson<String>(status),
+      'photoId': serializer.toJson<String?>(photoId),
     };
   }
 
@@ -1055,6 +1200,7 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
     String? dose,
     String? notes,
     String? status,
+    Value<String?> photoId = const Value.absent(),
   }) => MedicationLog(
     id: id ?? this.id,
     timestamp: timestamp ?? this.timestamp,
@@ -1062,6 +1208,7 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
     dose: dose ?? this.dose,
     notes: notes ?? this.notes,
     status: status ?? this.status,
+    photoId: photoId.present ? photoId.value : this.photoId,
   );
   MedicationLog copyWithCompanion(MedicationLogsCompanion data) {
     return MedicationLog(
@@ -1071,6 +1218,7 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
       dose: data.dose.present ? data.dose.value : this.dose,
       notes: data.notes.present ? data.notes.value : this.notes,
       status: data.status.present ? data.status.value : this.status,
+      photoId: data.photoId.present ? data.photoId.value : this.photoId,
     );
   }
 
@@ -1082,13 +1230,15 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
           ..write('name: $name, ')
           ..write('dose: $dose, ')
           ..write('notes: $notes, ')
-          ..write('status: $status')
+          ..write('status: $status, ')
+          ..write('photoId: $photoId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, timestamp, name, dose, notes, status);
+  int get hashCode =>
+      Object.hash(id, timestamp, name, dose, notes, status, photoId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1098,7 +1248,8 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
           other.name == this.name &&
           other.dose == this.dose &&
           other.notes == this.notes &&
-          other.status == this.status);
+          other.status == this.status &&
+          other.photoId == this.photoId);
 }
 
 class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
@@ -1108,6 +1259,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
   final Value<String> dose;
   final Value<String> notes;
   final Value<String> status;
+  final Value<String?> photoId;
   final Value<int> rowid;
   const MedicationLogsCompanion({
     this.id = const Value.absent(),
@@ -1116,6 +1268,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     this.dose = const Value.absent(),
     this.notes = const Value.absent(),
     this.status = const Value.absent(),
+    this.photoId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MedicationLogsCompanion.insert({
@@ -1125,6 +1278,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     required String dose,
     this.notes = const Value.absent(),
     this.status = const Value.absent(),
+    this.photoId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        timestamp = Value(timestamp),
@@ -1137,6 +1291,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     Expression<String>? dose,
     Expression<String>? notes,
     Expression<String>? status,
+    Expression<String>? photoId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1146,6 +1301,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
       if (dose != null) 'dose': dose,
       if (notes != null) 'notes': notes,
       if (status != null) 'status': status,
+      if (photoId != null) 'photo_id': photoId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1157,6 +1313,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     Value<String>? dose,
     Value<String>? notes,
     Value<String>? status,
+    Value<String?>? photoId,
     Value<int>? rowid,
   }) {
     return MedicationLogsCompanion(
@@ -1166,6 +1323,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
       dose: dose ?? this.dose,
       notes: notes ?? this.notes,
       status: status ?? this.status,
+      photoId: photoId ?? this.photoId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1191,6 +1349,9 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
+    if (photoId.present) {
+      map['photo_id'] = Variable<String>(photoId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1206,6 +1367,7 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
           ..write('dose: $dose, ')
           ..write('notes: $notes, ')
           ..write('status: $status, ')
+          ..write('photoId: $photoId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2513,6 +2675,17 @@ class $VitalLogsTable extends VitalLogs
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _photoIdMeta = const VerificationMeta(
+    'photoId',
+  );
+  @override
+  late final GeneratedColumn<String> photoId = GeneratedColumn<String>(
+    'photo_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2522,6 +2695,7 @@ class $VitalLogsTable extends VitalLogs
     systolic,
     diastolic,
     notes,
+    photoId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2578,6 +2752,12 @@ class $VitalLogsTable extends VitalLogs
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('photo_id')) {
+      context.handle(
+        _photoIdMeta,
+        photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
+      );
+    }
     return context;
   }
 
@@ -2615,6 +2795,10 @@ class $VitalLogsTable extends VitalLogs
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      photoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_id'],
+      ),
     );
   }
 
@@ -2632,6 +2816,10 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
   final int? systolic;
   final int? diastolic;
   final String notes;
+
+  /// Attached photo (schema v9), a [PhotoRows] id or null: the cuff
+  /// display photo a reading was taken from, when it was.
+  final String? photoId;
   const VitalLog({
     required this.id,
     required this.timestamp,
@@ -2640,6 +2828,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
     this.systolic,
     this.diastolic,
     required this.notes,
+    this.photoId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2657,6 +2846,9 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
       map['diastolic'] = Variable<int>(diastolic);
     }
     map['notes'] = Variable<String>(notes);
+    if (!nullToAbsent || photoId != null) {
+      map['photo_id'] = Variable<String>(photoId);
+    }
     return map;
   }
 
@@ -2675,6 +2867,9 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
           ? const Value.absent()
           : Value(diastolic),
       notes: Value(notes),
+      photoId: photoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoId),
     );
   }
 
@@ -2691,6 +2886,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
       systolic: serializer.fromJson<int?>(json['systolic']),
       diastolic: serializer.fromJson<int?>(json['diastolic']),
       notes: serializer.fromJson<String>(json['notes']),
+      photoId: serializer.fromJson<String?>(json['photoId']),
     );
   }
   @override
@@ -2704,6 +2900,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
       'systolic': serializer.toJson<int?>(systolic),
       'diastolic': serializer.toJson<int?>(diastolic),
       'notes': serializer.toJson<String>(notes),
+      'photoId': serializer.toJson<String?>(photoId),
     };
   }
 
@@ -2715,6 +2912,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
     Value<int?> systolic = const Value.absent(),
     Value<int?> diastolic = const Value.absent(),
     String? notes,
+    Value<String?> photoId = const Value.absent(),
   }) => VitalLog(
     id: id ?? this.id,
     timestamp: timestamp ?? this.timestamp,
@@ -2723,6 +2921,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
     systolic: systolic.present ? systolic.value : this.systolic,
     diastolic: diastolic.present ? diastolic.value : this.diastolic,
     notes: notes ?? this.notes,
+    photoId: photoId.present ? photoId.value : this.photoId,
   );
   VitalLog copyWithCompanion(VitalLogsCompanion data) {
     return VitalLog(
@@ -2733,6 +2932,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
       systolic: data.systolic.present ? data.systolic.value : this.systolic,
       diastolic: data.diastolic.present ? data.diastolic.value : this.diastolic,
       notes: data.notes.present ? data.notes.value : this.notes,
+      photoId: data.photoId.present ? data.photoId.value : this.photoId,
     );
   }
 
@@ -2745,7 +2945,8 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
           ..write('heartRate: $heartRate, ')
           ..write('systolic: $systolic, ')
           ..write('diastolic: $diastolic, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('photoId: $photoId')
           ..write(')'))
         .toString();
   }
@@ -2759,6 +2960,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
     systolic,
     diastolic,
     notes,
+    photoId,
   );
   @override
   bool operator ==(Object other) =>
@@ -2770,7 +2972,8 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
           other.heartRate == this.heartRate &&
           other.systolic == this.systolic &&
           other.diastolic == this.diastolic &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.photoId == this.photoId);
 }
 
 class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
@@ -2781,6 +2984,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
   final Value<int?> systolic;
   final Value<int?> diastolic;
   final Value<String> notes;
+  final Value<String?> photoId;
   final Value<int> rowid;
   const VitalLogsCompanion({
     this.id = const Value.absent(),
@@ -2790,6 +2994,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
     this.systolic = const Value.absent(),
     this.diastolic = const Value.absent(),
     this.notes = const Value.absent(),
+    this.photoId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   VitalLogsCompanion.insert({
@@ -2800,6 +3005,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
     this.systolic = const Value.absent(),
     this.diastolic = const Value.absent(),
     this.notes = const Value.absent(),
+    this.photoId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        timestamp = Value(timestamp);
@@ -2811,6 +3017,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
     Expression<int>? systolic,
     Expression<int>? diastolic,
     Expression<String>? notes,
+    Expression<String>? photoId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2821,6 +3028,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
       if (systolic != null) 'systolic': systolic,
       if (diastolic != null) 'diastolic': diastolic,
       if (notes != null) 'notes': notes,
+      if (photoId != null) 'photo_id': photoId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2833,6 +3041,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
     Value<int?>? systolic,
     Value<int?>? diastolic,
     Value<String>? notes,
+    Value<String?>? photoId,
     Value<int>? rowid,
   }) {
     return VitalLogsCompanion(
@@ -2843,6 +3052,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
       systolic: systolic ?? this.systolic,
       diastolic: diastolic ?? this.diastolic,
       notes: notes ?? this.notes,
+      photoId: photoId ?? this.photoId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2871,6 +3081,9 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (photoId.present) {
+      map['photo_id'] = Variable<String>(photoId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2887,6 +3100,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
           ..write('systolic: $systolic, ')
           ..write('diastolic: $diastolic, ')
           ..write('notes: $notes, ')
+          ..write('photoId: $photoId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3855,6 +4069,17 @@ class $MedicationScheduleRowsTable extends MedicationScheduleRows
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _photoIdMeta = const VerificationMeta(
+    'photoId',
+  );
+  @override
+  late final GeneratedColumn<String> photoId = GeneratedColumn<String>(
+    'photo_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3864,6 +4089,7 @@ class $MedicationScheduleRowsTable extends MedicationScheduleRows
     glutenStatus,
     active,
     createdAt,
+    photoId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3925,6 +4151,12 @@ class $MedicationScheduleRowsTable extends MedicationScheduleRows
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('photo_id')) {
+      context.handle(
+        _photoIdMeta,
+        photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
+      );
+    }
     return context;
   }
 
@@ -3962,6 +4194,10 @@ class $MedicationScheduleRowsTable extends MedicationScheduleRows
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      photoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_id'],
+      ),
     );
   }
 
@@ -3980,6 +4216,11 @@ class MedicationScheduleRow extends DataClass
   final String glutenStatus;
   final bool active;
   final DateTime createdAt;
+
+  /// Attached photo (schema v9), a [PhotoRows] id or null: a bottle
+  /// label photo kept with the medication at import, when the user
+  /// chose to keep one.
+  final String? photoId;
   const MedicationScheduleRow({
     required this.id,
     required this.name,
@@ -3988,6 +4229,7 @@ class MedicationScheduleRow extends DataClass
     required this.glutenStatus,
     required this.active,
     required this.createdAt,
+    this.photoId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3999,6 +4241,9 @@ class MedicationScheduleRow extends DataClass
     map['gluten_status'] = Variable<String>(glutenStatus);
     map['active'] = Variable<bool>(active);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || photoId != null) {
+      map['photo_id'] = Variable<String>(photoId);
+    }
     return map;
   }
 
@@ -4011,6 +4256,9 @@ class MedicationScheduleRow extends DataClass
       glutenStatus: Value(glutenStatus),
       active: Value(active),
       createdAt: Value(createdAt),
+      photoId: photoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoId),
     );
   }
 
@@ -4027,6 +4275,7 @@ class MedicationScheduleRow extends DataClass
       glutenStatus: serializer.fromJson<String>(json['glutenStatus']),
       active: serializer.fromJson<bool>(json['active']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      photoId: serializer.fromJson<String?>(json['photoId']),
     );
   }
   @override
@@ -4040,6 +4289,7 @@ class MedicationScheduleRow extends DataClass
       'glutenStatus': serializer.toJson<String>(glutenStatus),
       'active': serializer.toJson<bool>(active),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'photoId': serializer.toJson<String?>(photoId),
     };
   }
 
@@ -4051,6 +4301,7 @@ class MedicationScheduleRow extends DataClass
     String? glutenStatus,
     bool? active,
     DateTime? createdAt,
+    Value<String?> photoId = const Value.absent(),
   }) => MedicationScheduleRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -4059,6 +4310,7 @@ class MedicationScheduleRow extends DataClass
     glutenStatus: glutenStatus ?? this.glutenStatus,
     active: active ?? this.active,
     createdAt: createdAt ?? this.createdAt,
+    photoId: photoId.present ? photoId.value : this.photoId,
   );
   MedicationScheduleRow copyWithCompanion(
     MedicationScheduleRowsCompanion data,
@@ -4073,6 +4325,7 @@ class MedicationScheduleRow extends DataClass
           : this.glutenStatus,
       active: data.active.present ? data.active.value : this.active,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      photoId: data.photoId.present ? data.photoId.value : this.photoId,
     );
   }
 
@@ -4085,14 +4338,23 @@ class MedicationScheduleRow extends DataClass
           ..write('times: $times, ')
           ..write('glutenStatus: $glutenStatus, ')
           ..write('active: $active, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('photoId: $photoId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, dose, times, glutenStatus, active, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    dose,
+    times,
+    glutenStatus,
+    active,
+    createdAt,
+    photoId,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4103,7 +4365,8 @@ class MedicationScheduleRow extends DataClass
           other.times == this.times &&
           other.glutenStatus == this.glutenStatus &&
           other.active == this.active &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.photoId == this.photoId);
 }
 
 class MedicationScheduleRowsCompanion
@@ -4115,6 +4378,7 @@ class MedicationScheduleRowsCompanion
   final Value<String> glutenStatus;
   final Value<bool> active;
   final Value<DateTime> createdAt;
+  final Value<String?> photoId;
   final Value<int> rowid;
   const MedicationScheduleRowsCompanion({
     this.id = const Value.absent(),
@@ -4124,6 +4388,7 @@ class MedicationScheduleRowsCompanion
     this.glutenStatus = const Value.absent(),
     this.active = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.photoId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MedicationScheduleRowsCompanion.insert({
@@ -4134,6 +4399,7 @@ class MedicationScheduleRowsCompanion
     this.glutenStatus = const Value.absent(),
     this.active = const Value.absent(),
     required DateTime createdAt,
+    this.photoId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -4146,6 +4412,7 @@ class MedicationScheduleRowsCompanion
     Expression<String>? glutenStatus,
     Expression<bool>? active,
     Expression<DateTime>? createdAt,
+    Expression<String>? photoId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4156,6 +4423,7 @@ class MedicationScheduleRowsCompanion
       if (glutenStatus != null) 'gluten_status': glutenStatus,
       if (active != null) 'active': active,
       if (createdAt != null) 'created_at': createdAt,
+      if (photoId != null) 'photo_id': photoId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4168,6 +4436,7 @@ class MedicationScheduleRowsCompanion
     Value<String>? glutenStatus,
     Value<bool>? active,
     Value<DateTime>? createdAt,
+    Value<String?>? photoId,
     Value<int>? rowid,
   }) {
     return MedicationScheduleRowsCompanion(
@@ -4178,6 +4447,7 @@ class MedicationScheduleRowsCompanion
       glutenStatus: glutenStatus ?? this.glutenStatus,
       active: active ?? this.active,
       createdAt: createdAt ?? this.createdAt,
+      photoId: photoId ?? this.photoId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4206,6 +4476,9 @@ class MedicationScheduleRowsCompanion
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (photoId.present) {
+      map['photo_id'] = Variable<String>(photoId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4222,6 +4495,7 @@ class MedicationScheduleRowsCompanion
           ..write('glutenStatus: $glutenStatus, ')
           ..write('active: $active, ')
           ..write('createdAt: $createdAt, ')
+          ..write('photoId: $photoId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5398,6 +5672,741 @@ class CareTeamRowsCompanion extends UpdateCompanion<CareTeamRow> {
   }
 }
 
+class $PhotoRowsTable extends PhotoRows
+    with TableInfo<$PhotoRowsTable, PhotoRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PhotoRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _byteSizeMeta = const VerificationMeta(
+    'byteSize',
+  );
+  @override
+  late final GeneratedColumn<int> byteSize = GeneratedColumn<int>(
+    'byte_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, fileName, byteSize, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'photo_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PhotoRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('byte_size')) {
+      context.handle(
+        _byteSizeMeta,
+        byteSize.isAcceptableOrUnknown(data['byte_size']!, _byteSizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_byteSizeMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PhotoRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PhotoRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      byteSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}byte_size'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PhotoRowsTable createAlias(String alias) {
+    return $PhotoRowsTable(attachedDatabase, alias);
+  }
+}
+
+class PhotoRow extends DataClass implements Insertable<PhotoRow> {
+  final String id;
+
+  /// File name inside the photos folder ('<id>.jpg'); the thumbnail
+  /// is '<id>_thumb.jpg' by convention.
+  final String fileName;
+
+  /// Byte size of the stored (downscaled) image file.
+  final int byteSize;
+  final DateTime createdAt;
+  const PhotoRow({
+    required this.id,
+    required this.fileName,
+    required this.byteSize,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['file_name'] = Variable<String>(fileName);
+    map['byte_size'] = Variable<int>(byteSize);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PhotoRowsCompanion toCompanion(bool nullToAbsent) {
+    return PhotoRowsCompanion(
+      id: Value(id),
+      fileName: Value(fileName),
+      byteSize: Value(byteSize),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PhotoRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PhotoRow(
+      id: serializer.fromJson<String>(json['id']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      byteSize: serializer.fromJson<int>(json['byteSize']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'fileName': serializer.toJson<String>(fileName),
+      'byteSize': serializer.toJson<int>(byteSize),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PhotoRow copyWith({
+    String? id,
+    String? fileName,
+    int? byteSize,
+    DateTime? createdAt,
+  }) => PhotoRow(
+    id: id ?? this.id,
+    fileName: fileName ?? this.fileName,
+    byteSize: byteSize ?? this.byteSize,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PhotoRow copyWithCompanion(PhotoRowsCompanion data) {
+    return PhotoRow(
+      id: data.id.present ? data.id.value : this.id,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      byteSize: data.byteSize.present ? data.byteSize.value : this.byteSize,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PhotoRow(')
+          ..write('id: $id, ')
+          ..write('fileName: $fileName, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, fileName, byteSize, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PhotoRow &&
+          other.id == this.id &&
+          other.fileName == this.fileName &&
+          other.byteSize == this.byteSize &&
+          other.createdAt == this.createdAt);
+}
+
+class PhotoRowsCompanion extends UpdateCompanion<PhotoRow> {
+  final Value<String> id;
+  final Value<String> fileName;
+  final Value<int> byteSize;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const PhotoRowsCompanion({
+    this.id = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.byteSize = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PhotoRowsCompanion.insert({
+    required String id,
+    required String fileName,
+    required int byteSize,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       fileName = Value(fileName),
+       byteSize = Value(byteSize),
+       createdAt = Value(createdAt);
+  static Insertable<PhotoRow> custom({
+    Expression<String>? id,
+    Expression<String>? fileName,
+    Expression<int>? byteSize,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (fileName != null) 'file_name': fileName,
+      if (byteSize != null) 'byte_size': byteSize,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PhotoRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? fileName,
+    Value<int>? byteSize,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return PhotoRowsCompanion(
+      id: id ?? this.id,
+      fileName: fileName ?? this.fileName,
+      byteSize: byteSize ?? this.byteSize,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (byteSize.present) {
+      map['byte_size'] = Variable<int>(byteSize.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PhotoRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('fileName: $fileName, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $NetworkCallRowsTable extends NetworkCallRows
+    with TableInfo<$NetworkCallRowsTable, NetworkCallRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NetworkCallRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endpointClassMeta = const VerificationMeta(
+    'endpointClass',
+  );
+  @override
+  late final GeneratedColumn<String> endpointClass = GeneratedColumn<String>(
+    'endpoint_class',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _detailMeta = const VerificationMeta('detail');
+  @override
+  late final GeneratedColumn<String> detail = GeneratedColumn<String>(
+    'detail',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _outcomeMeta = const VerificationMeta(
+    'outcome',
+  );
+  @override
+  late final GeneratedColumn<String> outcome = GeneratedColumn<String>(
+    'outcome',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('ok'),
+  );
+  static const VerificationMeta _responseBytesMeta = const VerificationMeta(
+    'responseBytes',
+  );
+  @override
+  late final GeneratedColumn<int> responseBytes = GeneratedColumn<int>(
+    'response_bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    at,
+    endpointClass,
+    detail,
+    outcome,
+    responseBytes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'network_call_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<NetworkCallRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('endpoint_class')) {
+      context.handle(
+        _endpointClassMeta,
+        endpointClass.isAcceptableOrUnknown(
+          data['endpoint_class']!,
+          _endpointClassMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_endpointClassMeta);
+    }
+    if (data.containsKey('detail')) {
+      context.handle(
+        _detailMeta,
+        detail.isAcceptableOrUnknown(data['detail']!, _detailMeta),
+      );
+    }
+    if (data.containsKey('outcome')) {
+      context.handle(
+        _outcomeMeta,
+        outcome.isAcceptableOrUnknown(data['outcome']!, _outcomeMeta),
+      );
+    }
+    if (data.containsKey('response_bytes')) {
+      context.handle(
+        _responseBytesMeta,
+        responseBytes.isAcceptableOrUnknown(
+          data['response_bytes']!,
+          _responseBytesMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  NetworkCallRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NetworkCallRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}at'],
+      )!,
+      endpointClass: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}endpoint_class'],
+      )!,
+      detail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}detail'],
+      )!,
+      outcome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}outcome'],
+      )!,
+      responseBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}response_bytes'],
+      ),
+    );
+  }
+
+  @override
+  $NetworkCallRowsTable createAlias(String alias) {
+    return $NetworkCallRowsTable(attachedDatabase, alias);
+  }
+}
+
+class NetworkCallRow extends DataClass implements Insertable<NetworkCallRow> {
+  final String id;
+  final DateTime at;
+
+  /// Call kind: 'barcode_lookup' (the Open Food Facts product call).
+  final String endpointClass;
+
+  /// What was sent: the barcode digits for a lookup.
+  final String detail;
+
+  /// 'ok', 'not_found', or 'error'.
+  final String outcome;
+
+  /// Response body size in bytes, when a response arrived.
+  final int? responseBytes;
+  const NetworkCallRow({
+    required this.id,
+    required this.at,
+    required this.endpointClass,
+    required this.detail,
+    required this.outcome,
+    this.responseBytes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['at'] = Variable<DateTime>(at);
+    map['endpoint_class'] = Variable<String>(endpointClass);
+    map['detail'] = Variable<String>(detail);
+    map['outcome'] = Variable<String>(outcome);
+    if (!nullToAbsent || responseBytes != null) {
+      map['response_bytes'] = Variable<int>(responseBytes);
+    }
+    return map;
+  }
+
+  NetworkCallRowsCompanion toCompanion(bool nullToAbsent) {
+    return NetworkCallRowsCompanion(
+      id: Value(id),
+      at: Value(at),
+      endpointClass: Value(endpointClass),
+      detail: Value(detail),
+      outcome: Value(outcome),
+      responseBytes: responseBytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responseBytes),
+    );
+  }
+
+  factory NetworkCallRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NetworkCallRow(
+      id: serializer.fromJson<String>(json['id']),
+      at: serializer.fromJson<DateTime>(json['at']),
+      endpointClass: serializer.fromJson<String>(json['endpointClass']),
+      detail: serializer.fromJson<String>(json['detail']),
+      outcome: serializer.fromJson<String>(json['outcome']),
+      responseBytes: serializer.fromJson<int?>(json['responseBytes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'at': serializer.toJson<DateTime>(at),
+      'endpointClass': serializer.toJson<String>(endpointClass),
+      'detail': serializer.toJson<String>(detail),
+      'outcome': serializer.toJson<String>(outcome),
+      'responseBytes': serializer.toJson<int?>(responseBytes),
+    };
+  }
+
+  NetworkCallRow copyWith({
+    String? id,
+    DateTime? at,
+    String? endpointClass,
+    String? detail,
+    String? outcome,
+    Value<int?> responseBytes = const Value.absent(),
+  }) => NetworkCallRow(
+    id: id ?? this.id,
+    at: at ?? this.at,
+    endpointClass: endpointClass ?? this.endpointClass,
+    detail: detail ?? this.detail,
+    outcome: outcome ?? this.outcome,
+    responseBytes: responseBytes.present
+        ? responseBytes.value
+        : this.responseBytes,
+  );
+  NetworkCallRow copyWithCompanion(NetworkCallRowsCompanion data) {
+    return NetworkCallRow(
+      id: data.id.present ? data.id.value : this.id,
+      at: data.at.present ? data.at.value : this.at,
+      endpointClass: data.endpointClass.present
+          ? data.endpointClass.value
+          : this.endpointClass,
+      detail: data.detail.present ? data.detail.value : this.detail,
+      outcome: data.outcome.present ? data.outcome.value : this.outcome,
+      responseBytes: data.responseBytes.present
+          ? data.responseBytes.value
+          : this.responseBytes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NetworkCallRow(')
+          ..write('id: $id, ')
+          ..write('at: $at, ')
+          ..write('endpointClass: $endpointClass, ')
+          ..write('detail: $detail, ')
+          ..write('outcome: $outcome, ')
+          ..write('responseBytes: $responseBytes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, at, endpointClass, detail, outcome, responseBytes);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NetworkCallRow &&
+          other.id == this.id &&
+          other.at == this.at &&
+          other.endpointClass == this.endpointClass &&
+          other.detail == this.detail &&
+          other.outcome == this.outcome &&
+          other.responseBytes == this.responseBytes);
+}
+
+class NetworkCallRowsCompanion extends UpdateCompanion<NetworkCallRow> {
+  final Value<String> id;
+  final Value<DateTime> at;
+  final Value<String> endpointClass;
+  final Value<String> detail;
+  final Value<String> outcome;
+  final Value<int?> responseBytes;
+  final Value<int> rowid;
+  const NetworkCallRowsCompanion({
+    this.id = const Value.absent(),
+    this.at = const Value.absent(),
+    this.endpointClass = const Value.absent(),
+    this.detail = const Value.absent(),
+    this.outcome = const Value.absent(),
+    this.responseBytes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  NetworkCallRowsCompanion.insert({
+    required String id,
+    required DateTime at,
+    required String endpointClass,
+    this.detail = const Value.absent(),
+    this.outcome = const Value.absent(),
+    this.responseBytes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       at = Value(at),
+       endpointClass = Value(endpointClass);
+  static Insertable<NetworkCallRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? at,
+    Expression<String>? endpointClass,
+    Expression<String>? detail,
+    Expression<String>? outcome,
+    Expression<int>? responseBytes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (at != null) 'at': at,
+      if (endpointClass != null) 'endpoint_class': endpointClass,
+      if (detail != null) 'detail': detail,
+      if (outcome != null) 'outcome': outcome,
+      if (responseBytes != null) 'response_bytes': responseBytes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  NetworkCallRowsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? at,
+    Value<String>? endpointClass,
+    Value<String>? detail,
+    Value<String>? outcome,
+    Value<int?>? responseBytes,
+    Value<int>? rowid,
+  }) {
+    return NetworkCallRowsCompanion(
+      id: id ?? this.id,
+      at: at ?? this.at,
+      endpointClass: endpointClass ?? this.endpointClass,
+      detail: detail ?? this.detail,
+      outcome: outcome ?? this.outcome,
+      responseBytes: responseBytes ?? this.responseBytes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (endpointClass.present) {
+      map['endpoint_class'] = Variable<String>(endpointClass.value);
+    }
+    if (detail.present) {
+      map['detail'] = Variable<String>(detail.value);
+    }
+    if (outcome.present) {
+      map['outcome'] = Variable<String>(outcome.value);
+    }
+    if (responseBytes.present) {
+      map['response_bytes'] = Variable<int>(responseBytes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NetworkCallRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('at: $at, ')
+          ..write('endpointClass: $endpointClass, ')
+          ..write('detail: $detail, ')
+          ..write('outcome: $outcome, ')
+          ..write('responseBytes: $responseBytes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5423,6 +6432,26 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TrustedProductRowsTable trustedProductRows =
       $TrustedProductRowsTable(this);
   late final $CareTeamRowsTable careTeamRows = $CareTeamRowsTable(this);
+  late final $PhotoRowsTable photoRows = $PhotoRowsTable(this);
+  late final $NetworkCallRowsTable networkCallRows = $NetworkCallRowsTable(
+    this,
+  );
+  late final Index idxSymptomLogsTimestamp = Index(
+    'idx_symptom_logs_timestamp',
+    'CREATE INDEX idx_symptom_logs_timestamp ON symptom_logs (timestamp)',
+  );
+  late final Index idxMealLogsTimestamp = Index(
+    'idx_meal_logs_timestamp',
+    'CREATE INDEX idx_meal_logs_timestamp ON meal_logs (timestamp)',
+  );
+  late final Index idxMedicationLogsTimestamp = Index(
+    'idx_medication_logs_timestamp',
+    'CREATE INDEX idx_medication_logs_timestamp ON medication_logs (timestamp)',
+  );
+  late final Index idxVitalLogsTimestamp = Index(
+    'idx_vital_logs_timestamp',
+    'CREATE INDEX idx_vital_logs_timestamp ON vital_logs (timestamp)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5442,6 +6471,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     recipeRows,
     trustedProductRows,
     careTeamRows,
+    photoRows,
+    networkCallRows,
+    idxSymptomLogsTimestamp,
+    idxMealLogsTimestamp,
+    idxMedicationLogsTimestamp,
+    idxVitalLogsTimestamp,
   ];
 }
 
@@ -5452,6 +6487,7 @@ typedef $$SymptomLogsTableCreateCompanionBuilder =
       required String symptom,
       required int severity,
       Value<String> notes,
+      Value<String?> photoId,
       Value<int> rowid,
     });
 typedef $$SymptomLogsTableUpdateCompanionBuilder =
@@ -5461,6 +6497,7 @@ typedef $$SymptomLogsTableUpdateCompanionBuilder =
       Value<String> symptom,
       Value<int> severity,
       Value<String> notes,
+      Value<String?> photoId,
       Value<int> rowid,
     });
 
@@ -5495,6 +6532,11 @@ class $$SymptomLogsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoId => $composableBuilder(
+    column: $table.photoId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5532,6 +6574,11 @@ class $$SymptomLogsTableOrderingComposer
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get photoId => $composableBuilder(
+    column: $table.photoId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SymptomLogsTableAnnotationComposer
@@ -5557,6 +6604,9 @@ class $$SymptomLogsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get photoId =>
+      $composableBuilder(column: $table.photoId, builder: (column) => column);
 }
 
 class $$SymptomLogsTableTableManager
@@ -5595,6 +6645,7 @@ class $$SymptomLogsTableTableManager
                 Value<String> symptom = const Value.absent(),
                 Value<int> severity = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String?> photoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SymptomLogsCompanion(
                 id: id,
@@ -5602,6 +6653,7 @@ class $$SymptomLogsTableTableManager
                 symptom: symptom,
                 severity: severity,
                 notes: notes,
+                photoId: photoId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5611,6 +6663,7 @@ class $$SymptomLogsTableTableManager
                 required String symptom,
                 required int severity,
                 Value<String> notes = const Value.absent(),
+                Value<String?> photoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SymptomLogsCompanion.insert(
                 id: id,
@@ -5618,6 +6671,7 @@ class $$SymptomLogsTableTableManager
                 symptom: symptom,
                 severity: severity,
                 notes: notes,
+                photoId: photoId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5654,6 +6708,7 @@ typedef $$MealLogsTableCreateCompanionBuilder =
       Value<bool> glutenFree,
       Value<bool> ateOut,
       Value<String> notes,
+      Value<String?> photoId,
       Value<int> rowid,
     });
 typedef $$MealLogsTableUpdateCompanionBuilder =
@@ -5665,6 +6720,7 @@ typedef $$MealLogsTableUpdateCompanionBuilder =
       Value<bool> glutenFree,
       Value<bool> ateOut,
       Value<String> notes,
+      Value<String?> photoId,
       Value<int> rowid,
     });
 
@@ -5709,6 +6765,11 @@ class $$MealLogsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoId => $composableBuilder(
+    column: $table.photoId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5756,6 +6817,11 @@ class $$MealLogsTableOrderingComposer
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get photoId => $composableBuilder(
+    column: $table.photoId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MealLogsTableAnnotationComposer
@@ -5789,6 +6855,9 @@ class $$MealLogsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get photoId =>
+      $composableBuilder(column: $table.photoId, builder: (column) => column);
 }
 
 class $$MealLogsTableTableManager
@@ -5826,6 +6895,7 @@ class $$MealLogsTableTableManager
                 Value<bool> glutenFree = const Value.absent(),
                 Value<bool> ateOut = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String?> photoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MealLogsCompanion(
                 id: id,
@@ -5835,6 +6905,7 @@ class $$MealLogsTableTableManager
                 glutenFree: glutenFree,
                 ateOut: ateOut,
                 notes: notes,
+                photoId: photoId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5846,6 +6917,7 @@ class $$MealLogsTableTableManager
                 Value<bool> glutenFree = const Value.absent(),
                 Value<bool> ateOut = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String?> photoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MealLogsCompanion.insert(
                 id: id,
@@ -5855,6 +6927,7 @@ class $$MealLogsTableTableManager
                 glutenFree: glutenFree,
                 ateOut: ateOut,
                 notes: notes,
+                photoId: photoId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5887,6 +6960,7 @@ typedef $$MedicationLogsTableCreateCompanionBuilder =
       required String dose,
       Value<String> notes,
       Value<String> status,
+      Value<String?> photoId,
       Value<int> rowid,
     });
 typedef $$MedicationLogsTableUpdateCompanionBuilder =
@@ -5897,6 +6971,7 @@ typedef $$MedicationLogsTableUpdateCompanionBuilder =
       Value<String> dose,
       Value<String> notes,
       Value<String> status,
+      Value<String?> photoId,
       Value<int> rowid,
     });
 
@@ -5936,6 +7011,11 @@ class $$MedicationLogsTableFilterComposer
 
   ColumnFilters<String> get status => $composableBuilder(
     column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoId => $composableBuilder(
+    column: $table.photoId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5978,6 +7058,11 @@ class $$MedicationLogsTableOrderingComposer
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get photoId => $composableBuilder(
+    column: $table.photoId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MedicationLogsTableAnnotationComposer
@@ -6006,6 +7091,9 @@ class $$MedicationLogsTableAnnotationComposer
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get photoId =>
+      $composableBuilder(column: $table.photoId, builder: (column) => column);
 }
 
 class $$MedicationLogsTableTableManager
@@ -6047,6 +7135,7 @@ class $$MedicationLogsTableTableManager
                 Value<String> dose = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String> status = const Value.absent(),
+                Value<String?> photoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MedicationLogsCompanion(
                 id: id,
@@ -6055,6 +7144,7 @@ class $$MedicationLogsTableTableManager
                 dose: dose,
                 notes: notes,
                 status: status,
+                photoId: photoId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6065,6 +7155,7 @@ class $$MedicationLogsTableTableManager
                 required String dose,
                 Value<String> notes = const Value.absent(),
                 Value<String> status = const Value.absent(),
+                Value<String?> photoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MedicationLogsCompanion.insert(
                 id: id,
@@ -6073,6 +7164,7 @@ class $$MedicationLogsTableTableManager
                 dose: dose,
                 notes: notes,
                 status: status,
+                photoId: photoId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6787,6 +7879,7 @@ typedef $$VitalLogsTableCreateCompanionBuilder =
       Value<int?> systolic,
       Value<int?> diastolic,
       Value<String> notes,
+      Value<String?> photoId,
       Value<int> rowid,
     });
 typedef $$VitalLogsTableUpdateCompanionBuilder =
@@ -6798,6 +7891,7 @@ typedef $$VitalLogsTableUpdateCompanionBuilder =
       Value<int?> systolic,
       Value<int?> diastolic,
       Value<String> notes,
+      Value<String?> photoId,
       Value<int> rowid,
     });
 
@@ -6842,6 +7936,11 @@ class $$VitalLogsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoId => $composableBuilder(
+    column: $table.photoId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6889,6 +7988,11 @@ class $$VitalLogsTableOrderingComposer
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get photoId => $composableBuilder(
+    column: $table.photoId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$VitalLogsTableAnnotationComposer
@@ -6920,6 +8024,9 @@ class $$VitalLogsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get photoId =>
+      $composableBuilder(column: $table.photoId, builder: (column) => column);
 }
 
 class $$VitalLogsTableTableManager
@@ -6957,6 +8064,7 @@ class $$VitalLogsTableTableManager
                 Value<int?> systolic = const Value.absent(),
                 Value<int?> diastolic = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String?> photoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VitalLogsCompanion(
                 id: id,
@@ -6966,6 +8074,7 @@ class $$VitalLogsTableTableManager
                 systolic: systolic,
                 diastolic: diastolic,
                 notes: notes,
+                photoId: photoId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6977,6 +8086,7 @@ class $$VitalLogsTableTableManager
                 Value<int?> systolic = const Value.absent(),
                 Value<int?> diastolic = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String?> photoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VitalLogsCompanion.insert(
                 id: id,
@@ -6986,6 +8096,7 @@ class $$VitalLogsTableTableManager
                 systolic: systolic,
                 diastolic: diastolic,
                 notes: notes,
+                photoId: photoId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7566,6 +8677,7 @@ typedef $$MedicationScheduleRowsTableCreateCompanionBuilder =
       Value<String> glutenStatus,
       Value<bool> active,
       required DateTime createdAt,
+      Value<String?> photoId,
       Value<int> rowid,
     });
 typedef $$MedicationScheduleRowsTableUpdateCompanionBuilder =
@@ -7577,6 +8689,7 @@ typedef $$MedicationScheduleRowsTableUpdateCompanionBuilder =
       Value<String> glutenStatus,
       Value<bool> active,
       Value<DateTime> createdAt,
+      Value<String?> photoId,
       Value<int> rowid,
     });
 
@@ -7621,6 +8734,11 @@ class $$MedicationScheduleRowsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoId => $composableBuilder(
+    column: $table.photoId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7668,6 +8786,11 @@ class $$MedicationScheduleRowsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get photoId => $composableBuilder(
+    column: $table.photoId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MedicationScheduleRowsTableAnnotationComposer
@@ -7701,6 +8824,9 @@ class $$MedicationScheduleRowsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get photoId =>
+      $composableBuilder(column: $table.photoId, builder: (column) => column);
 }
 
 class $$MedicationScheduleRowsTableTableManager
@@ -7756,6 +8882,7 @@ class $$MedicationScheduleRowsTableTableManager
                 Value<String> glutenStatus = const Value.absent(),
                 Value<bool> active = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> photoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MedicationScheduleRowsCompanion(
                 id: id,
@@ -7765,6 +8892,7 @@ class $$MedicationScheduleRowsTableTableManager
                 glutenStatus: glutenStatus,
                 active: active,
                 createdAt: createdAt,
+                photoId: photoId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7776,6 +8904,7 @@ class $$MedicationScheduleRowsTableTableManager
                 Value<String> glutenStatus = const Value.absent(),
                 Value<bool> active = const Value.absent(),
                 required DateTime createdAt,
+                Value<String?> photoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MedicationScheduleRowsCompanion.insert(
                 id: id,
@@ -7785,6 +8914,7 @@ class $$MedicationScheduleRowsTableTableManager
                 glutenStatus: glutenStatus,
                 active: active,
                 createdAt: createdAt,
+                photoId: photoId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -8470,6 +9600,410 @@ typedef $$CareTeamRowsTableProcessedTableManager =
       CareTeamRow,
       PrefetchHooks Function()
     >;
+typedef $$PhotoRowsTableCreateCompanionBuilder =
+    PhotoRowsCompanion Function({
+      required String id,
+      required String fileName,
+      required int byteSize,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$PhotoRowsTableUpdateCompanionBuilder =
+    PhotoRowsCompanion Function({
+      Value<String> id,
+      Value<String> fileName,
+      Value<int> byteSize,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$PhotoRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $PhotoRowsTable> {
+  $$PhotoRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PhotoRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PhotoRowsTable> {
+  $$PhotoRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PhotoRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PhotoRowsTable> {
+  $$PhotoRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<int> get byteSize =>
+      $composableBuilder(column: $table.byteSize, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$PhotoRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PhotoRowsTable,
+          PhotoRow,
+          $$PhotoRowsTableFilterComposer,
+          $$PhotoRowsTableOrderingComposer,
+          $$PhotoRowsTableAnnotationComposer,
+          $$PhotoRowsTableCreateCompanionBuilder,
+          $$PhotoRowsTableUpdateCompanionBuilder,
+          (PhotoRow, BaseReferences<_$AppDatabase, $PhotoRowsTable, PhotoRow>),
+          PhotoRow,
+          PrefetchHooks Function()
+        > {
+  $$PhotoRowsTableTableManager(_$AppDatabase db, $PhotoRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PhotoRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PhotoRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PhotoRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<int> byteSize = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PhotoRowsCompanion(
+                id: id,
+                fileName: fileName,
+                byteSize: byteSize,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String fileName,
+                required int byteSize,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PhotoRowsCompanion.insert(
+                id: id,
+                fileName: fileName,
+                byteSize: byteSize,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PhotoRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PhotoRowsTable,
+      PhotoRow,
+      $$PhotoRowsTableFilterComposer,
+      $$PhotoRowsTableOrderingComposer,
+      $$PhotoRowsTableAnnotationComposer,
+      $$PhotoRowsTableCreateCompanionBuilder,
+      $$PhotoRowsTableUpdateCompanionBuilder,
+      (PhotoRow, BaseReferences<_$AppDatabase, $PhotoRowsTable, PhotoRow>),
+      PhotoRow,
+      PrefetchHooks Function()
+    >;
+typedef $$NetworkCallRowsTableCreateCompanionBuilder =
+    NetworkCallRowsCompanion Function({
+      required String id,
+      required DateTime at,
+      required String endpointClass,
+      Value<String> detail,
+      Value<String> outcome,
+      Value<int?> responseBytes,
+      Value<int> rowid,
+    });
+typedef $$NetworkCallRowsTableUpdateCompanionBuilder =
+    NetworkCallRowsCompanion Function({
+      Value<String> id,
+      Value<DateTime> at,
+      Value<String> endpointClass,
+      Value<String> detail,
+      Value<String> outcome,
+      Value<int?> responseBytes,
+      Value<int> rowid,
+    });
+
+class $$NetworkCallRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $NetworkCallRowsTable> {
+  $$NetworkCallRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endpointClass => $composableBuilder(
+    column: $table.endpointClass,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get detail => $composableBuilder(
+    column: $table.detail,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get outcome => $composableBuilder(
+    column: $table.outcome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get responseBytes => $composableBuilder(
+    column: $table.responseBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$NetworkCallRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $NetworkCallRowsTable> {
+  $$NetworkCallRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endpointClass => $composableBuilder(
+    column: $table.endpointClass,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get detail => $composableBuilder(
+    column: $table.detail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get outcome => $composableBuilder(
+    column: $table.outcome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get responseBytes => $composableBuilder(
+    column: $table.responseBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$NetworkCallRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NetworkCallRowsTable> {
+  $$NetworkCallRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get endpointClass => $composableBuilder(
+    column: $table.endpointClass,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get detail =>
+      $composableBuilder(column: $table.detail, builder: (column) => column);
+
+  GeneratedColumn<String> get outcome =>
+      $composableBuilder(column: $table.outcome, builder: (column) => column);
+
+  GeneratedColumn<int> get responseBytes => $composableBuilder(
+    column: $table.responseBytes,
+    builder: (column) => column,
+  );
+}
+
+class $$NetworkCallRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $NetworkCallRowsTable,
+          NetworkCallRow,
+          $$NetworkCallRowsTableFilterComposer,
+          $$NetworkCallRowsTableOrderingComposer,
+          $$NetworkCallRowsTableAnnotationComposer,
+          $$NetworkCallRowsTableCreateCompanionBuilder,
+          $$NetworkCallRowsTableUpdateCompanionBuilder,
+          (
+            NetworkCallRow,
+            BaseReferences<
+              _$AppDatabase,
+              $NetworkCallRowsTable,
+              NetworkCallRow
+            >,
+          ),
+          NetworkCallRow,
+          PrefetchHooks Function()
+        > {
+  $$NetworkCallRowsTableTableManager(
+    _$AppDatabase db,
+    $NetworkCallRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NetworkCallRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$NetworkCallRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$NetworkCallRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> at = const Value.absent(),
+                Value<String> endpointClass = const Value.absent(),
+                Value<String> detail = const Value.absent(),
+                Value<String> outcome = const Value.absent(),
+                Value<int?> responseBytes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => NetworkCallRowsCompanion(
+                id: id,
+                at: at,
+                endpointClass: endpointClass,
+                detail: detail,
+                outcome: outcome,
+                responseBytes: responseBytes,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime at,
+                required String endpointClass,
+                Value<String> detail = const Value.absent(),
+                Value<String> outcome = const Value.absent(),
+                Value<int?> responseBytes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => NetworkCallRowsCompanion.insert(
+                id: id,
+                at: at,
+                endpointClass: endpointClass,
+                detail: detail,
+                outcome: outcome,
+                responseBytes: responseBytes,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$NetworkCallRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $NetworkCallRowsTable,
+      NetworkCallRow,
+      $$NetworkCallRowsTableFilterComposer,
+      $$NetworkCallRowsTableOrderingComposer,
+      $$NetworkCallRowsTableAnnotationComposer,
+      $$NetworkCallRowsTableCreateCompanionBuilder,
+      $$NetworkCallRowsTableUpdateCompanionBuilder,
+      (
+        NetworkCallRow,
+        BaseReferences<_$AppDatabase, $NetworkCallRowsTable, NetworkCallRow>,
+      ),
+      NetworkCallRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -8505,4 +10039,8 @@ class $AppDatabaseManager {
       $$TrustedProductRowsTableTableManager(_db, _db.trustedProductRows);
   $$CareTeamRowsTableTableManager get careTeamRows =>
       $$CareTeamRowsTableTableManager(_db, _db.careTeamRows);
+  $$PhotoRowsTableTableManager get photoRows =>
+      $$PhotoRowsTableTableManager(_db, _db.photoRows);
+  $$NetworkCallRowsTableTableManager get networkCallRows =>
+      $$NetworkCallRowsTableTableManager(_db, _db.networkCallRows);
 }

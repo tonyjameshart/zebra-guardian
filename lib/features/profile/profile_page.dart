@@ -9,7 +9,9 @@ import '../../theme.dart';
 import '../billing/entitlement.dart';
 import '../billing/plus_page.dart';
 import '../voice/voice_text_field.dart';
+import '../care/backup_section.dart';
 import '../packs/condition_pack.dart';
+import 'privacy_page.dart';
 import 'theme_picker.dart';
 import 'watchlist_section.dart';
 
@@ -368,6 +370,29 @@ class _ProfilePageState extends State<ProfilePage> {
               subtitle: const Text(
                 'Password-protected export and restore live in the '
                 'Care tab, under Backup and restore.',
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(
+              left: AppSpacing.sm,
+              top: AppSpacing.xs,
+            ),
+            child: LastBackupLine(repository: widget.repository),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          // Privacy receipt (v17 change set 4): the network-activity
+          // ledger, one tap from Profile.
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: Text(context.strings.privacySectionTitle),
+              subtitle: Text(context.strings.privacySectionBody),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => PrivacyPage(repository: widget.repository),
+                ),
               ),
             ),
           ),

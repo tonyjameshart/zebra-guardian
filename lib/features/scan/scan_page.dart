@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/a11y.dart';
 import '../../core/database/log_repository.dart';
+import '../../core/models/allergy_profile.dart';
 import '../../core/models/product.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
@@ -10,6 +13,7 @@ import '../voice/voice_text_field.dart';
 import 'open_food_facts.dart';
 import 'trusted_product.dart';
 import 'verdict_engine.dart';
+import 'verdict_provenance.dart';
 
 /// Scan: point the camera at a barcode (or type it), look the product
 /// up, and get a label-information verdict against the user's allergy
@@ -52,6 +56,14 @@ class _ScanPageState extends State<ScanPage> {
   Verdict? _verdict;
   bool _fromCache = false;
   String? _error;
+
+  /// The profile the current verdict was computed against, kept so
+  /// the provenance facts and any refresh recompute use exactly the
+  /// same inputs.
+  AllergyProfile? _profile;
+
+  /// A manual or background data refresh is in flight.
+  bool _refreshing = false;
 
   /// The user's stored trust for the scanned barcode, if any
   /// (my-safe-foods). Shown alongside the verdict, never instead of
@@ -113,9 +125,18 @@ class _ScanPageState extends State<ScanPage> {
         _product = product;
         _verdict = verdict;
         _trusted = trusted;
+        _profile = profile;
         _fromCache = wasCached;
         _phase = _Phase.result;
       });
+      if (wasCached) {
+        // The cache answered instantly; now check the source for
+        // newer label data in the background (v17 cache finish).
+        // If the data changed, the verdict and the trust state are
+        // recomputed from it, which is also what makes a trusted
+        // product able to go stale while the user is looking at it.
+        unawaited(_refreshData(silent: true));
+      }
       // The verdict is the whole point of the scan: speak it, so a
       // low-vision user hears it without hunting for the card.
       announceForScreenReader(
@@ -149,12 +170,64 @@ class _ScanPageState extends State<ScanPage> {
     }
   }
 
+  /// Refreshes the label data for the current barcode from the
+  /// source, bypassing the cache, and recomputes the verdict and
+  /// trust state from whatever comes back. Silent mode (the
+  /// automatic background refresh after a cache hit) never interrupts
+  /// the user: failures keep the data already on screen, and the
+  /// screen updates only when fresh data actually arrived.
+  Future<void> _refreshData({required bool silent}) async {
+    final barcode = _barcode;
+    final profile = _profile;
+    if (barcode == null || profile == null || _refreshing) return;
+    setState(() => _refreshing = true);
+    try {
+      final fresh = await _lookup.refresh(barcode);
+      if (!mounted || _barcode != barcode || _phase != _Phase.result) {
+        return;
+      }
+      if (fresh == null) {
+        if (!silent) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(context.strings.scanNotFoundBody(barcode)),
+            ),
+          );
+        }
+        return;
+      }
+      final trusted = await widget.repository.trustedProduct(barcode);
+      if (!mounted || _barcode != barcode) return;
+      setState(() {
+        _product = fresh;
+        _verdict = _engine.evaluate(fresh.label, profile);
+        _trusted = trusted;
+        _fromCache = false;
+      });
+      if (!silent) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.strings.dataRefreshedSnack)),
+        );
+      }
+    } catch (_) {
+      // A failed refresh never takes the current result away.
+      if (!silent && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.strings.scanFailedBody)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
   Future<void> _scanAnother() async {
     setState(() {
       _phase = _Phase.scanning;
       _product = null;
       _verdict = null;
       _trusted = null;
+      _profile = null;
       _barcode = null;
     });
     try {
@@ -557,6 +630,35 @@ class _ScanPageState extends State<ScanPage> {
                   context.strings.sourceLine(_fromCache),
                   style: theme.textTheme.bodySmall,
                 ),
+                const SizedBox(height: AppSpacing.xs),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        dataAgeText(
+                          context.strings,
+                          DateTime.now().difference(product.fetchedAt),
+                        ),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                    if (_refreshing)
+                      const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    else
+                      TextButton.icon(
+                        onPressed: () => _refreshData(silent: false),
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: Text(context.strings.refreshDataAction),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -631,6 +733,54 @@ class _ScanPageState extends State<ScanPage> {
           ),
         ),
         ..._trustSection(context),
+        const SizedBox(height: AppSpacing.md),
+        // Why this verdict (v17 change set 4): the shown work behind
+        // the verdict card, one plain fact per line, computed from
+        // the same inputs the engine used.
+        if (_profile != null)
+          Card(
+            child: ExpansionTile(
+              title: Text(
+                context.strings.whyThisVerdict,
+                style: theme.textTheme.titleMedium,
+              ),
+              childrenPadding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              children: [
+                for (final fact in buildProvenanceFacts(
+                  verdict: verdict,
+                  label: product.label,
+                  profile: _profile!,
+                  fetchedAt: product.fetchedAt,
+                ))
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('• '),
+                        Expanded(
+                          child: Text(
+                            provenanceFactText(
+                              context.strings,
+                              fact,
+                              allergenDisplay: (label) => _allergenDisplay(
+                                context.strings,
+                                label,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
         const SizedBox(height: AppSpacing.md),
         Card(
           child: Padding(

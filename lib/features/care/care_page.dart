@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/database/log_repository.dart';
 import '../../core/models/log_entries.dart';
+import '../../core/patterns/digest.dart';
 import '../../core/patterns/pattern_detector.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
@@ -13,8 +14,9 @@ import '../evidence/doctor_report_pdf.dart';
 import '../evidence/fhir_export_service.dart';
 import '../evidence/report_language.dart';
 import '../evidence/research_export_service.dart';
-import '../import/import_mychart_page.dart';
+import '../import/document_import.dart';
 import '../import/mychart_care_team.dart';
+import '../import/universal_import_page.dart';
 import 'backup_section.dart';
 import 'care_team.dart';
 import 'doctor_report_pdf_page.dart';
@@ -128,6 +130,12 @@ class _CarePageState extends State<CarePage> {
           findings: findings,
           generatedAt: now,
           language: _builtReportLanguage,
+          digest: buildWeeklyDigest(
+            symptoms: symptoms,
+            meals: meals,
+            findings: findings,
+            now: now,
+          ),
         );
       case _ExportFormat.fhirJson:
         result = const FhirExportService().buildBundleJson(
@@ -189,6 +197,11 @@ class _CarePageState extends State<CarePage> {
       findings: _lastFindings,
       generatedAt: DateTime.now(),
       language: _builtReportLanguage,
+      digest: buildWeeklyDigest(
+        symptoms: _lastSymptoms,
+        meals: _lastMeals,
+        findings: _lastFindings,
+      ),
     );
     final bytes = await buildDoctorReportPdf(model);
     if (!mounted) return;
@@ -209,9 +222,9 @@ class _CarePageState extends State<CarePage> {
   }
 
   Future<void> _openImport() async {
-    final result = await Navigator.of(context).push<MyChartImportResult>(
+    final result = await Navigator.of(context).push<UniversalImportResult>(
       MaterialPageRoute(
-        builder: (_) => ImportMyChartPage(repository: widget.repository),
+        builder: (_) => UniversalImportPage(repository: widget.repository),
       ),
     );
     if (!mounted || result == null) return;
@@ -227,12 +240,13 @@ class _CarePageState extends State<CarePage> {
     );
   }
 
-  /// Display label for a stored care-team role: the two roles the
-  /// MyChart parser assigns get string-table labels; a specialty
-  /// from the export displays as stored.
+  /// Display label for a stored care-team role: the roles the
+  /// parsers assign get string-table labels; a specialty from the
+  /// export displays as stored.
   String _roleDisplay(AppStrings s, String role) {
     if (role == pcpRole) return s.primaryCareRole;
     if (role == prescriberRole) return s.prescriberRole;
+    if (role == pharmacyRole) return s.pharmacyRole;
     return role;
   }
 

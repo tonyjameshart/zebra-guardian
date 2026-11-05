@@ -76,7 +76,9 @@ void main() {
       expect(AppStrings.es.trustThisProduct, 'Confío en este producto');
       expect(AppStrings.es.cameraUnsupported,
           isNot(AppStrings.en.cameraUnsupported));
-      expect(AppStrings.es.importFromMychart, 'Importar de MyChart');
+      // v17: the import card opens the universal import, so the
+      // label is the records door, not the MyChart name.
+      expect(AppStrings.es.importFromMychart, 'Importar registros');
     });
 
     test('pack factors and watchlists carry parallel Spanish labels', () {

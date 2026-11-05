@@ -60,7 +60,10 @@ void main() {
       findings: [finding],
       generatedAt: DateTime(2026, 11, 1),
     );
-    expect(model.patternLines.single, finding.summary);
+    // v17: each summary is followed by its shown-work evidence line.
+    expect(model.patternLines.first, finding.summary);
+    expect(model.patternLines, hasLength(2));
+    expect(model.patternLines[1], contains('3 of 4'));
     expect(model.dateRangeLine, 'Covers: No entries logged yet');
   });
 

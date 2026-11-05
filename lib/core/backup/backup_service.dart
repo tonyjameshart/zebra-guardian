@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 
 import '../database/log_repository.dart';
+import '../models/stored_photo.dart';
+import '../photos/photo_store.dart';
 
 /// A backup failure the UI can show plainly: wrong password, damaged
 /// file, or a file that is not a Zebra Guardian backup at all.
@@ -15,6 +17,33 @@ class BackupException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// A decrypted, validated backup, opened for inspection before any
+/// restore decision (v17). The restore screen uses this to warn
+/// about photo volume before replacing the store; the restore itself
+/// then runs from the same decoded payload, so what was inspected is
+/// exactly what gets restored.
+class BackupInspection {
+  const BackupInspection({
+    required this.exportedAt,
+    required this.data,
+    required this.photoBytes,
+    required this.photoCount,
+    required this.photoTotalBytes,
+  });
+
+  final DateTime? exportedAt;
+
+  /// The store dump (repository JSON shapes).
+  final Map<String, dynamic> data;
+
+  /// Photo id to base64 image bytes, for the photos whose bytes were
+  /// embedded in the backup. Empty for backups made before v17.
+  final Map<String, String> photoBytes;
+
+  final int photoCount;
+  final int photoTotalBytes;
 }
 
 /// Password-protected backup and restore for device transfers.
@@ -51,16 +80,34 @@ class BackupService {
 
   Future<Uint8List> exportBackup(
     LogRepository repository,
-    String password,
-  ) async {
+    String password, {
+    PhotoStore? photoStore,
+  }) async {
     if (password.isEmpty) {
       throw const BackupException('Choose a password for the backup.');
+    }
+    final data = await repository.dumpAllData();
+    // Photo bytes ride inside the encrypted payload next to the
+    // metadata (v17): a backup that lost the pictures would quietly
+    // break every photo reference in it. The format version stays 1:
+    // older builds ignore the extra key, newer ones restore the
+    // files from it.
+    final photoBytes = <String, String>{};
+    if (photoStore != null) {
+      for (final raw in (data['photos'] as List?) ?? const []) {
+        final meta = StoredPhoto.fromJson(
+          (raw as Map).cast<String, dynamic>(),
+        );
+        final bytes = await photoStore.bytesFor(meta.id);
+        if (bytes != null) photoBytes[meta.id] = base64Encode(bytes);
+      }
     }
     final payload = <String, dynamic>{
       'format': 'zebra-guardian-backup',
       'version': formatVersion,
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
-      'data': await repository.dumpAllData(),
+      'data': data,
+      if (photoBytes.isNotEmpty) 'photoBytes': photoBytes,
     };
     final plain = utf8.encode(jsonEncode(payload));
 
@@ -86,8 +133,71 @@ class BackupService {
     return out.toBytes();
   }
 
+  /// Decrypts and validates [bytes] WITHOUT touching the store, so
+  /// the caller can show what the backup holds (notably its photo
+  /// volume) and confirm before [restoreInspected] runs.
+  Future<BackupInspection> inspectBackup(
+    Uint8List bytes,
+    String password,
+  ) async {
+    final payload = await _decrypt(bytes, password);
+    final data = (payload['data'] as Map).cast<String, dynamic>();
+    final photos = [
+      for (final raw in (data['photos'] as List?) ?? const [])
+        StoredPhoto.fromJson((raw as Map).cast<String, dynamic>()),
+    ];
+    final photoBytes = <String, String>{
+      for (final e in ((payload['photoBytes'] as Map?) ?? const {}).entries)
+        e.key as String: e.value as String,
+    };
+    return BackupInspection(
+      exportedAt: DateTime.tryParse(payload['exportedAt'] as String? ?? ''),
+      data: data,
+      photoBytes: photoBytes,
+      photoCount: photos.length,
+      photoTotalBytes: photos.fold<int>(0, (sum, p) => sum + p.byteSize),
+    );
+  }
+
+  /// Restores a previously inspected backup: the store replace runs
+  /// in one transaction, then the embedded photo files are written
+  /// back (each write is best-effort; a photo that fails leaves a
+  /// reference readers treat as "no photo", never a broken record).
+  Future<void> restoreInspected(
+    LogRepository repository,
+    BackupInspection inspection, {
+    PhotoStore? photoStore,
+  }) async {
+    await repository.restoreAllData(inspection.data);
+    if (photoStore != null && inspection.photoBytes.isNotEmpty) {
+      for (final raw in (inspection.data['photos'] as List?) ?? const []) {
+        final meta = StoredPhoto.fromJson(
+          (raw as Map).cast<String, dynamic>(),
+        );
+        final encoded = inspection.photoBytes[meta.id];
+        if (encoded == null) continue;
+        try {
+          await photoStore.restoreFile(meta, base64Decode(encoded));
+        } catch (_) {
+          // Damaged photo bytes never block the record restore.
+        }
+      }
+    }
+  }
+
   Future<void> importBackup(
     LogRepository repository,
+    Uint8List bytes,
+    String password, {
+    PhotoStore? photoStore,
+  }) async {
+    final inspection = await inspectBackup(bytes, password);
+    await restoreInspected(repository, inspection, photoStore: photoStore);
+  }
+
+  /// The decrypt-and-validate half of import, unchanged since format
+  /// version 1: header checks, AEAD verification, payload shape.
+  Future<Map<String, dynamic>> _decrypt(
     Uint8List bytes,
     String password,
   ) async {
@@ -142,10 +252,6 @@ class BackupService {
         payload['data'] is! Map) {
       throw const BackupException('The backup file is damaged.');
     }
-
-    // Decryption and validation are complete; only now touch the store.
-    await repository.restoreAllData(
-      (payload['data'] as Map).cast<String, dynamic>(),
-    );
+    return payload;
   }
 }

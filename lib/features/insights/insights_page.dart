@@ -171,6 +171,22 @@ class _InsightsPageState extends State<InsightsPage> {
                                 ),
                                 const SizedBox(height: AppSpacing.xs),
                                 Text(finding.summary),
+                                // Shown work (v17 change set 4): the
+                                // counts and the confidence band, so
+                                // the finding never asks to be taken
+                                // on faith.
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  '${s.findingEvidenceCounts(finding.hits, finding.episodes, (finding.share * 100).round())} '
+                                  '${switch (finding.confidence) {
+                                    FindingConfidence.strong => s.confidenceStrong,
+                                    FindingConfidence.moderate => s.confidenceModerate,
+                                    FindingConfidence.early => s.confidenceEarly,
+                                  }}.',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall,
+                                ),
                               ],
                             ),
                           ),

@@ -7,8 +7,61 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/backup/backup_service.dart';
 import '../../core/database/log_repository.dart';
+import '../../core/photos/photo_store.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
+
+/// The quiet backup-age line (v17 change set 3): when the last
+/// backup was made, or that none has been. It appears under the
+/// backup buttons here and on the Profile backup card. It is a
+/// line of text, never a popup, never a badge, and it never appears
+/// on Today: a backup reminder should be findable, not nagging.
+class LastBackupLine extends StatelessWidget {
+  const LastBackupLine({super.key, required this.repository});
+
+  final LogRepository repository;
+
+  /// The setting key the export flow writes after a backup succeeds.
+  static const String settingKey = 'last_backup_at';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    final theme = Theme.of(context);
+    return StreamBuilder<String?>(
+      stream: repository.watchSetting(settingKey),
+      builder: (context, snapshot) {
+        final raw = snapshot.data;
+        final at = raw == null ? null : DateTime.tryParse(raw);
+        if (at == null) {
+          return Text(s.noBackupYet, style: theme.textTheme.bodySmall);
+        }
+        final now = DateTime.now();
+        final days = DateTime(now.year, now.month, now.day)
+            .difference(DateTime(at.year, at.month, at.day))
+            .inDays;
+        final line = days <= 0
+            ? s.lastBackupToday
+            : days == 1
+                ? s.lastBackupOneDay
+                : s.lastBackupDays(days);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(line, style: theme.textTheme.bodySmall),
+            if (days > 30)
+              Text(
+                s.backupOldWarning,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: context.tokens.caution,
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
 
 /// Backup and restore for moving to a new device. The backup file is
 /// encrypted with a password the user chooses (PBKDF2 + AES-GCM); the
@@ -99,7 +152,16 @@ class _BackupSectionState extends State<BackupSection> {
     if (password == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      final bytes = await _service.exportBackup(widget.repository, password);
+      final bytes = await _service.exportBackup(
+        widget.repository,
+        password,
+        photoStore: PhotoStore(widget.repository),
+      );
+      // The backup exists now; record when, for the quiet age line.
+      await widget.repository.setSetting(
+        LastBackupLine.settingKey,
+        DateTime.now().toIso8601String(),
+      );
       final folder = await getApplicationDocumentsDirectory();
       final now = DateTime.now();
       final stamp =
@@ -142,11 +204,44 @@ class _BackupSectionState extends State<BackupSection> {
     final password = await _askPassword(confirmField: false);
     if (password == null || !mounted) return;
 
+    // Inspect before confirming (v17): the backup is decrypted and
+    // validated first, so a backup carrying a large photo library
+    // says so BEFORE anything is replaced, not after.
+    setState(() => _busy = true);
+    final BackupInspection inspection;
+    try {
+      inspection = await _service.inspectBackup(bytes, password);
+    } on BackupException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _snack(e.message);
+      return;
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _snack(context.strings.backupImportFailed('$e'));
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+
+    final photoMb =
+        (inspection.photoTotalBytes / (1024 * 1024)).ceil();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(context.strings.replaceEverythingTitle),
-        content: Text(context.strings.replaceEverythingBody),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(context.strings.replaceEverythingBody),
+            if (inspection.photoTotalBytes > 10 * 1024 * 1024) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(context.strings.backupPhotosWarning(photoMb)),
+            ],
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -163,7 +258,11 @@ class _BackupSectionState extends State<BackupSection> {
 
     setState(() => _busy = true);
     try {
-      await _service.importBackup(widget.repository, bytes, password);
+      await _service.restoreInspected(
+        widget.repository,
+        inspection,
+        photoStore: PhotoStore(widget.repository),
+      );
       if (!mounted) return;
       setState(() => _busy = false);
       _snack(context.strings.backupRestored);
@@ -210,6 +309,8 @@ class _BackupSectionState extends State<BackupSection> {
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.sm),
+        LastBackupLine(repository: widget.repository),
         if (_busy) ...[
           const SizedBox(height: AppSpacing.md),
           const Center(child: CircularProgressIndicator()),

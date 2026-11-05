@@ -11,6 +11,7 @@ part 'app_database.g.dart';
 
 /// Symptom log rows. Row class: SymptomLog (kept distinct from the core
 /// SymptomEntry model on purpose).
+@TableIndex(name: 'idx_symptom_logs_timestamp', columns: {#timestamp})
 class SymptomLogs extends Table {
   TextColumn get id => text()();
   DateTimeColumn get timestamp => dateTime()();
@@ -18,11 +19,16 @@ class SymptomLogs extends Table {
   IntColumn get severity => integer()();
   TextColumn get notes => text().withDefault(const Constant(''))();
 
+  /// Attached photo (schema v9), a [PhotoRows] id or null. Photos are
+  /// files next to the store; the row is the reference.
+  TextColumn get photoId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
 
 /// Meal log rows. Foods are stored as a JSON-encoded string list.
+@TableIndex(name: 'idx_meal_logs_timestamp', columns: {#timestamp})
 class MealLogs extends Table {
   TextColumn get id => text()();
   DateTimeColumn get timestamp => dateTime()();
@@ -33,11 +39,15 @@ class MealLogs extends Table {
   BoolColumn get ateOut => boolean().withDefault(const Constant(false))();
   TextColumn get notes => text().withDefault(const Constant(''))();
 
+  /// Attached photo (schema v9), a [PhotoRows] id or null.
+  TextColumn get photoId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
 
 /// Medication log rows.
+@TableIndex(name: 'idx_medication_logs_timestamp', columns: {#timestamp})
 class MedicationLogs extends Table {
   TextColumn get id => text()();
   DateTimeColumn get timestamp => dateTime()();
@@ -47,6 +57,10 @@ class MedicationLogs extends Table {
 
   /// 'taken' or 'skipped' (medication pack, schema v6).
   TextColumn get status => text().withDefault(const Constant('taken'))();
+
+  /// Attached photo (schema v9), a [PhotoRows] id or null: the
+  /// bottle-label photo a dose was logged from, when it was.
+  TextColumn get photoId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -64,6 +78,11 @@ class MedicationScheduleRows extends Table {
       text().withDefault(const Constant('not_checked'))();
   BoolColumn get active => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime()();
+
+  /// Attached photo (schema v9), a [PhotoRows] id or null: a bottle
+  /// label photo kept with the medication at import, when the user
+  /// chose to keep one.
+  TextColumn get photoId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -143,6 +162,7 @@ class CareTeamRows extends Table {
 /// Vitals readings: heart rate and blood pressure with the body
 /// position at the time (lying, sitting, standing), so positional
 /// changes can be captured for the POTS pack.
+@TableIndex(name: 'idx_vital_logs_timestamp', columns: {#timestamp})
 class VitalLogs extends Table {
   TextColumn get id => text()();
   DateTimeColumn get timestamp => dateTime()();
@@ -152,6 +172,10 @@ class VitalLogs extends Table {
   IntColumn get systolic => integer().nullable()();
   IntColumn get diastolic => integer().nullable()();
   TextColumn get notes => text().withDefault(const Constant(''))();
+
+  /// Attached photo (schema v9), a [PhotoRows] id or null: the cuff
+  /// display photo a reading was taken from, when it was.
+  TextColumn get photoId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -220,6 +244,56 @@ class FavoriteRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Stored photos (schema v9): the metadata half of the photo-storage
+/// foundation. The image bytes live as files in the app's documents
+/// folder (downscaled on save, with a cached thumbnail beside each);
+/// this row is what log entries reference by id, what the backup
+/// format records sizes from, and what restore uses to write the
+/// files back. The store stays the encrypted source of truth for
+/// which photos exist.
+class PhotoRows extends Table {
+  TextColumn get id => text()();
+
+  /// File name inside the photos folder (the photo's id with a .jpg
+  /// extension); the thumbnail appends _thumb before the extension.
+  TextColumn get fileName => text()();
+
+  /// Byte size of the stored (downscaled) image file.
+  IntColumn get byteSize => integer()();
+
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// The privacy-receipt ledger (schema v9): every network call the
+/// app makes, recorded locally so the user can see exactly what left
+/// the phone. Barcode lookups are the app's only network traffic;
+/// each row is one call: when, what kind of call, what was sent (a
+/// barcode number), how it ended, and the response size class. The
+/// ledger starts with v17 and says so in the UI; it does not pretend
+/// to cover earlier versions.
+class NetworkCallRows extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get at => dateTime()();
+
+  /// Call kind: 'barcode_lookup' (the Open Food Facts product call).
+  TextColumn get endpointClass => text()();
+
+  /// What was sent: the barcode digits for a lookup.
+  TextColumn get detail => text().withDefault(const Constant(''))();
+
+  /// 'ok', 'not_found', or 'error'.
+  TextColumn get outcome => text().withDefault(const Constant('ok'))();
+
+  /// Response body size in bytes, when a response arrived.
+  IntColumn get responseBytes => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Zebra Guardian's local store: Drift over SQLCipher, following the
 /// GG_PRO pattern (NativeDatabase + PRAGMA key in setup). Encrypted from
 /// day one; the key lives in platform secure storage and never leaves
@@ -240,13 +314,15 @@ class FavoriteRows extends Table {
     RecipeRows,
     TrustedProductRows,
     CareTeamRows,
+    PhotoRows,
+    NetworkCallRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -277,6 +353,39 @@ class AppDatabase extends _$AppDatabase {
           if (from < 8) {
             await m.createTable(trustedProductRows);
             await m.createTable(careTeamRows);
+          }
+          if (from < 9) {
+            // v17 foundations: photo storage, the privacy-receipt
+            // ledger, photo references on the records a photo can
+            // attach to, and timestamp indexes on the log tables
+            // (the v17 evaluation's one database item, riding this
+            // migration at near-zero cost).
+            await m.createTable(photoRows);
+            await m.createTable(networkCallRows);
+            await m.addColumn(symptomLogs, symptomLogs.photoId);
+            await m.addColumn(mealLogs, mealLogs.photoId);
+            await m.addColumn(medicationLogs, medicationLogs.photoId);
+            await m.addColumn(vitalLogs, vitalLogs.photoId);
+            await m.addColumn(
+              medicationScheduleRows,
+              medicationScheduleRows.photoId,
+            );
+            await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_symptom_logs_timestamp '
+              'ON symptom_logs (timestamp)',
+            );
+            await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_meal_logs_timestamp '
+              'ON meal_logs (timestamp)',
+            );
+            await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_medication_logs_timestamp '
+              'ON medication_logs (timestamp)',
+            );
+            await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_vital_logs_timestamp '
+              'ON vital_logs (timestamp)',
+            );
           }
         },
       );

@@ -28,6 +28,28 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+    }
+
+    // Zebra Guardian (v17): the sideloaded release APK is built with
+    // the gradle property zgArm64Only set in android/gradle.properties
+    // (the build script sets it for the APK build and removes it
+    // before the AAB build). Plugin AARs ship their .so files for
+    // every ABI, and neither --target-platform nor ndk abiFilters
+    // filters AAR-provided libraries in this AGP version, so without
+    // these packaging excludes the arm64 artifact carries ~28 MB of
+    // dead armeabi-v7a/x86_64 libraries. The property is never set
+    // for the AAB build, so the store bundle keeps every ABI.
+    if (project.hasProperty("zgArm64Only")) {
+        packaging {
+            jniLibs {
+                excludes += listOf(
+                    "lib/armeabi-v7a/**",
+                    "lib/x86_64/**",
+                    "lib/x86/**",
+                )
+            }
+        }
     }
 
     buildTypes {

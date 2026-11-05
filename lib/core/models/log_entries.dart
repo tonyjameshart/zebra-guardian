@@ -11,6 +11,7 @@ class SymptomEntry {
     required this.symptom,
     required this.severity,
     this.notes = '',
+    this.photoId,
   });
 
   final String id;
@@ -22,12 +23,17 @@ class SymptomEntry {
   final int severity;
   final String notes;
 
+  /// Attached photo id (schema v9), e.g. a skin or symptom photo from
+  /// the flare check-in. Null for the overwhelming majority of entries.
+  final String? photoId;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'timestamp': timestamp.toUtc().toIso8601String(),
         'symptom': symptom,
         'severity': severity,
         'notes': notes,
+        'photoId': photoId,
       };
 
   factory SymptomEntry.fromJson(Map<String, dynamic> json) => SymptomEntry(
@@ -36,6 +42,7 @@ class SymptomEntry {
         symptom: json['symptom'] as String,
         severity: json['severity'] as int,
         notes: (json['notes'] as String?) ?? '',
+        photoId: json['photoId'] as String?,
       );
 }
 
@@ -48,6 +55,7 @@ class MealEntry {
     required this.glutenFree,
     required this.ateOut,
     this.notes = '',
+    this.photoId,
   });
 
   final String id;
@@ -58,6 +66,11 @@ class MealEntry {
   final bool ateOut;
   final String notes;
 
+  /// Attached photo id (schema v9): a plate or label photo the user
+  /// attached to the meal. Display-only evidence; never parsed into
+  /// the entry's data after the fact.
+  final String? photoId;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'timestamp': timestamp.toUtc().toIso8601String(),
@@ -66,6 +79,7 @@ class MealEntry {
         'glutenFree': glutenFree,
         'ateOut': ateOut,
         'notes': notes,
+        'photoId': photoId,
       };
 
   factory MealEntry.fromJson(Map<String, dynamic> json) => MealEntry(
@@ -76,6 +90,7 @@ class MealEntry {
         glutenFree: json['glutenFree'] as bool,
         ateOut: json['ateOut'] as bool,
         notes: (json['notes'] as String?) ?? '',
+        photoId: json['photoId'] as String?,
       );
 }
 
@@ -92,6 +107,7 @@ class VitalsEntry {
     this.systolic,
     this.diastolic,
     this.notes = '',
+    this.photoId,
   });
 
   final String id;
@@ -107,6 +123,10 @@ class VitalsEntry {
   final int? systolic;
   final int? diastolic;
   final String notes;
+
+  /// Attached photo id (schema v9): the cuff display photo the
+  /// reading was taken from, when it was. Evidence for the reading.
+  final String? photoId;
 
   /// One-line display, e.g. "Standing: 104 bpm, 118/76".
   String get summary {
@@ -125,6 +145,7 @@ class VitalsEntry {
         'systolic': systolic,
         'diastolic': diastolic,
         'notes': notes,
+        'photoId': photoId,
       };
 
   factory VitalsEntry.fromJson(Map<String, dynamic> json) => VitalsEntry(
@@ -135,6 +156,7 @@ class VitalsEntry {
         systolic: json['systolic'] as int?,
         diastolic: json['diastolic'] as int?,
         notes: (json['notes'] as String?) ?? '',
+        photoId: json['photoId'] as String?,
       );
 }
 
@@ -146,6 +168,7 @@ class MedicationEntry {
     required this.dose,
     this.notes = '',
     this.status = 'taken',
+    this.photoId,
   });
 
   final String id;
@@ -158,6 +181,10 @@ class MedicationEntry {
   /// callers default to 'taken'.
   final String status;
 
+  /// Attached photo id (schema v9): the bottle-label photo the dose
+  /// was logged from, when it was logged by showing the bottle.
+  final String? photoId;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'timestamp': timestamp.toUtc().toIso8601String(),
@@ -165,6 +192,7 @@ class MedicationEntry {
         'dose': dose,
         'notes': notes,
         'status': status,
+        'photoId': photoId,
       };
 
   factory MedicationEntry.fromJson(Map<String, dynamic> json) =>
@@ -175,5 +203,6 @@ class MedicationEntry {
         dose: json['dose'] as String,
         notes: (json['notes'] as String?) ?? '',
         status: (json['status'] as String?) ?? 'taken',
+        photoId: json['photoId'] as String?,
       );
 }

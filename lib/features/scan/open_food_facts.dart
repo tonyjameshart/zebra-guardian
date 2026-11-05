@@ -107,6 +107,36 @@ class ProductLookupService {
     return null;
   }
 
+  /// Fetches fresh label data for [barcode], bypassing the cache,
+  /// and updates the cache with what comes back (v17: the cache is
+  /// finished, with age display and refresh). Returns null when the
+  /// source does not know the barcode; throws on network failure,
+  /// like [lookup]. Every attempt is a real network call and is
+  /// recorded in the privacy ledger by [_fetch].
+  Future<CachedProduct?> refresh(String barcode) async {
+    for (final candidate in _spellings(barcode)) {
+      final product = await _fetch(candidate);
+      if (product != null) return product;
+    }
+    return null;
+  }
+
+  /// Records one network call in the privacy-receipt ledger (v17).
+  /// Best-effort by contract: the ledger is a record OF the call,
+  /// never a reason for the call itself to fail.
+  Future<void> _record(String barcode, String outcome, int? bytes) async {
+    try {
+      await _repository.recordNetworkCall(
+        endpointClass: 'barcode_lookup',
+        detail: barcode,
+        outcome: outcome,
+        responseBytes: bytes,
+      );
+    } catch (_) {
+      // Deliberately swallowed; see the contract above.
+    }
+  }
+
   static List<String> _spellings(String barcode) {
     final digits = barcode.trim();
     if (digits.length == 12) return [digits, '0$digits'];
@@ -118,40 +148,56 @@ class ProductLookupService {
 
   Future<CachedProduct?> _fetch(String barcode) async {
     final uri = Uri.parse('$_endpoint$barcode.json');
+    final http.Response response;
     try {
-      final response = await _client
+      response = await _client
           .get(
             uri,
             headers: const {'User-Agent': 'ZebraGuardian/1.0 (barcode lookup)'},
           )
           .timeout(timeoutDuration);
-
-      if (response.statusCode == 404) {
-        // Unknown barcode. The body carries "status": 0; the miss is
-        // the answer, not a failure.
-        return null;
-      }
-      if (response.statusCode == 429) {
-        throw StateError('Rate limit exceeded. Please try again in a moment.');
-      } else if (response.statusCode >= 500) {
-        throw StateError(
-          'Open Food Facts service is temporarily unavailable (HTTP ${response.statusCode}).',
-        );
-      } else if (response.statusCode != 200) {
-        throw StateError('Lookup failed with HTTP ${response.statusCode}');
-      }
-
-      final decoded = jsonDecode(response.body);
-      if (decoded is! Map<String, dynamic>) return null;
-      final product = parseOpenFoodFacts(barcode, decoded);
-      if (product != null) {
-        await _repository.cacheProduct(product);
-      }
-      return product;
     } on TimeoutException {
+      await _record(barcode, 'error', null);
       throw TimeoutException(
         'Lookup timed out after ${timeoutDuration.inSeconds} seconds. Check your connection.',
       );
+    } catch (e) {
+      await _record(barcode, 'error', null);
+      rethrow;
     }
+
+    final responseBytes = response.bodyBytes.length;
+    if (response.statusCode == 404) {
+      // Unknown barcode. The body carries "status": 0; the miss is
+      // the answer, not a failure.
+      await _record(barcode, 'not_found', responseBytes);
+      return null;
+    }
+    if (response.statusCode == 429) {
+      await _record(barcode, 'error', responseBytes);
+      throw StateError('Rate limit exceeded. Please try again in a moment.');
+    } else if (response.statusCode >= 500) {
+      await _record(barcode, 'error', responseBytes);
+      throw StateError(
+        'Open Food Facts service is temporarily unavailable (HTTP ${response.statusCode}).',
+      );
+    } else if (response.statusCode != 200) {
+      await _record(barcode, 'error', responseBytes);
+      throw StateError('Lookup failed with HTTP ${response.statusCode}');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic>) {
+      await _record(barcode, 'error', responseBytes);
+      return null;
+    }
+    final product = parseOpenFoodFacts(barcode, decoded);
+    if (product != null) {
+      await _repository.cacheProduct(product);
+      await _record(barcode, 'ok', responseBytes);
+    } else {
+      await _record(barcode, 'not_found', responseBytes);
+    }
+    return product;
   }
 }

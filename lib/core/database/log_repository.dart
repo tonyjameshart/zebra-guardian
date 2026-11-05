@@ -12,6 +12,8 @@ import '../../features/scan/trusted_product.dart';
 import '../models/allergy_profile.dart';
 import '../models/log_entries.dart';
 import '../models/product.dart';
+import '../models/stored_photo.dart';
+import '../patterns/digest.dart';
 import '../patterns/pattern_detector.dart';
 import '../patterns/streak.dart';
 import 'app_database.dart';
@@ -29,6 +31,7 @@ class TodayData {
     required this.hasHistory,
     required this.recentVitals,
     required this.dueDoses,
+    required this.digest,
     this.glutenFreeDays,
   });
 
@@ -53,6 +56,11 @@ class TodayData {
   /// Null when no slip has ever been logged. Drives the Today header
   /// pill (v14 design pass); a count only, never a food or med name.
   final int? glutenFreeDays;
+
+  /// The weekly plain-language digest (v17): last-7-days counts and
+  /// the top pattern finding, for the Today digest card and the
+  /// Doctor Report's digest section.
+  final WeeklyDigest digest;
 }
 
 /// One trigger on the user's watchlist (MCAS pack). Watched triggers
@@ -113,6 +121,7 @@ class LogRepository {
     required String symptom,
     required int severity,
     String notes = '',
+    String? photoId,
     DateTime? at,
   }) async {
     final entry = SymptomEntry(
@@ -121,6 +130,7 @@ class LogRepository {
       symptom: symptom,
       severity: severity,
       notes: notes,
+      photoId: photoId,
     );
     await _db
         .into(_db.symptomLogs)
@@ -131,6 +141,7 @@ class LogRepository {
             symptom: entry.symptom,
             severity: entry.severity,
             notes: Value(entry.notes),
+            photoId: Value(entry.photoId),
           ),
         );
     return entry;
@@ -148,6 +159,7 @@ class LogRepository {
             symptom: r.symptom,
             severity: r.severity,
             notes: r.notes,
+            photoId: r.photoId,
           ),
         )
         .toList();
@@ -164,6 +176,7 @@ class LogRepository {
     required bool glutenFree,
     required bool ateOut,
     String notes = '',
+    String? photoId,
     DateTime? at,
   }) async {
     final entry = MealEntry(
@@ -174,6 +187,7 @@ class LogRepository {
       glutenFree: glutenFree,
       ateOut: ateOut,
       notes: notes,
+      photoId: photoId,
     );
     await _db
         .into(_db.mealLogs)
@@ -186,6 +200,7 @@ class LogRepository {
             glutenFree: Value(entry.glutenFree),
             ateOut: Value(entry.ateOut),
             notes: Value(entry.notes),
+            photoId: Value(entry.photoId),
           ),
         );
     return entry;
@@ -205,6 +220,7 @@ class LogRepository {
             glutenFree: r.glutenFree,
             ateOut: r.ateOut,
             notes: r.notes,
+            photoId: r.photoId,
           ),
         )
         .toList();
@@ -220,6 +236,7 @@ class LogRepository {
     required String dose,
     String notes = '',
     String status = 'taken',
+    String? photoId,
     DateTime? at,
   }) async {
     final entry = MedicationEntry(
@@ -229,6 +246,7 @@ class LogRepository {
       dose: dose,
       notes: notes,
       status: status,
+      photoId: photoId,
     );
     await _db
         .into(_db.medicationLogs)
@@ -240,6 +258,7 @@ class LogRepository {
             dose: entry.dose,
             notes: Value(entry.notes),
             status: Value(entry.status),
+            photoId: Value(entry.photoId),
           ),
         );
     return entry;
@@ -258,6 +277,7 @@ class LogRepository {
             dose: r.dose,
             notes: r.notes,
             status: r.status,
+            photoId: r.photoId,
           ),
         )
         .toList();
@@ -274,6 +294,7 @@ class LogRepository {
     int? systolic,
     int? diastolic,
     String notes = '',
+    String? photoId,
     DateTime? at,
   }) async {
     final entry = VitalsEntry(
@@ -284,6 +305,7 @@ class LogRepository {
       systolic: systolic,
       diastolic: diastolic,
       notes: notes,
+      photoId: photoId,
     );
     await _db.into(_db.vitalLogs).insert(
           VitalLogsCompanion.insert(
@@ -294,6 +316,7 @@ class LogRepository {
             systolic: Value(entry.systolic),
             diastolic: Value(entry.diastolic),
             notes: Value(entry.notes),
+            photoId: Value(entry.photoId),
           ),
         );
     return entry;
@@ -317,6 +340,7 @@ class LogRepository {
         systolic: row.systolic,
         diastolic: row.diastolic,
         notes: row.notes,
+        photoId: row.photoId,
       );
 
   Stream<List<VitalsEntry>> watchVitals() {
@@ -717,6 +741,84 @@ class LogRepository {
         .map((row) => row?.value);
   }
 
+  // Stored photos (schema v9) ------------------------------------------------
+  //
+  // Only the metadata lives here; the bytes are files managed by
+  // PhotoStore. The shapes mirror StoredPhoto's JSON so backups carry
+  // the same records.
+
+  StoredPhoto _photoFromRow(PhotoRow row) => StoredPhoto(
+        id: row.id,
+        fileName: row.fileName,
+        byteSize: row.byteSize,
+        createdAt: row.createdAt,
+      );
+
+  Future<void> addPhotoRow(StoredPhoto photo) async {
+    await _db.into(_db.photoRows).insertOnConflictUpdate(
+          PhotoRowsCompanion.insert(
+            id: photo.id,
+            fileName: photo.fileName,
+            byteSize: photo.byteSize,
+            createdAt: photo.createdAt,
+          ),
+        );
+  }
+
+  Future<StoredPhoto?> photoRow(String id) async {
+    final row = await (_db.select(_db.photoRows)
+          ..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    return row == null ? null : _photoFromRow(row);
+  }
+
+  Future<List<StoredPhoto>> photoRows() async {
+    final rows = await (_db.select(_db.photoRows)
+          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+        .get();
+    return rows.map(_photoFromRow).toList();
+  }
+
+  Future<void> deletePhotoRow(String id) =>
+      (_db.delete(_db.photoRows)..where((t) => t.id.equals(id))).go();
+
+  // Network-call ledger (privacy receipt, v17) ---------------------------------
+  //
+  // One row per network call the app makes, written by the code that
+  // makes the call. The ledger starts empty at v17 and never claims
+  // history from before it existed.
+
+  Future<void> recordNetworkCall({
+    required String endpointClass,
+    required String detail,
+    required String outcome,
+    int? responseBytes,
+    DateTime? at,
+  }) async {
+    await _db.into(_db.networkCallRows).insert(
+          NetworkCallRowsCompanion.insert(
+            id: _newId(),
+            at: at ?? DateTime.now(),
+            endpointClass: endpointClass,
+            detail: Value(detail),
+            outcome: Value(outcome),
+            responseBytes: Value(responseBytes),
+          ),
+        );
+  }
+
+  Future<List<NetworkCallRow>> networkCalls() async {
+    return (_db.select(_db.networkCallRows)
+          ..orderBy([(t) => OrderingTerm.desc(t.at)]))
+        .get();
+  }
+
+  Stream<List<NetworkCallRow>> watchNetworkCalls() {
+    return (_db.select(_db.networkCallRows)
+          ..orderBy([(t) => OrderingTerm.desc(t.at)]))
+        .watch();
+  }
+
   // Backup dump and restore --------------------------------------------------
   //
   // Whole-store serialization for the encrypted backup (device
@@ -788,6 +890,7 @@ class LogRepository {
         for (final t in await trustedProducts()) t.toJson(),
       ],
       'careTeam': [for (final m in await careTeamMembers()) m.toJson()],
+      'photos': [for (final p in await photoRows()) p.toJson()],
     };
   }
 
@@ -814,6 +917,7 @@ class LogRepository {
       await _db.delete(_db.recipeRows).go();
       await _db.delete(_db.trustedProductRows).go();
       await _db.delete(_db.careTeamRows).go();
+      await _db.delete(_db.photoRows).go();
 
       for (final json in rows('symptoms')) {
         final e = SymptomEntry.fromJson(json);
@@ -824,6 +928,7 @@ class LogRepository {
                 symptom: e.symptom,
                 severity: e.severity,
                 notes: Value(e.notes),
+                photoId: Value(e.photoId),
               ),
             );
       }
@@ -838,6 +943,7 @@ class LogRepository {
                 glutenFree: Value(e.glutenFree),
                 ateOut: Value(e.ateOut),
                 notes: Value(e.notes),
+                photoId: Value(e.photoId),
               ),
             );
       }
@@ -851,6 +957,7 @@ class LogRepository {
                 dose: e.dose,
                 notes: Value(e.notes),
                 status: Value(e.status),
+                photoId: Value(e.photoId),
               ),
             );
       }
@@ -865,6 +972,7 @@ class LogRepository {
                 systolic: Value(e.systolic),
                 diastolic: Value(e.diastolic),
                 notes: Value(e.notes),
+                photoId: Value(e.photoId),
               ),
             );
       }
@@ -931,6 +1039,18 @@ class LogRepository {
                 glutenStatus: Value(schedule.glutenStatus.storageKey),
                 active: Value(schedule.active),
                 createdAt: schedule.createdAt,
+                photoId: Value(schedule.photoId),
+              ),
+            );
+      }
+      for (final json in rows('photos')) {
+        final photo = StoredPhoto.fromJson(json);
+        await _db.into(_db.photoRows).insert(
+              PhotoRowsCompanion.insert(
+                id: photo.id,
+                fileName: photo.fileName,
+                byteSize: photo.byteSize,
+                createdAt: photo.createdAt,
               ),
             );
       }
@@ -989,6 +1109,7 @@ class LogRepository {
               symptom: r.symptom,
               severity: r.severity,
               notes: r.notes,
+              photoId: r.photoId,
             ),
           )
           .toList(),
@@ -1009,6 +1130,7 @@ class LogRepository {
               glutenFree: r.glutenFree,
               ateOut: r.ateOut,
               notes: r.notes,
+              photoId: r.photoId,
             ),
           )
           .toList(),
@@ -1028,6 +1150,7 @@ class LogRepository {
               dose: r.dose,
               notes: r.notes,
               status: r.status,
+              photoId: r.photoId,
             ),
           )
           .toList(),
@@ -1045,6 +1168,7 @@ class LogRepository {
         glutenStatus: MedGlutenStatus.fromStorage(row.glutenStatus),
         active: row.active,
         createdAt: row.createdAt,
+        photoId: row.photoId,
       );
 
   Future<MedicationSchedule> addMedicationSchedule({
@@ -1052,6 +1176,7 @@ class LogRepository {
     required String dose,
     required List<String> times,
     MedGlutenStatus glutenStatus = MedGlutenStatus.notChecked,
+    String? photoId,
   }) async {
     final schedule = MedicationSchedule(
       id: _newId(),
@@ -1061,6 +1186,7 @@ class LogRepository {
       glutenStatus: glutenStatus,
       active: true,
       createdAt: DateTime.now(),
+      photoId: photoId,
     );
     await _db.into(_db.medicationScheduleRows).insert(
           MedicationScheduleRowsCompanion.insert(
@@ -1071,6 +1197,7 @@ class LogRepository {
             glutenStatus: Value(schedule.glutenStatus.storageKey),
             active: Value(schedule.active),
             createdAt: schedule.createdAt,
+            photoId: Value(schedule.photoId),
           ),
         );
     return schedule;
@@ -1238,6 +1365,10 @@ class LogRepository {
           for (final e in medications!) e.timestamp,
           for (final e in vitals!) e.timestamp,
         ];
+        final findings = PatternDetector().detect(
+          symptoms: symptoms!,
+          meals: meals!,
+        );
         controller.add(
           TodayData(
             todaySymptoms: symptoms!
@@ -1250,9 +1381,12 @@ class LogRepository {
             lastSymptom: symptoms!.isEmpty ? null : symptoms!.first,
             lastMeal: meals!.isEmpty ? null : meals!.first,
             streak: StreakCalculator.currentStreak(allTimes, now: now),
-            findings: PatternDetector().detect(
+            findings: findings,
+            digest: buildWeeklyDigest(
               symptoms: symptoms!,
               meals: meals!,
+              findings: findings,
+              now: now,
             ),
             favorites: favorites!,
             hasHistory: allTimes.isNotEmpty,

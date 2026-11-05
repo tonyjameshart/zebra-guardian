@@ -14,6 +14,7 @@ import '../recipes/recipes_page.dart';
 import '../scan/scan_page.dart';
 import '../scan/trusted_product.dart';
 import '../scan/verdict_engine.dart';
+import '../scan/verdict_provenance.dart';
 import 'pantry.dart';
 
 /// Pantry: what is on hand. Items arrive by barcode scan (with the
@@ -611,15 +612,55 @@ class _PantryPageState extends State<PantryPage> {
           VerdictLevel.caution => s.verdictCaution,
           VerdictLevel.noListedFound => s.verdictNoneFound,
         };
-        return Row(
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.label_outline, size: 18, color: color),
-            const SizedBox(width: AppSpacing.xs),
-            Expanded(
-              child: Text(
-                headline,
-                style: TextStyle(color: color, fontWeight: FontWeight.w600),
+            Row(
+              children: [
+                Icon(Icons.label_outline, size: 18, color: color),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    headline,
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            // Why this verdict (v17 change set 4): the same shown
+            // work as the scanner, under the pantry verdict line.
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: Text(
+                s.whyThisVerdict,
+                style: theme.textTheme.bodyMedium,
               ),
+              children: [
+                for (final fact in buildProvenanceFacts(
+                  verdict: verdict,
+                  label: product.label,
+                  profile: _profile,
+                  fetchedAt: product.fetchedAt,
+                ))
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      top: AppSpacing.xs,
+                      bottom: AppSpacing.xs,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('• '),
+                        Expanded(
+                          child: Text(provenanceFactText(s, fact)),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ],
         );

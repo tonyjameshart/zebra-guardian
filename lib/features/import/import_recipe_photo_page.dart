@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -5,6 +7,7 @@ import '../../core/database/log_repository.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../recipes/recipe_form_page.dart';
+import 'photo_capture.dart';
 import 'photo_text.dart';
 import 'recipe_text.dart';
 
@@ -50,9 +53,40 @@ class _ImportRecipePhotoPageState extends State<ImportRecipePhotoPage> {
         });
         return;
       }
+      await _process(bytes, file.extension ?? 'jpg');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = context.strings.photoReadError('$e');
+      });
+    }
+  }
+
+  /// The camera path into the same processing (v17).
+  Future<void> _pickCamera() async {
+    final photo = await takePhoto();
+    if (photo == null || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _process(photo.bytes, photo.extension);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = context.strings.photoReadError('$e');
+      });
+    }
+  }
+
+  Future<void> _process(Uint8List bytes, String extension) async {
+    try {
       final lines = await recognizePhotoLines(
         bytes,
-        extension: file.extension ?? 'jpg',
+        extension: extension,
       );
       if (!mounted) return;
       final draft = parseRecipeLines(lines);
@@ -110,12 +144,19 @@ class _ImportRecipePhotoPageState extends State<ImportRecipePhotoPage> {
               const SizedBox(height: AppSpacing.lg),
               if (_busy)
                 const Center(child: CircularProgressIndicator())
-              else
+              else ...[
                 FilledButton.icon(
-                  onPressed: _pick,
+                  onPressed: _pickCamera,
                   icon: const Icon(Icons.photo_camera),
+                  label: Text(context.strings.takePhotoAction),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton.icon(
+                  onPressed: _pick,
+                  icon: const Icon(Icons.photo_library_outlined),
                   label: Text(context.strings.choosePagePhotoAction),
                 ),
+              ],
               if (_error != null) ...[
                 const SizedBox(height: AppSpacing.lg),
                 Text(

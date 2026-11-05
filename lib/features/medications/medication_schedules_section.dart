@@ -6,7 +6,7 @@ import '../../core/database/log_repository.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../import/import_medications_photo_page.dart';
-import '../import/import_mychart_page.dart';
+import '../import/universal_import_page.dart';
 import 'medication_schedule.dart';
 
 /// Medication schedules manager (medication pack): the user's
@@ -219,9 +219,9 @@ class _MedicationSchedulesSectionState
   }
 
   Future<void> _import() async {
-    final result = await Navigator.of(context).push<MyChartImportResult>(
+    final result = await Navigator.of(context).push<UniversalImportResult>(
       MaterialPageRoute(
-        builder: (_) => ImportMyChartPage(repository: widget.repository),
+        builder: (_) => UniversalImportPage(repository: widget.repository),
       ),
     );
     if (!mounted || result == null) return;

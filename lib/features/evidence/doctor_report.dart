@@ -1,4 +1,5 @@
 import 'package:zebra_guardian/core/models/log_entries.dart';
+import 'package:zebra_guardian/core/patterns/digest.dart';
 import 'package:zebra_guardian/core/patterns/pattern_detector.dart';
 
 import 'report_language.dart';
@@ -21,6 +22,7 @@ String buildDoctorReport({
   required List<PatternFinding> findings,
   required DateTime generatedAt,
   ReportLanguage language = ReportLanguage.english,
+  WeeklyDigest? digest,
 }) {
   return language.parts
       .map(
@@ -31,6 +33,7 @@ String buildDoctorReport({
           meals: meals,
           findings: findings,
           generatedAt: generatedAt,
+          digest: digest,
         ),
       )
       .join('\n---\n\n');
@@ -43,6 +46,7 @@ String _buildOne(
   required List<MealEntry> meals,
   required List<PatternFinding> findings,
   required DateTime generatedAt,
+  WeeklyDigest? digest,
 }) {
   final episodes =
       symptoms.where((e) => e.severity >= PatternDetector.minSeverity).length;
@@ -57,7 +61,22 @@ String _buildOne(
     ..writeln('- ${s.symptomsLogged(symptoms.length)}')
     ..writeln('- ${s.episodesLine(episodes)}')
     ..writeln('- ${s.mealsLogged(meals.length)}')
-    ..writeln()
+    ..writeln();
+  if (digest != null) {
+    buffer
+      ..writeln('## ${s.digestTitle}')
+      ..writeln()
+      ..writeln(
+        '- ${s.digestLine(digest.symptomCount, digest.flareCount, digest.mealCount)}',
+      )
+      ..writeln(
+        digest.topFinding == null
+            ? '- ${s.digestNone}'
+            : '- ${s.digestTopLine(digest.topFinding!.summary)}',
+      )
+      ..writeln();
+  }
+  buffer
     ..writeln('## ${s.patternsTitle}')
     ..writeln();
   if (findings.isEmpty) {
@@ -65,6 +84,7 @@ String _buildOne(
   } else {
     for (final finding in findings) {
       buffer.writeln('- ${finding.summary}');
+      buffer.writeln('  - ${s.findingEvidenceLine(finding)}');
     }
   }
   buffer
