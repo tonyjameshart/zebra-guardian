@@ -8,6 +8,8 @@ import 'core/a11y.dart';
 import 'core/database/app_database.dart';
 import 'core/database/log_repository.dart';
 import 'features/care/care_page.dart';
+import 'features/demo/demo_config.dart';
+import 'features/demo/demo_seeder.dart';
 import 'features/insights/insights_page.dart';
 import 'features/log/flare_log_page.dart';
 import 'features/log/log_page.dart';
@@ -28,7 +30,15 @@ import 'theme/zebra_mascot.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final database = await AppDatabase.openEncrypted();
-  runApp(ZebraGuardianApp(repository: LogRepository(database)));
+  final repository = LogRepository(database);
+  // Demo flavors only: seed the 90-day demo history before the
+  // first frame, so settings (onboarding, entitlement) are already
+  // in place when the app loads them. Production skips this: the
+  // define is absent and no seed asset is bundled for it.
+  if (DemoConfig.isDemo) {
+    await DemoSeeder.seedIfNeeded(repository);
+  }
+  runApp(ZebraGuardianApp(repository: repository));
 }
 
 /// Zebra Guardian: one app for the chronic illness and rare-disease

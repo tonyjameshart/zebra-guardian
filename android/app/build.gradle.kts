@@ -31,6 +31,28 @@ android {
 
     }
 
+
+    // Demo builds (2026-11-04, demo-build-spec.md): two demo flavors
+    // beside production. Production keeps the shipped applicationId;
+    // the demos get suffixes so all three install side by side in
+    // separate sandboxes.
+    flavorDimensions += "mode"
+
+    productFlavors {
+        create("production") {
+            dimension = "mode"
+        }
+        create("demoPublic") {
+            dimension = "mode"
+            applicationIdSuffix = ".demo"
+            versionNameSuffix = "-demo"
+        }
+        create("demoPrivate") {
+            dimension = "mode"
+            applicationIdSuffix = ".privatedemo"
+            versionNameSuffix = "-privatedemo"
+        }
+    }
     // Zebra Guardian (v17): the sideloaded release APK is built with
     // the gradle property zgArm64Only set in android/gradle.properties
     // (the build script sets it for the APK build and removes it

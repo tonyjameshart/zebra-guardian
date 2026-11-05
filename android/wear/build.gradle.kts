@@ -18,6 +18,25 @@ android {
         versionName = "1.1.0"
     }
 
+
+    // Demo builds (2026-11-04): same flavors and suffixes as the
+    // app module, so the embedded wearable APK carries the same
+    // package name as the phone flavor it ships inside.
+    flavorDimensions += "mode"
+
+    productFlavors {
+        create("production") {
+            dimension = "mode"
+        }
+        create("demoPublic") {
+            dimension = "mode"
+            applicationIdSuffix = ".demo"
+        }
+        create("demoPrivate") {
+            dimension = "mode"
+            applicationIdSuffix = ".privatedemo"
+        }
+    }
     buildTypes {
         release {
             // An embedded wearable APK must carry the same signature

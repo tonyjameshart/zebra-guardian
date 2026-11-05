@@ -9,6 +9,7 @@ import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
 import '../../core/photos/photo_thumb.dart';
+import '../demo/demo_config.dart';
 import '../import/dose_by_bottle_page.dart';
 import '../import/universal_import_page.dart';
 import '../medications/medication_schedule.dart';
@@ -145,6 +146,30 @@ class _TodayPageState extends State<TodayPage> {
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
+            // Demo builds announce themselves at the top of Today,
+            // so a demo can never be mistaken for the real app
+            // (demo-build-spec.md section 2). Null in production.
+            if (DemoConfig.bannerText != null) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: context.tokens.terracotta,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  DemoConfig.bannerText!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
             Text(
               _dateLine(),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(

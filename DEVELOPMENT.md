@@ -329,3 +329,28 @@ Doctor summary (to see all details, run flutter doctor -v):
   truth labels (sensitivity, specificity, precision, F1) plus a
   parser for the 90-day synthetic dataset format. Gap analysis:
   ~/workspace/zebra-guardians/bcbi-readiness-2026-11-03.md.
+
+- 2026-11-04: Demo builds (demo-build-spec.md). Two Android product
+  flavors beside production: demoPublic (applicationIdSuffix .demo)
+  and demoPrivate (.privatedemo); production gains a "production"
+  flavor so every build now names its flavor. First-run seeder in
+  lib/features/demo, gated by --dart-define=DEMO_SEED=public|private,
+  imports the flavor's bundled seed asset (pubspec flavor-scoped, so
+  production bundles none of it) through restoreAllData, sets the
+  demo Lifetime entitlement, and skips onboarding. Public seed: the
+  seed-42 Demo Patient 90 days (314 meals, 78 symptoms, 90 doses,
+  severity identity map), 53 starter recipes from Tony's own
+  materials, a 14-item starter pantry, and the Book 1 celiac
+  resources directory (28 entries, Care page, demo flavors only).
+  Private seed: generated on the PC by tool/generate_private_seed.py
+  (modeled rotation: curries >= 2/week, bean dinner >= 1/week, no
+  seafood, no mushrooms; same 0.55 ground truth; ONE daily medication
+  slot with a generic placeholder label; the committed
+  seed_private.json asset is an invented fixture placeholder, replaced
+  at build time and restored after). The private seed is date-shifted
+  at seed time so day 90 is the install day. Today carries the flavor
+  banner ("DEMO: synthetic data" / the private banner). Seed tests in
+  test/demo_seed_test.dart pin the counts, the severity histogram,
+  and the detector's 7-of-10 findings against the sample Doctor
+  Report. Version stays 1.1.0+17: the demo flavors are packaging of
+  the shipped app, not a new release.

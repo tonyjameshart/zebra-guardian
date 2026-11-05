@@ -9,6 +9,8 @@ import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../billing/entitlement.dart';
 import '../billing/plus_page.dart';
+import '../demo/celiac_resources.dart';
+import '../demo/demo_config.dart';
 import '../evidence/doctor_report.dart';
 import '../evidence/doctor_report_pdf.dart';
 import '../evidence/fhir_export_service.dart';
@@ -270,6 +272,28 @@ class _CarePageState extends State<CarePage> {
             onTap: _openImport,
           ),
         ),
+        // Demo builds only: the seeded celiac resources directory
+        // (Book 1, Appendix B), bundled with the demo flavors and
+        // readable fully offline (demo-build-spec.md section 7).
+        if (DemoConfig.isDemo) ...[
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Celiac resources'),
+              subtitle: const Text(
+                'Organizations, apps, pantry staples, and kitchen tools '
+                'from Gluten-Free From Day One, Appendix B.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const CeliacResourcesPage(),
+                ),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.md),
         SegmentedButton<_ExportFormat>(
           showSelectedIcon: false,

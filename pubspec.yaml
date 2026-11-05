@@ -43,6 +43,21 @@ flutter:
   assets:
     - assets/mascot/zebra_mascot.png
     - assets/mascot/zebra_knight.png
+    # Demo build assets (demo-build-spec.md): flavor-scoped, so the
+    # production flavor bundles none of them. seed_private.json in
+    # source control is an invented fixture placeholder; the PC demo
+    # build replaces it with the generated modeled seed, then
+    # restores the placeholder.
+    - path: assets/demo/seed_public.json
+      flavors:
+        - demoPublic
+    - path: assets/demo/seed_private.json
+      flavors:
+        - demoPrivate
+    - path: assets/demo/celiac_resources.json
+      flavors:
+        - demoPublic
+        - demoPrivate
 
 # Build the sqlite3 native library from SQLCipher sources, so the local
 # store is encrypted at rest (sqlite3 v3 source selection). The database

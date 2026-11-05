@@ -1,0 +1,6390 @@
+{
+ "demoPersona": "Demo Patient",
+ "symptoms": [
+  {
+   "id": "580d7b71-d8f5-4413-9be6-128e18c26797",
+   "timestamp": "2026-07-29T19:14:00.000Z",
+   "symptom": "Headache",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "3838b326-8e94-4239-b02b-61c4a3d70628",
+   "timestamp": "2026-07-30T21:35:00.000Z",
+   "symptom": "Skin issues",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "b83cfe0b-e037-45ed-b8db-0672f42d47cc",
+   "timestamp": "2026-07-31T13:08:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "23e2fcb4-72d8-467d-894a-05e430b187ef",
+   "timestamp": "2026-08-02T10:00:00.000Z",
+   "symptom": "Brain fog",
+   "severity": 1,
+   "notes": ""
+  },
+  {
+   "id": "675dd5af-3c36-4296-9ca0-2eecacdabacc",
+   "timestamp": "2026-08-03T17:53:00.000Z",
+   "symptom": "Bloating",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "9c96e9ec-4d71-4366-b41b-31438b10550c",
+   "timestamp": "2026-08-04T21:17:00.000Z",
+   "symptom": "Bathroom urgency",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "ee87905e-4ca4-45ea-8dfa-6a56d12dbc9a",
+   "timestamp": "2026-08-05T02:28:00.000Z",
+   "symptom": "Skin issues",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "f8e1daa7-cbce-4bde-aede-db07e623a689",
+   "timestamp": "2026-08-05T15:00:00.000Z",
+   "symptom": "Bathroom urgency",
+   "severity": 1,
+   "notes": ""
+  },
+  {
+   "id": "25e97977-8d72-48e2-951f-58d05e84f058",
+   "timestamp": "2026-08-05T16:41:00.000Z",
+   "symptom": "Brain fog",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "c9535b63-ba81-4dd9-987e-f3446f3f920c",
+   "timestamp": "2026-08-06T23:00:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 2,
+   "notes": ""
+  },
+  {
+   "id": "a79ac9aa-9b4e-4c24-9479-e1e6c9277d9b",
+   "timestamp": "2026-08-07T19:30:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "8eb22579-0cdb-4ca4-b6ec-bdd68498e113",
+   "timestamp": "2026-08-08T16:03:00.000Z",
+   "symptom": "Abdominal pain",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "2e85cb21-7631-4e9d-9de9-f86322bd3388",
+   "timestamp": "2026-08-10T17:00:00.000Z",
+   "symptom": "Bloating",
+   "severity": 2,
+   "notes": ""
+  },
+  {
+   "id": "94e0d3ba-a9f9-48b2-8e63-84bb3e493f43",
+   "timestamp": "2026-08-13T16:05:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "93b7a886-12f7-4c97-bde3-1a516694c343",
+   "timestamp": "2026-08-14T17:51:00.000Z",
+   "symptom": "Skin issues",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "4dc82a1e-f2f9-45fa-9016-4161cfa701cd",
+   "timestamp": "2026-08-14T20:55:00.000Z",
+   "symptom": "Bloating",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "ca6dfda1-989b-44da-9b37-a22b6a8a616f",
+   "timestamp": "2026-08-15T02:54:00.000Z",
+   "symptom": "Headache",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "0964fbbf-8cd3-41b0-82b0-1cfdd045dd1c",
+   "timestamp": "2026-08-17T01:27:00.000Z",
+   "symptom": "Brain fog",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "bea4ff31-5174-40f8-8b2c-782a69288e92",
+   "timestamp": "2026-08-18T16:33:00.000Z",
+   "symptom": "Brain fog",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "771ad655-cdfc-4ee0-a61e-de900267deb3",
+   "timestamp": "2026-08-20T20:21:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "5cd8fe1a-dafe-48a9-bc71-e0bef3579560",
+   "timestamp": "2026-08-24T01:36:00.000Z",
+   "symptom": "Bloating",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "52e2afd9-96bf-40ab-bce9-15e7c9d6a63b",
+   "timestamp": "2026-08-24T16:25:00.000Z",
+   "symptom": "Bloating",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "1d181ee9-86ad-4a8c-abc4-123ebde13c1b",
+   "timestamp": "2026-08-24T18:06:00.000Z",
+   "symptom": "Skin issues",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "be9d61ee-18b8-4245-ae8f-75a117dded81",
+   "timestamp": "2026-08-25T06:00:00.000Z",
+   "symptom": "Skin issues",
+   "severity": 2,
+   "notes": ""
+  },
+  {
+   "id": "f41ea3ac-5fd2-4109-8140-752caa448259",
+   "timestamp": "2026-08-25T14:39:00.000Z",
+   "symptom": "Abdominal pain",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "56ea57b3-beed-40b6-8f6e-274bdedab027",
+   "timestamp": "2026-08-29T01:16:00.000Z",
+   "symptom": "Abdominal pain",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "46510367-cbdc-4318-8d85-a3d2a1a27485",
+   "timestamp": "2026-08-29T19:42:00.000Z",
+   "symptom": "Headache",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "48bddb3e-62f5-4f2b-adaa-44ca8ed6ad5e",
+   "timestamp": "2026-08-30T20:34:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "9feefdff-c566-4a81-b15e-54f6d4d30795",
+   "timestamp": "2026-08-31T20:56:00.000Z",
+   "symptom": "Bathroom urgency",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "6aa42c9f-9217-4475-bd95-9e3f5a5226e6",
+   "timestamp": "2026-09-02T22:56:00.000Z",
+   "symptom": "Abdominal pain",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "a7de02cc-dda4-44a7-8c3c-e284c7e53bbb",
+   "timestamp": "2026-09-04T03:16:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "cd14a03e-8359-4af6-9d01-f55f67fd64c4",
+   "timestamp": "2026-09-04T15:55:00.000Z",
+   "symptom": "Skin issues",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "d8741408-f7b2-47c7-ae92-ea71cf7dcb43",
+   "timestamp": "2026-09-05T20:22:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "96792482-a3c9-48e4-8d22-38e6c7bf4fbc",
+   "timestamp": "2026-09-06T21:13:00.000Z",
+   "symptom": "Abdominal pain",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "f4e7069a-a454-4937-8a27-ebf28baaf744",
+   "timestamp": "2026-09-07T15:45:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "d7c4fe9c-e1e0-4ffc-98f6-fd7f7eb162f1",
+   "timestamp": "2026-09-08T18:52:00.000Z",
+   "symptom": "Skin issues",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "e980f808-75ac-424c-ac55-aef7f4e95734",
+   "timestamp": "2026-09-11T00:54:00.000Z",
+   "symptom": "Headache",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "89e03e22-d3f4-449b-b3ba-ba8836c7d6fa",
+   "timestamp": "2026-09-11T19:41:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "3f800385-ef92-40b6-92d7-8f107a3a6e96",
+   "timestamp": "2026-09-13T13:50:00.000Z",
+   "symptom": "Bloating",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "546252e7-f43b-4052-8459-bd6ec0f63229",
+   "timestamp": "2026-09-13T22:08:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "765e6cb5-8f0d-4540-8ec7-d662905c7bdd",
+   "timestamp": "2026-09-14T19:41:00.000Z",
+   "symptom": "Skin issues",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "c3f725fe-b99b-4b5a-a00d-a49deffa2002",
+   "timestamp": "2026-09-15T18:22:00.000Z",
+   "symptom": "Bloating",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "5abca6e5-d0b1-43eb-809e-7a8086c5d1d6",
+   "timestamp": "2026-09-19T15:56:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "fd7fe973-3e42-4f5b-90a3-fbbf7580e050",
+   "timestamp": "2026-09-19T19:28:00.000Z",
+   "symptom": "Skin issues",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "fdde64af-a75b-495a-94a3-4f7fd90dd19b",
+   "timestamp": "2026-09-19T23:45:00.000Z",
+   "symptom": "Bathroom urgency",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "9d264599-c4dd-4df5-9aec-56a857311609",
+   "timestamp": "2026-09-20T17:56:00.000Z",
+   "symptom": "Headache",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "b98f5dbe-15ae-4e0f-8777-a07f6346d4ef",
+   "timestamp": "2026-09-21T21:59:00.000Z",
+   "symptom": "Headache",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "1d27c09a-5d71-4898-a497-6593c92e8c93",
+   "timestamp": "2026-09-22T16:44:00.000Z",
+   "symptom": "Headache",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "f780ef2f-664d-4922-a590-fd3cad6ecc57",
+   "timestamp": "2026-09-24T00:00:00.000Z",
+   "symptom": "Bathroom urgency",
+   "severity": 2,
+   "notes": ""
+  },
+  {
+   "id": "4cde1b6b-1132-467c-91a4-0d2a73d39457",
+   "timestamp": "2026-09-24T16:14:00.000Z",
+   "symptom": "Bloating",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "ad5900dd-1bff-4142-a5e1-5b5557d3f4dd",
+   "timestamp": "2026-09-25T03:11:00.000Z",
+   "symptom": "Bathroom urgency",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "1d3e503a-9645-40e4-a47d-c3929c7eb575",
+   "timestamp": "2026-09-26T01:26:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "1a38aad6-ce53-4ffd-bb13-4f0216de66c9",
+   "timestamp": "2026-09-30T16:00:00.000Z",
+   "symptom": "Bloating",
+   "severity": 2,
+   "notes": ""
+  },
+  {
+   "id": "0260a123-71ef-472a-ae13-591e84fa4c72",
+   "timestamp": "2026-09-30T18:28:00.000Z",
+   "symptom": "Bloating",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "b1ac040d-6c1c-4405-9c3f-42e0fcf7b842",
+   "timestamp": "2026-10-01T00:07:00.000Z",
+   "symptom": "Abdominal pain",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "92ebeab0-e4ee-467c-9a57-f9e4c5f8e2f8",
+   "timestamp": "2026-10-03T14:19:00.000Z",
+   "symptom": "Skin issues",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "dbd30aec-0b46-4173-80a8-547382425912",
+   "timestamp": "2026-10-03T20:55:00.000Z",
+   "symptom": "Bathroom urgency",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "9f6a6a65-bd54-4a04-8dcd-0009c8d57717",
+   "timestamp": "2026-10-04T15:25:00.000Z",
+   "symptom": "Abdominal pain",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "3207343e-c6a0-4656-85c9-fb91ff6ef9ed",
+   "timestamp": "2026-10-05T01:45:00.000Z",
+   "symptom": "Skin issues",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "13281726-64f4-44d6-91e9-1691a3209116",
+   "timestamp": "2026-10-06T00:05:00.000Z",
+   "symptom": "Headache",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "4aab47b2-3c9d-428a-a176-1930f6d70248",
+   "timestamp": "2026-10-06T01:00:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 2,
+   "notes": ""
+  },
+  {
+   "id": "1f178f93-23c9-4a1e-8b37-1d97cdcc2d6a",
+   "timestamp": "2026-10-06T07:00:00.000Z",
+   "symptom": "Bloating",
+   "severity": 1,
+   "notes": ""
+  },
+  {
+   "id": "95804c2a-c44f-44b8-9b80-b8d18788dfed",
+   "timestamp": "2026-10-08T19:00:00.000Z",
+   "symptom": "Abdominal pain",
+   "severity": 1,
+   "notes": ""
+  },
+  {
+   "id": "13eb22c9-bece-421a-94c7-743b2401342a",
+   "timestamp": "2026-10-10T19:48:00.000Z",
+   "symptom": "Abdominal pain",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "12fecc2b-1acf-42c5-b3a0-212042d943ee",
+   "timestamp": "2026-10-12T01:09:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "8b4bd7e7-a451-4ae0-9754-bf0843d75413",
+   "timestamp": "2026-10-12T15:59:00.000Z",
+   "symptom": "Brain fog",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "0b6c03c8-721e-4419-afc3-e6495e911b91",
+   "timestamp": "2026-10-13T01:12:00.000Z",
+   "symptom": "Fatigue",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "16db80db-a543-448e-9adf-e9816ab19e15",
+   "timestamp": "2026-10-15T02:45:00.000Z",
+   "symptom": "Abdominal pain",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "927f8103-da94-48c0-a9b4-4cb10cb5ee5c",
+   "timestamp": "2026-10-15T21:44:00.000Z",
+   "symptom": "Bathroom urgency",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "3610901c-2196-43b5-bc21-109bba27bc64",
+   "timestamp": "2026-10-19T11:00:00.000Z",
+   "symptom": "Skin issues",
+   "severity": 1,
+   "notes": ""
+  },
+  {
+   "id": "eb0f827c-e82a-4879-b2b5-a7ea2a35ce30",
+   "timestamp": "2026-10-19T13:59:00.000Z",
+   "symptom": "Bathroom urgency",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "b02e21aa-352b-4ec8-a90d-21cb7f111a36",
+   "timestamp": "2026-10-20T22:20:00.000Z",
+   "symptom": "Brain fog",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "1c453357-e829-4a67-96c8-e3d7abf0263e",
+   "timestamp": "2026-10-20T23:36:00.000Z",
+   "symptom": "Bathroom urgency",
+   "severity": 5,
+   "notes": ""
+  },
+  {
+   "id": "9c7faca6-2e67-4784-b02b-7014adab2c2f",
+   "timestamp": "2026-10-21T22:33:00.000Z",
+   "symptom": "Brain fog",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "d12daea8-673d-4920-a0ee-64baa4b0718e",
+   "timestamp": "2026-10-22T15:35:00.000Z",
+   "symptom": "Abdominal pain",
+   "severity": 3,
+   "notes": ""
+  },
+  {
+   "id": "68c2094d-b8b8-48cf-be15-3187b783e1d5",
+   "timestamp": "2026-10-23T23:44:00.000Z",
+   "symptom": "Bloating",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "495fa2fc-fbc8-477e-a933-0fc4c918a346",
+   "timestamp": "2026-10-26T02:55:00.000Z",
+   "symptom": "Skin issues",
+   "severity": 4,
+   "notes": ""
+  },
+  {
+   "id": "549fc34c-0171-45a7-8148-bd11d89462e8",
+   "timestamp": "2026-10-27T02:04:00.000Z",
+   "symptom": "Brain fog",
+   "severity": 5,
+   "notes": ""
+  }
+ ],
+ "meals": [
+  {
+   "id": "8b9d2434-e465-4150-bd9c-66b3ad3c2d6d",
+   "timestamp": "2026-07-29T12:03:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "8fadc1a6-06cb-4fb3-9a1d-e644815ef6d1",
+   "timestamp": "2026-07-29T16:37:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "47229389-571a-4876-ac30-7511b2b9437a",
+   "timestamp": "2026-07-29T22:35:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "9e574f7a-a0ee-49ae-9453-dd324b0dbb41",
+   "timestamp": "2026-07-30T12:17:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "3b982ef8-daf6-4a26-946d-3f31fc377a4c",
+   "timestamp": "2026-07-30T16:39:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "efc89849-b3aa-4efe-8458-a885ab9099a4",
+   "timestamp": "2026-07-30T22:36:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f16287e4-e9c3-49e0-b602-f8ac10f1bc81",
+   "timestamp": "2026-07-31T12:08:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "banana",
+    "Greek yogurt"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "e5d7b875-6dad-46c7-95a7-6d79bf3c4c06",
+   "timestamp": "2026-07-31T16:38:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "98ae4334-6c12-4ce8-ae34-0454cac5b68c",
+   "timestamp": "2026-07-31T19:05:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "cheese stick"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Noodle House"
+  },
+  {
+   "id": "c0398710-8976-4334-a281-7efdae849217",
+   "timestamp": "2026-07-31T22:33:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "295b4715-c333-4861-9fb8-d16c2720797d",
+   "timestamp": "2026-08-01T12:06:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "Greek yogurt",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "ce88cb2d-d4e8-4839-bc3e-058be0f3eab0",
+   "timestamp": "2026-08-01T16:41:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "rice bowl with veggies",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f264accc-79ac-4b1e-a8e5-6e0c20de435d",
+   "timestamp": "2026-08-01T22:34:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "5f987c71-a65e-488e-abf3-ad39fec21bbe",
+   "timestamp": "2026-08-02T12:12:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "96a402f2-3ae8-4c93-8dcd-cd03969b6662",
+   "timestamp": "2026-08-02T16:30:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "7c441fe7-ab42-40a7-874a-493b3ceddf2d",
+   "timestamp": "2026-08-02T19:16:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "almonds"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "6e595ed3-a8b3-47fa-98d0-752b1825bc54",
+   "timestamp": "2026-08-02T22:36:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "ffd0f9d5-a6f2-47b8-8cf3-5b5819108be5",
+   "timestamp": "2026-08-03T12:17:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "0f02bad0-e706-4ef4-a6aa-9385dd59ba71",
+   "timestamp": "2026-08-03T16:36:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "fed4057d-bb02-4576-b512-c4c3b253d218",
+   "timestamp": "2026-08-03T19:13:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "7a0ecfea-958c-49ba-8cd6-20c20ea2622b",
+   "timestamp": "2026-08-03T22:40:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "344a54b8-42c1-4a62-af48-e8d550fd9d3f",
+   "timestamp": "2026-08-04T12:16:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "scrambled eggs",
+    "Greek yogurt"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "ef8c485b-c07a-40f2-add4-253b50f0fd0a",
+   "timestamp": "2026-08-04T16:44:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "crackers",
+    "grilled chicken salad"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Noodle House"
+  },
+  {
+   "id": "e1805081-5958-4499-aeea-163e21e8ac68",
+   "timestamp": "2026-08-04T22:38:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "b7b56ea7-35eb-432d-9ad6-20ab48212ddb",
+   "timestamp": "2026-08-05T12:08:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "Greek yogurt",
+    "dinner roll",
+    "corn grits"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "46d483f3-d450-481c-ac6f-7633a2607723",
+   "timestamp": "2026-08-05T16:32:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "8f9797b0-6d7c-43c9-b4a6-9f3c8d3aed99",
+   "timestamp": "2026-08-05T22:44:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f94d6204-6808-493f-9fed-2c43e256a6dc",
+   "timestamp": "2026-08-06T12:17:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "banana"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "cd5f4822-6966-48aa-ae49-f329c84a7b28",
+   "timestamp": "2026-08-06T16:40:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "cookie",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Bluebird Cafe"
+  },
+  {
+   "id": "598336e3-75d6-4ed4-ab1f-a9f2d10bd1d0",
+   "timestamp": "2026-08-06T19:06:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "6651529e-8268-490b-a438-25b559e4b671",
+   "timestamp": "2026-08-06T22:38:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "006ed6e3-6fa1-4735-b572-f3d00b5cea6a",
+   "timestamp": "2026-08-07T12:08:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "d9178793-a9d3-42e6-905c-c6869f871ce7",
+   "timestamp": "2026-08-07T16:40:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "flour tortilla",
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "2c8d0e44-e71e-43a6-bf85-bf0ead64b56c",
+   "timestamp": "2026-08-07T22:42:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "83f4a9a9-48a6-49d0-95b5-2908a8aa7158",
+   "timestamp": "2026-08-08T12:05:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "Greek yogurt",
+    "oatmeal with berries",
+    "regular pasta"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "9c7c7377-79a2-4903-bbe3-3b243eae0032",
+   "timestamp": "2026-08-08T16:31:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "e4855aa1-016b-4287-b008-05cca7f36ae9",
+   "timestamp": "2026-08-08T22:34:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "e45b712e-b822-4688-90a4-44329cd6c852",
+   "timestamp": "2026-08-09T12:14:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "scrambled eggs",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "a33dc7af-d701-410d-bf4b-1a70c074718e",
+   "timestamp": "2026-08-09T16:38:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "14a0bccb-8a47-4a87-a49d-681d51d87c64",
+   "timestamp": "2026-08-09T19:10:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "almonds"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "8ae8905b-54b4-4482-a858-6eba6a34c854",
+   "timestamp": "2026-08-09T22:32:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f1578470-0182-47c4-ba1b-58066160a6b4",
+   "timestamp": "2026-08-10T12:18:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "382c043f-7cfc-4b79-b875-394ce5d6f6e6",
+   "timestamp": "2026-08-10T16:49:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "9f4c3b79-fb10-487f-a0ac-3703eb67146a",
+   "timestamp": "2026-08-10T22:44:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "d4f8fd72-f382-4cfd-8083-b73a473bd358",
+   "timestamp": "2026-08-11T12:12:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "c7fee39f-1190-4938-a66f-d7f739669fa7",
+   "timestamp": "2026-08-11T16:41:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "f2a03459-9060-4f62-9d48-a071ab61a7b1",
+   "timestamp": "2026-08-11T22:45:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "edcb8cb6-0692-4c63-9424-aed51bac5c15",
+   "timestamp": "2026-08-12T12:09:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "wheat toast",
+    "banana",
+    "scrambled eggs",
+    "corn grits"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Noodle House"
+  },
+  {
+   "id": "d9acd158-4d34-45c5-85c1-4eb4b27b3d90",
+   "timestamp": "2026-08-12T16:33:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "d284476c-6b88-483d-997d-c9cd033d2bce",
+   "timestamp": "2026-08-12T22:40:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "89c5b31a-eb6c-4016-8ee6-24d09dac6e83",
+   "timestamp": "2026-08-13T12:08:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "flour tortilla",
+    "banana",
+    "Greek yogurt",
+    "corn grits"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "3e6dd58b-7367-428d-a1b2-94de4767d76c",
+   "timestamp": "2026-08-13T16:32:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "4797b2c9-5720-4246-8223-623bcc3ebdde",
+   "timestamp": "2026-08-13T19:11:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "72bb912d-7da6-4785-b63b-4dc3a559e463",
+   "timestamp": "2026-08-13T22:45:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "3b048a8b-405b-4dc9-8e7e-d827455ac762",
+   "timestamp": "2026-08-14T12:14:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "Greek yogurt"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "7bf47042-bd15-41c8-b764-fbda3108d448",
+   "timestamp": "2026-08-14T16:35:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "f96b648a-0ba6-4ab9-8639-447b2067bdac",
+   "timestamp": "2026-08-14T19:17:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "almonds"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "5738811d-70c2-403f-ba8d-03aa782a65e0",
+   "timestamp": "2026-08-14T22:39:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "0f6b40d0-9efb-458b-9191-b3634e2d6645",
+   "timestamp": "2026-08-15T12:13:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "Greek yogurt"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "00af5b3a-2812-459a-9337-739e8d4f5d27",
+   "timestamp": "2026-08-15T16:35:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "ec856f37-3bc1-4987-aff8-754d1238d630",
+   "timestamp": "2026-08-15T19:14:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "0f44704f-1247-4a4e-a469-98e8d39e198b",
+   "timestamp": "2026-08-15T22:38:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "0a3450fc-9918-4e46-9497-d6587010f719",
+   "timestamp": "2026-08-16T12:15:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "Greek yogurt",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "ffe3fa49-054f-42ff-b366-bad4964db03f",
+   "timestamp": "2026-08-16T16:48:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "rice bowl with veggies",
+    "grilled chicken salad",
+    "crackers"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "5913f9d3-7852-49f4-975b-a98df8140102",
+   "timestamp": "2026-08-16T22:45:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "flour tortilla",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "764414fd-8ae7-49ed-9e8e-de0ba85c6e4a",
+   "timestamp": "2026-08-17T12:00:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "445dcc38-341c-4494-8d36-6dfcc28ebd70",
+   "timestamp": "2026-08-17T16:44:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "288b78b5-b5b4-43ca-bd42-993ccc9fd334",
+   "timestamp": "2026-08-17T22:49:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "82456fb4-4ab7-406e-b773-50caeec259dc",
+   "timestamp": "2026-08-18T12:15:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "regular pasta",
+    "banana",
+    "scrambled eggs",
+    "corn grits"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "c5ce099c-46b8-4659-91df-12d7dd30de89",
+   "timestamp": "2026-08-18T16:34:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad",
+    "corn tortilla tacos",
+    "regular pasta"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "5260001e-eecf-47d2-b491-76f46090d697",
+   "timestamp": "2026-08-18T22:47:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "9716108e-f721-49bb-8096-27182051acef",
+   "timestamp": "2026-08-19T12:01:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f84f16b3-a79f-4faf-9ef5-768968f45bce",
+   "timestamp": "2026-08-19T16:34:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "541cdfcd-da0d-4a5f-948f-8b74a65bb1f2",
+   "timestamp": "2026-08-19T22:42:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "c2a79689-1933-418c-ba74-57616f18c108",
+   "timestamp": "2026-08-20T12:02:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "scrambled eggs"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "4b1a269b-0e5d-4462-8bd0-0ef2530a37df",
+   "timestamp": "2026-08-20T16:31:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "corn tortilla tacos",
+    "regular pasta"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "deef580f-9c07-4751-9437-45092cd1586a",
+   "timestamp": "2026-08-20T22:35:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "d865d69a-74f3-4103-8006-6ff2b0b862ef",
+   "timestamp": "2026-08-21T12:13:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "banana",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "4b943e30-b303-4438-be21-10d04bbe4aff",
+   "timestamp": "2026-08-21T16:48:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "7f2984f5-bec3-4a37-9b3d-74bde91e314e",
+   "timestamp": "2026-08-21T19:01:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "945ef2e4-088a-43ec-b0d9-c9f8c9e26074",
+   "timestamp": "2026-08-21T22:39:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "45c45a3e-e9da-484a-8075-9f1f87e5f0fe",
+   "timestamp": "2026-08-22T12:11:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f6802cdb-77e4-40c7-9d7b-c313cde22f1c",
+   "timestamp": "2026-08-22T16:40:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "1fa382e8-895c-4d99-83b3-8eb403902c5d",
+   "timestamp": "2026-08-22T22:42:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "a2a9d4d8-102e-4de5-a5cc-8bf738ab854c",
+   "timestamp": "2026-08-23T12:19:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "18e19331-1dba-4267-be1c-a5a1fef518a6",
+   "timestamp": "2026-08-23T16:39:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "dinner roll"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "278ed00d-ba02-46ef-be05-5787965befdf",
+   "timestamp": "2026-08-23T22:43:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "wheat toast",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "74685b98-d2fe-4fde-9918-b3e5f2f25eef",
+   "timestamp": "2026-08-24T12:03:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Bluebird Cafe"
+  },
+  {
+   "id": "11906f50-3488-4a46-9088-2eafc9776598",
+   "timestamp": "2026-08-24T16:34:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "402adf9c-8a4b-4f7c-a147-2a15fcce96f6",
+   "timestamp": "2026-08-24T22:34:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "e8a3f341-c881-4065-ba2c-98ce0b19f88e",
+   "timestamp": "2026-08-25T12:19:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Noodle House"
+  },
+  {
+   "id": "b64fa54a-8c61-4654-95da-75c1a21150f9",
+   "timestamp": "2026-08-25T16:49:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Bluebird Cafe"
+  },
+  {
+   "id": "3a7e8e14-e359-4ee1-b399-1a476e191042",
+   "timestamp": "2026-08-25T22:36:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "5a856750-692a-4139-9f4a-8ca1ab85fd59",
+   "timestamp": "2026-08-26T12:10:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "Greek yogurt",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "7b70c3b8-a81f-4ec3-a79c-658a36760ce5",
+   "timestamp": "2026-08-26T16:46:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "d85c16bd-6dda-4f8d-8ea6-0f4c39e58ff0",
+   "timestamp": "2026-08-26T22:48:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "11d059b2-6699-4d99-a847-bce790fa6b57",
+   "timestamp": "2026-08-27T12:04:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "b8ba8368-4fc7-4768-9ebb-cca5284bf962",
+   "timestamp": "2026-08-27T16:40:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "1d2324e6-8329-40b7-8143-f426372f871a",
+   "timestamp": "2026-08-27T22:38:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f200c261-4d29-41ab-b455-12f701f7c7ec",
+   "timestamp": "2026-08-28T12:01:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "flour tortilla",
+    "scrambled eggs",
+    "Greek yogurt"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "88575117-6155-4667-a112-507c2cfa55b0",
+   "timestamp": "2026-08-28T16:43:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "5024bdc6-dcb3-4df3-93ee-cdc6ebd14d2c",
+   "timestamp": "2026-08-28T19:14:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "cheese stick",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "75c8e90d-9e3d-450d-b296-d9f0cd2372c2",
+   "timestamp": "2026-08-28T22:35:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "roast chicken with potatoes",
+    "dinner roll"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "d1a69d87-f54e-4019-ba35-844e59e1ac09",
+   "timestamp": "2026-08-29T12:11:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "a7cf705c-c257-4f73-829d-782b2722796e",
+   "timestamp": "2026-08-29T16:49:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "9fe0a8c7-fc8d-4b93-a2a2-e91fa49b1cd9",
+   "timestamp": "2026-08-29T22:48:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "fa34d2e8-dd3f-4d7e-a508-dc9513a4a492",
+   "timestamp": "2026-08-30T12:09:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "925817b7-cf50-4889-a8b7-7f7b7321bf6b",
+   "timestamp": "2026-08-30T16:31:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "crackers",
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "812a1f9b-1596-4802-b6dd-6257fb7d9f1c",
+   "timestamp": "2026-08-30T19:10:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "eafde7d9-5f73-4a3e-9d28-6aa428a39779",
+   "timestamp": "2026-08-30T22:49:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f7baf55e-4f6b-48c8-998d-daeceaafe543",
+   "timestamp": "2026-08-31T12:04:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "b3ecb951-ab8c-4f97-a0b7-1785d02ce0c1",
+   "timestamp": "2026-08-31T16:40:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "31274148-7c7c-404e-8422-d03ef29a6339",
+   "timestamp": "2026-08-31T19:10:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "flour tortilla",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "86cac6f4-e238-4e93-bd17-c5e8d5ca69ab",
+   "timestamp": "2026-08-31T22:47:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "c8a723e9-bfa0-46c2-809c-b50648f1096d",
+   "timestamp": "2026-09-01T12:19:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "Greek yogurt",
+    "dinner roll",
+    "corn grits"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "c4f9eccd-7630-48a7-b0ca-fdd8fc043f08",
+   "timestamp": "2026-09-01T16:48:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "d9e604b3-8412-4335-988c-656db61e5fdb",
+   "timestamp": "2026-09-01T19:03:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "177a8a5f-6ffe-43b3-94bf-7a4b25b8a42f",
+   "timestamp": "2026-09-01T22:46:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "195d82f8-ee4a-4b5d-9195-54e307374c86",
+   "timestamp": "2026-09-02T12:07:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "Greek yogurt",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "72d78bdd-7817-49ff-b49e-04ccc24369e7",
+   "timestamp": "2026-09-02T16:34:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "c6b33fe6-1c76-4df6-ac5a-6c93871c0884",
+   "timestamp": "2026-09-02T19:19:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "almonds",
+    "wheat toast",
+    "apple"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "e7b7b4c6-d631-4a80-9c61-2ec210142131",
+   "timestamp": "2026-09-02T22:44:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "df92a621-63f4-469d-8534-a1018ddce719",
+   "timestamp": "2026-09-03T12:16:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "a837fe68-bba2-45ca-bdba-6da85844f9fc",
+   "timestamp": "2026-09-03T16:32:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "76f186ab-af47-4b49-8775-e395d49405f0",
+   "timestamp": "2026-09-03T19:05:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "eef16694-50ca-432d-8aba-590ee2c328aa",
+   "timestamp": "2026-09-03T22:36:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "7f072cb9-2fd3-40c0-b945-f2fd56cb1ab0",
+   "timestamp": "2026-09-04T12:12:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "cookie",
+    "Greek yogurt",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "1a43db54-523a-4993-8b34-46bc8ba435cc",
+   "timestamp": "2026-09-04T16:35:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "debac186-ba10-4217-8ad7-c9a2727716ec",
+   "timestamp": "2026-09-04T22:41:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "a52964ff-c74c-4890-bc6a-3174113634a5",
+   "timestamp": "2026-09-05T12:04:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "71a6014c-5f3c-44dc-9ef7-87b8f2e6195f",
+   "timestamp": "2026-09-05T16:44:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "848af440-7fc1-4858-afa0-d842bc55300b",
+   "timestamp": "2026-09-05T19:00:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "regular pasta",
+    "rice cakes",
+    "apple"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "da52d2ee-22bf-48f5-9f65-2a87333ee344",
+   "timestamp": "2026-09-05T22:45:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "3967e60a-823d-4107-9c8a-c066cb2fafa3",
+   "timestamp": "2026-09-06T12:05:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "banana"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "8d38bbd8-fba6-4bf7-8dbc-c65377a7e8b7",
+   "timestamp": "2026-09-06T16:41:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "grilled chicken salad",
+    "corn tortilla tacos",
+    "dinner roll"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "a4704d48-5128-49b1-b8ed-e0ca20156a72",
+   "timestamp": "2026-09-06T22:32:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "b596ca7c-ef4a-4a88-9299-e5052976aab2",
+   "timestamp": "2026-09-07T12:05:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "Greek yogurt",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "4d85e9c7-a001-4720-a00b-290346426c45",
+   "timestamp": "2026-09-07T16:47:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "a4364fcd-f2d3-4761-8ba3-627914cb0564",
+   "timestamp": "2026-09-07T22:30:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "76e5ae78-7bf7-41d3-aa66-2fce7089fc6d",
+   "timestamp": "2026-09-08T12:05:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "Greek yogurt",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "586a346a-dc5b-47d1-bcef-1972bbf483ce",
+   "timestamp": "2026-09-08T16:40:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "flour tortilla",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "6257a4a2-f204-4e89-8a4b-55630cf477ef",
+   "timestamp": "2026-09-08T19:03:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "rice cakes",
+    "almonds"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f1fac6e7-170d-4507-85ee-e1d47f53a88e",
+   "timestamp": "2026-09-08T22:39:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "0b95017c-5dae-4201-a73b-a8bdc38c1dec",
+   "timestamp": "2026-09-09T12:11:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "flour tortilla",
+    "scrambled eggs",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "479bc637-8cc3-4f3b-83af-fcfe734a6ca3",
+   "timestamp": "2026-09-09T16:46:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "9a3b0319-32f5-4510-a4ee-b4a6c14565c7",
+   "timestamp": "2026-09-09T19:11:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "23c8afdb-83f8-4f16-a4a4-474c9b33e3a4",
+   "timestamp": "2026-09-09T22:34:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "044251db-d0d4-4a67-b992-8faa4cbf131d",
+   "timestamp": "2026-09-10T12:18:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f791f1e5-43f9-4d6b-b97e-be8798cf1188",
+   "timestamp": "2026-09-10T16:30:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "3e00980e-ae44-4e21-9258-64f225d4a0fc",
+   "timestamp": "2026-09-10T19:12:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "690e7e62-3432-4ec6-b0c4-a01c69b7c0fa",
+   "timestamp": "2026-09-10T22:34:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "f5141058-3138-4975-bbf3-3a349c2dfa97",
+   "timestamp": "2026-09-11T12:08:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "Greek yogurt",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "35102852-b474-4349-89fc-2cd8c56bad4c",
+   "timestamp": "2026-09-11T16:39:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "crackers",
+    "lentil soup",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "257f7595-cdfb-4db9-85e7-8b23f4613f09",
+   "timestamp": "2026-09-11T22:41:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "cookie",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "0d700ea4-3b9b-4d45-a350-55e439c59df9",
+   "timestamp": "2026-09-12T12:16:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "fa585b27-8ce3-47c3-b6ea-b3a001539221",
+   "timestamp": "2026-09-12T16:34:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "a6fd0cb1-16e6-45c0-84cb-294fe86e8e63",
+   "timestamp": "2026-09-12T22:31:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f64e3dfc-bfbe-4c7a-afc5-97382fb21e66",
+   "timestamp": "2026-09-13T12:15:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "crackers",
+    "Greek yogurt",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Bluebird Cafe"
+  },
+  {
+   "id": "8639bd41-8b15-4d94-a42d-0cd7fd359f6a",
+   "timestamp": "2026-09-13T16:44:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "2faabe0b-b7f6-4cdf-81dc-1c60a5f60735",
+   "timestamp": "2026-09-13T19:14:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "almonds"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "53f30073-83e9-4ef4-ad7d-f5d0d3b59af7",
+   "timestamp": "2026-09-13T22:42:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "67c96204-28e3-43b6-8e8a-dc4b77242041",
+   "timestamp": "2026-09-14T12:03:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "Greek yogurt",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "fd247c11-bf6b-4cdf-b479-7b6127372b52",
+   "timestamp": "2026-09-14T16:45:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "crackers",
+    "rice bowl with veggies",
+    "lentil soup",
+    "grilled chicken salad"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "8c32bdb2-d42a-495e-8fcf-601f1cb9b73a",
+   "timestamp": "2026-09-14T19:18:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "almonds"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "1747f387-7d23-4479-9549-2a82b787ef8d",
+   "timestamp": "2026-09-14T22:36:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "105291d3-b34c-4c73-9833-0b306c776e95",
+   "timestamp": "2026-09-15T12:01:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "bab2b77d-fa74-4cc8-a43a-fb7ac40d4874",
+   "timestamp": "2026-09-15T16:34:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Noodle House"
+  },
+  {
+   "id": "ba54e920-2099-4180-8762-3997649f7d88",
+   "timestamp": "2026-09-15T19:17:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "3acb43a3-d2c7-4ffb-a118-433b882ccd1e",
+   "timestamp": "2026-09-15T22:43:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "08987462-980c-495c-99d4-5deb1139fa12",
+   "timestamp": "2026-09-16T12:06:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "dd1d6cd1-c11f-4bf5-b79e-f4678a2db2e6",
+   "timestamp": "2026-09-16T16:37:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "d18183d1-ac2b-4cfc-85c5-1060991121e7",
+   "timestamp": "2026-09-16T19:18:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "rice cakes",
+    "almonds"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "2cd58759-e95d-4761-bc36-dc59e134edfc",
+   "timestamp": "2026-09-16T22:48:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "c12169db-2f12-4150-a05f-b1eb4cc57e0d",
+   "timestamp": "2026-09-17T12:04:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "scrambled eggs",
+    "Greek yogurt"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "636f6e5c-2253-4706-87ad-8b268eaa5841",
+   "timestamp": "2026-09-17T16:43:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "d453f867-b97e-4224-891f-691217abb863",
+   "timestamp": "2026-09-17T19:11:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "966be275-c2fe-4954-8dfd-9531302b7831",
+   "timestamp": "2026-09-17T22:32:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "7a9a8ef5-c11b-41c4-bfe3-f366bf337a15",
+   "timestamp": "2026-09-18T12:03:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "dinner roll",
+    "corn grits"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "a6129a1c-889d-4b76-b75c-30b561730c48",
+   "timestamp": "2026-09-18T16:39:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "501ba851-5ee6-4495-b400-29c3ea11905b",
+   "timestamp": "2026-09-18T22:40:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "8cf6e8b8-7fd2-48c3-bee8-2983d5574241",
+   "timestamp": "2026-09-19T12:18:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt",
+    "scrambled eggs"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "8ac97b01-e3ad-44d4-aab9-eb022f1dc121",
+   "timestamp": "2026-09-19T16:45:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad",
+    "regular pasta"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "a3422e50-9e2a-4324-8f79-a8a75f8a14bd",
+   "timestamp": "2026-09-19T19:14:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "cheese stick",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Noodle House"
+  },
+  {
+   "id": "2de46e91-e8e6-4840-b090-f5a0ce610199",
+   "timestamp": "2026-09-19T22:43:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "7ff6b824-152a-4aec-abdf-cb41b3eda8f1",
+   "timestamp": "2026-09-20T12:00:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "Greek yogurt",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "b139c476-de3c-488b-a6b9-d31a361f6d90",
+   "timestamp": "2026-09-20T16:37:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "flour tortilla",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "299656e2-4c9d-4907-93b2-2cecedcabf94",
+   "timestamp": "2026-09-20T19:12:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "cheese stick"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "588a3f87-f96d-40f8-bed6-3da08033f5c2",
+   "timestamp": "2026-09-20T22:32:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "2f8c83e5-6e8d-4644-a01b-fbcbf0eebcce",
+   "timestamp": "2026-09-21T12:17:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "Greek yogurt",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "b630794d-6147-4deb-a77b-06674499d0a6",
+   "timestamp": "2026-09-21T16:32:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "1a2bd69c-450f-49ee-82e7-9a985c238d8d",
+   "timestamp": "2026-09-21T19:14:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "almonds",
+    "dinner roll",
+    "apple"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "8de1596c-5a9a-406a-96f1-42a206b919aa",
+   "timestamp": "2026-09-21T22:33:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "6f46f1b1-2ace-4aa9-9032-46b3255bfc1c",
+   "timestamp": "2026-09-22T12:15:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "75366b9f-320f-42c0-9dde-01889803b22e",
+   "timestamp": "2026-09-22T16:45:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "70b27304-545c-488d-9cb9-075ecdd7f460",
+   "timestamp": "2026-09-22T19:12:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "cheese stick",
+    "almonds"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f6ee5cdb-2d79-42d1-906e-50c77aa061e9",
+   "timestamp": "2026-09-22T22:36:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "flour tortilla",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "d4cee27c-4a94-4e9f-8c35-1e4f703e957f",
+   "timestamp": "2026-09-23T12:06:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "scrambled eggs"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "6082786f-ca00-4f58-ac52-1d13b719bb68",
+   "timestamp": "2026-09-23T16:34:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "15c1604f-ea16-4354-a35f-c9c198049562",
+   "timestamp": "2026-09-23T22:47:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "beef tacos (corn)",
+    "regular pasta"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "949cd8d4-8ed8-480d-84cf-ee39bf31c29f",
+   "timestamp": "2026-09-24T12:16:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "0649bcf6-ff69-423d-984f-c85b2697384d",
+   "timestamp": "2026-09-24T16:46:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "7490adeb-57d3-47d3-8fd8-0bbb592c1107",
+   "timestamp": "2026-09-24T22:34:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "roast chicken with potatoes",
+    "beef tacos (corn)",
+    "dinner roll"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Bluebird Cafe"
+  },
+  {
+   "id": "cc39b925-3b5a-4288-b649-2e64f55dce6d",
+   "timestamp": "2026-09-25T12:13:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "banana",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "0123a348-638a-4df6-adf7-2cd3979aa051",
+   "timestamp": "2026-09-25T16:44:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "cookie",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "327375bf-5373-4f4d-9da4-9cb92fdc9992",
+   "timestamp": "2026-09-25T22:47:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Noodle House"
+  },
+  {
+   "id": "224a66a6-ac0f-4801-95b2-4e1d97154633",
+   "timestamp": "2026-09-26T12:19:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "Greek yogurt",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "98af5cca-6b11-47cb-a372-542482c56b21",
+   "timestamp": "2026-09-26T16:34:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "49f1137d-7d59-4e19-aab7-b2ef8e0ec033",
+   "timestamp": "2026-09-26T22:35:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "a72f947d-8164-42cb-8fc3-d7d3f6bd80c7",
+   "timestamp": "2026-09-27T12:12:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "oatmeal with berries",
+    "scrambled eggs"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "398f569b-465c-42cb-885e-b4894ac66780",
+   "timestamp": "2026-09-27T16:37:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "0aa6fcb9-c1bc-4e59-9296-a12d8ac35ac4",
+   "timestamp": "2026-09-27T22:41:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "164484a0-d115-4fff-9cb9-1d5f593c572b",
+   "timestamp": "2026-09-28T12:08:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "9dbc15c0-2a7d-457c-ad9c-5b50a1fd4187",
+   "timestamp": "2026-09-28T16:49:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "4aea1b8f-b43c-4e0a-ba9f-c10e52daf681",
+   "timestamp": "2026-09-28T22:35:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "3fead90a-21f8-472d-9db7-570eb390b059",
+   "timestamp": "2026-09-29T12:04:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "Greek yogurt"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "44caa5a2-a1e5-48a2-93d2-28d424655c39",
+   "timestamp": "2026-09-29T16:45:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "de70bd30-00a2-4367-94fb-09f053c93ae7",
+   "timestamp": "2026-09-29T22:45:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "48998e5f-d40e-43ce-92a7-4a4144bed486",
+   "timestamp": "2026-09-30T12:15:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "banana",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "c8acffcf-a04d-4d14-997d-bae10bc2ea72",
+   "timestamp": "2026-09-30T16:31:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "rice bowl with veggies",
+    "grilled chicken salad",
+    "dinner roll"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "28b2bf21-4d47-4ed6-a666-3769e1d46f82",
+   "timestamp": "2026-09-30T19:04:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "b4258e19-1758-447e-a7cd-e1436de21429",
+   "timestamp": "2026-09-30T22:37:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "dinner roll"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Bluebird Cafe"
+  },
+  {
+   "id": "249204c7-ad58-4b1b-be31-537aa43e558c",
+   "timestamp": "2026-10-01T12:04:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "bf8e8bfa-a0c9-4a72-b68a-cd40b8f14e3c",
+   "timestamp": "2026-10-01T16:41:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f69777a1-59fe-4d53-a24f-ea4bbae1e137",
+   "timestamp": "2026-10-01T19:18:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "regular pasta",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Noodle House"
+  },
+  {
+   "id": "06ddf6ca-b0c3-4a59-b0f7-ad22c76a8e0f",
+   "timestamp": "2026-10-01T22:39:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "fa4a58ef-e383-4348-873d-c8bd122dd7be",
+   "timestamp": "2026-10-02T12:19:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "Greek yogurt"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "2c3aacdc-aed5-4a46-8bde-005b5d8babd7",
+   "timestamp": "2026-10-02T16:43:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "8044beb2-b66e-4bf4-a0ea-0251495743a2",
+   "timestamp": "2026-10-02T19:16:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "flour tortilla",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Bluebird Cafe"
+  },
+  {
+   "id": "8950ddd6-27c6-4bb1-8edd-069df96c9a0a",
+   "timestamp": "2026-10-02T22:36:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "4f2da233-0e16-4b12-9bdc-70d19cbf7b8c",
+   "timestamp": "2026-10-03T12:14:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Bluebird Cafe"
+  },
+  {
+   "id": "b88416d2-d28f-4f68-8871-d7b38468b74d",
+   "timestamp": "2026-10-03T16:46:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad",
+    "corn tortilla tacos",
+    "wheat toast"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "7487d772-7f03-46fa-93ba-dc91a0a5fde6",
+   "timestamp": "2026-10-03T22:48:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "b6ca1127-e9f8-4970-8d98-f9e28d888beb",
+   "timestamp": "2026-10-04T12:01:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "cookie",
+    "scrambled eggs",
+    "Greek yogurt"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "e6e59b32-ac5f-42ef-8085-c1471e910f36",
+   "timestamp": "2026-10-04T16:41:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "53c9fe59-4f89-43b2-9847-dc53c605e58a",
+   "timestamp": "2026-10-04T22:39:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "e09016b6-b186-45a8-96ee-526ba2cd1590",
+   "timestamp": "2026-10-05T12:11:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "Greek yogurt",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "fbad793f-87a1-4c02-b487-9e411a9c672a",
+   "timestamp": "2026-10-05T16:39:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "d872f72e-e5b4-41ae-bb41-c943ebd8a3b1",
+   "timestamp": "2026-10-05T22:31:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Noodle House"
+  },
+  {
+   "id": "f18cccdc-131e-4723-bbcd-f203459ee674",
+   "timestamp": "2026-10-06T12:14:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "1ee89a4c-6811-44e2-9064-7c59774f6354",
+   "timestamp": "2026-10-06T16:44:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "9a72083c-b266-486c-b467-88bdd38e13e4",
+   "timestamp": "2026-10-06T19:09:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "almonds"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "ad5be3c8-0c88-4714-8372-17e0657046ea",
+   "timestamp": "2026-10-06T22:41:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "a50a13dc-f004-4897-a15b-2e18afb06406",
+   "timestamp": "2026-10-07T12:11:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "Greek yogurt",
+    "wheat toast",
+    "corn grits"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Bluebird Cafe"
+  },
+  {
+   "id": "e7b33085-178b-4968-a0f8-7ba2cf2e3296",
+   "timestamp": "2026-10-07T16:44:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "rice bowl with veggies",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "6d39da75-aee7-4ab2-a1fa-8e7a078c26ce",
+   "timestamp": "2026-10-07T22:45:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "8cf9eea9-e1fd-46d1-a978-52217fb75c57",
+   "timestamp": "2026-10-08T12:09:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "cd5ae324-fe7c-40e9-a179-1e933fc825ac",
+   "timestamp": "2026-10-08T16:46:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "2e0869c1-453b-45fe-a36c-f4995254aad3",
+   "timestamp": "2026-10-08T22:46:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "wheat toast",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "382b5b86-f2a3-4efd-bf13-8c80c398c332",
+   "timestamp": "2026-10-09T12:01:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "Greek yogurt",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "b4157cea-0738-4ba4-9770-a3dbe9fa97e2",
+   "timestamp": "2026-10-09T16:41:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "7a5d7c82-86c5-447c-851a-00393803dcee",
+   "timestamp": "2026-10-09T19:19:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "almonds"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "962c04dd-25d0-4461-859c-15740f3f0f48",
+   "timestamp": "2026-10-09T22:40:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f2dd9456-bb7b-4c05-a852-2ca2f9d2014a",
+   "timestamp": "2026-10-10T12:04:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt",
+    "scrambled eggs"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Noodle House"
+  },
+  {
+   "id": "d08012b8-96c5-4fe7-aa60-4892392612e9",
+   "timestamp": "2026-10-10T16:41:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "cookie",
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "c55523ed-fe89-46c8-99cb-3540643ffdae",
+   "timestamp": "2026-10-10T22:48:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "crackers",
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "35adde88-43e4-4668-82ea-d2df725656e3",
+   "timestamp": "2026-10-11T12:10:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "Greek yogurt",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "bb8aa843-702f-41e5-a2cc-c6040c53644b",
+   "timestamp": "2026-10-11T16:30:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "39bfca38-afe9-4e90-821c-3fb3a6a5f0ff",
+   "timestamp": "2026-10-11T22:48:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Bluebird Cafe"
+  },
+  {
+   "id": "e4aa786d-9d17-4218-bc3b-0de5981262ac",
+   "timestamp": "2026-10-12T12:10:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "crackers",
+    "banana",
+    "oatmeal with berries",
+    "scrambled eggs"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "30a2cee8-f972-4cc1-b49e-f4a954c29d5c",
+   "timestamp": "2026-10-12T16:33:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "6d779595-00fa-4eb4-9c5f-48d40df407b8",
+   "timestamp": "2026-10-12T19:04:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "rice cakes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "14f9c394-fa20-4403-8ab4-27e3a3607681",
+   "timestamp": "2026-10-12T22:35:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "cee4e512-5802-4640-ab0b-4cc515f0ea19",
+   "timestamp": "2026-10-13T12:03:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "oatmeal with berries",
+    "dinner roll",
+    "corn grits"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Noodle House"
+  },
+  {
+   "id": "79ec533c-3c53-490e-a1b4-1171929d674d",
+   "timestamp": "2026-10-13T16:45:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "rice bowl with veggies",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "31567f2a-cef7-4829-b63e-6ef4f8dfcc3a",
+   "timestamp": "2026-10-13T19:05:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "25db5946-a091-45b4-9293-8e6eff4d0930",
+   "timestamp": "2026-10-13T22:36:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "crackers",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "25f06b0a-264e-459d-aa18-e5af1cce08e9",
+   "timestamp": "2026-10-14T12:13:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "693016ea-e0bd-41ee-9807-cf74e1509425",
+   "timestamp": "2026-10-14T16:47:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "e1035e1c-e3bb-42ae-a552-ac5309eda6f5",
+   "timestamp": "2026-10-14T19:12:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "flour tortilla",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "7ddac1b6-d7c4-4aed-87c4-cc514f9a5f98",
+   "timestamp": "2026-10-14T22:39:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "cookie",
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "10cc4604-28b2-4b1b-8a9f-1d5983e8b700",
+   "timestamp": "2026-10-15T12:01:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "scrambled eggs",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "e00bd534-3158-41fb-ac7a-0d3107692583",
+   "timestamp": "2026-10-15T16:48:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "76d70561-d2d1-4ef5-9e4c-4fd1462363a9",
+   "timestamp": "2026-10-15T19:06:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Harbor Diner"
+  },
+  {
+   "id": "5820b3f2-5989-4d6c-8d24-34f9963dc8bf",
+   "timestamp": "2026-10-15T22:45:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "c47fa57e-f796-411f-87c1-fb1bdd58631b",
+   "timestamp": "2026-10-16T12:00:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "scrambled eggs"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "ce1a1669-9bbc-4cbc-809c-a8f23948fe22",
+   "timestamp": "2026-10-16T16:30:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "82f29004-01e1-47d8-9a31-204495a0f356",
+   "timestamp": "2026-10-16T19:12:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "rice cakes",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "a7f77451-42da-4609-86e1-ee40dc8ab6a7",
+   "timestamp": "2026-10-16T22:40:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "cookie",
+    "chicken stir fry",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "b54401cb-9541-4a9d-890a-aa93bc9a7998",
+   "timestamp": "2026-10-17T12:12:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "Greek yogurt"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "5bc677ca-abff-4286-b0cf-9d73e8121ef0",
+   "timestamp": "2026-10-17T16:45:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f269921c-2edd-4141-a9a1-c6d5c34e9baf",
+   "timestamp": "2026-10-17T19:17:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "5f269466-54d1-432a-a308-2ddcc9c04b7d",
+   "timestamp": "2026-10-17T22:43:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "ae423568-de14-453b-9eac-41d9801f4909",
+   "timestamp": "2026-10-18T12:06:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "68c0cbef-57b9-46b0-b346-a332fe0a824e",
+   "timestamp": "2026-10-18T16:34:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad",
+    "corn tortilla tacos",
+    "dinner roll"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "c2dd901d-359a-4533-8605-ec0e73b9c2ac",
+   "timestamp": "2026-10-18T22:30:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "roast chicken with potatoes",
+    "wheat toast"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "527c8f50-e45a-47e8-839a-8ed5f337b261",
+   "timestamp": "2026-10-19T12:11:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "96b31f4a-80da-48ca-a230-5d271a4b1606",
+   "timestamp": "2026-10-19T16:34:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "afd0d2f7-e352-4444-af04-af36567c5d44",
+   "timestamp": "2026-10-19T22:46:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "417b6634-a3ec-452c-a065-3245600c9c71",
+   "timestamp": "2026-10-20T12:01:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "6ab1cdb6-1da4-46fe-b093-70850c5921f8",
+   "timestamp": "2026-10-20T16:30:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "19d9d0b5-a962-4996-abbe-3b5a4d15f7d8",
+   "timestamp": "2026-10-20T19:00:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "crackers",
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Noodle House"
+  },
+  {
+   "id": "3322c68b-9be7-4aec-b2da-81f07f6bd3c6",
+   "timestamp": "2026-10-20T22:33:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "roast chicken with potatoes",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "3b2d520b-a4f3-4185-8182-2509e79f9f3d",
+   "timestamp": "2026-10-21T12:03:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "Greek yogurt",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "cd3566ef-5c37-4739-8a62-9c5eda2cf852",
+   "timestamp": "2026-10-21T16:31:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "grilled chicken salad"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "5f642a53-17cb-485d-bbaa-574fe0e3c5ce",
+   "timestamp": "2026-10-21T19:08:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "rice cakes",
+    "almonds",
+    "dinner roll",
+    "apple"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "ccc62fed-7a6e-43d0-99c5-9cd9b09d721b",
+   "timestamp": "2026-10-21T22:42:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "roast chicken with potatoes"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "e3395b1a-1ce9-4871-bcf5-9d5feb9f33cb",
+   "timestamp": "2026-10-22T12:15:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "cookie",
+    "banana",
+    "Greek yogurt",
+    "oatmeal with berries"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "b9493906-939f-44eb-be5e-215ec47cc30b",
+   "timestamp": "2026-10-22T16:46:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "8eefa5dd-d391-4dcf-96ca-de2c260e37cc",
+   "timestamp": "2026-10-22T19:12:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "almonds",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "c05db774-132a-4e58-aa57-e880de9205ea",
+   "timestamp": "2026-10-22T22:45:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "a7437402-bec7-4b11-bf53-dc0afb0d3cda",
+   "timestamp": "2026-10-23T12:03:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "oatmeal with berries"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "9aad10ce-cab2-4f24-9744-ee3fd36ec1bd",
+   "timestamp": "2026-10-23T16:30:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "9ea87552-c475-46bf-8f66-0bbd54fc286f",
+   "timestamp": "2026-10-23T19:14:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "rice cakes",
+    "apple"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Bluebird Cafe"
+  },
+  {
+   "id": "f6e5203c-a237-4e6f-9473-45345aea6352",
+   "timestamp": "2026-10-23T22:40:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "beef tacos (corn)"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "c1d48a10-1b96-4925-9682-d038b77f69b9",
+   "timestamp": "2026-10-24T12:06:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "oatmeal with berries",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "011c4544-7fb3-4be5-b6bf-2f7222778161",
+   "timestamp": "2026-10-24T16:46:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "rice bowl with veggies",
+    "lentil soup"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "9b2d5a2a-99bd-4240-a853-5961632d0302",
+   "timestamp": "2026-10-24T22:33:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "chicken stir fry",
+    "roast chicken with potatoes",
+    "beef tacos (corn)",
+    "dinner roll"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  },
+  {
+   "id": "dc57546d-8c3d-431a-b395-2193d7d3b9d9",
+   "timestamp": "2026-10-25T12:09:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "scrambled eggs",
+    "Greek yogurt",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "f9a55cf2-a66c-4fa1-b5dc-8a9afb38cd91",
+   "timestamp": "2026-10-25T16:34:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "flour tortilla",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "d7654a18-e4d4-46eb-bf74-531cac9b389a",
+   "timestamp": "2026-10-25T22:43:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "chicken stir fry",
+    "roast chicken with potatoes",
+    "wheat toast"
+   ],
+   "glutenFree": false,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "9db94eee-1a3c-4131-b3dd-3bc6d06405a8",
+   "timestamp": "2026-10-26T12:11:00.000Z",
+   "mealType": "breakfast",
+   "foods": [
+    "banana",
+    "corn grits"
+   ],
+   "glutenFree": true,
+   "ateOut": true,
+   "notes": "Restaurant: Taco Libre"
+  },
+  {
+   "id": "ed2e1bcd-0c06-4f90-aa1c-4023b1644235",
+   "timestamp": "2026-10-26T16:39:00.000Z",
+   "mealType": "lunch",
+   "foods": [
+    "lentil soup",
+    "grilled chicken salad",
+    "corn tortilla tacos"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "a23ff67d-e957-4bc2-b9bd-8bd6d479cc36",
+   "timestamp": "2026-10-26T19:14:00.000Z",
+   "mealType": "snack",
+   "foods": [
+    "cheese stick",
+    "rice cakes",
+    "almonds"
+   ],
+   "glutenFree": true,
+   "ateOut": false,
+   "notes": ""
+  },
+  {
+   "id": "838b77ad-bc2e-4b59-ac7d-d667f664c720",
+   "timestamp": "2026-10-26T22:35:00.000Z",
+   "mealType": "dinner",
+   "foods": [
+    "salmon with rice",
+    "roast chicken with potatoes",
+    "dinner roll"
+   ],
+   "glutenFree": false,
+   "ateOut": true,
+   "notes": "Restaurant: Olive & Thyme"
+  }
+ ],
+ "medications": [
+  {
+   "id": "1ff49b78-8946-4e85-b59c-de66bacfb3d0",
+   "timestamp": "2026-07-29T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "d261a7ab-3aa2-44f9-8e51-f30dc6a7ee39",
+   "timestamp": "2026-07-30T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "4c66e0a8-a013-4c6e-9eda-4e161b3dbd5c",
+   "timestamp": "2026-07-31T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "badcc32a-c159-4f53-8a0f-4efbedcd465e",
+   "timestamp": "2026-08-01T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "dfde4fbf-3ff3-40bf-b66e-cb15474ebc19",
+   "timestamp": "2026-08-02T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "14fcdd54-9e8f-4965-8a2c-827e98326856",
+   "timestamp": "2026-08-03T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "e3c43657-1d8c-4bac-83b4-09ef2260e70f",
+   "timestamp": "2026-08-04T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "ae9bec36-35c7-436c-9b99-62c6e61fecc0",
+   "timestamp": "2026-08-05T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "1d9af659-82ec-4f2d-bbf6-e16f9b3080d5",
+   "timestamp": "2026-08-06T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "7922bac2-82dc-4c8e-b6b5-229aacf5e81e",
+   "timestamp": "2026-08-07T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "87f8424d-aae6-4fc1-b6f2-dbfecd29a36f",
+   "timestamp": "2026-08-08T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "95863a76-c511-45ff-a7a3-7e8163b4c08b",
+   "timestamp": "2026-08-09T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "74672cd9-362f-4e5c-93cd-6268610cf373",
+   "timestamp": "2026-08-10T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "b7e6427c-bf78-4e3f-b6b7-51f79b749245",
+   "timestamp": "2026-08-11T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "2d174fc9-6f7c-45ea-a72a-6d8eb5122df8",
+   "timestamp": "2026-08-12T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "bef59fe6-ff23-4d5f-aced-d15d58007c02",
+   "timestamp": "2026-08-13T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "715629ee-e893-4e3d-b354-ea6f61607459",
+   "timestamp": "2026-08-14T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "670acc5c-b321-4f21-8dd8-eb85b04d3376",
+   "timestamp": "2026-08-15T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "c5c5b37a-f85e-46a1-9dad-09b252c21221",
+   "timestamp": "2026-08-16T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "f27292b6-7621-42ed-9d0b-c9bde9b5c5cf",
+   "timestamp": "2026-08-17T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "d21c82f8-cada-4f80-a9e7-82d4fd08b32c",
+   "timestamp": "2026-08-18T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "ebc2026f-af34-4f65-a193-c4b23c19e71d",
+   "timestamp": "2026-08-19T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "5876fd09-f1fa-4665-b115-33f312e89d10",
+   "timestamp": "2026-08-20T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "21d53971-3367-49b5-acf6-bf756a5e6920",
+   "timestamp": "2026-08-21T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "e25d36eb-9e9a-4f83-8668-03ee78b2b549",
+   "timestamp": "2026-08-22T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "5bd20c98-a513-4ea0-ba53-e34de6d5901d",
+   "timestamp": "2026-08-23T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "97fa7f04-8363-4007-9cae-9610c72c1fe3",
+   "timestamp": "2026-08-24T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "0f5ae9d3-8e6e-4003-a14f-3f12cfd01cbd",
+   "timestamp": "2026-08-25T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "ebe9e207-4f19-4ec0-832d-4526b3e4110a",
+   "timestamp": "2026-08-26T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "0ba078e8-4ef4-42c1-aac9-331686e52753",
+   "timestamp": "2026-08-27T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "1d30d990-a21b-4307-82af-085c138d994c",
+   "timestamp": "2026-08-28T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "73b0a091-7634-4169-8f76-e38812fe28bf",
+   "timestamp": "2026-08-29T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "df8f4197-9a4a-49b2-a806-133cf6e39356",
+   "timestamp": "2026-08-30T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "ad261ec5-5d42-49e9-a92e-07b60b2f6d5c",
+   "timestamp": "2026-08-31T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "3c5bf3a7-5fbb-40b1-8083-89c8657e01c9",
+   "timestamp": "2026-09-01T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "11536e99-5c50-4720-b982-f4e08603156a",
+   "timestamp": "2026-09-02T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "6667d3bb-e3b5-4360-afdc-0bad5e368127",
+   "timestamp": "2026-09-03T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "9b89e5cb-d942-444c-a48d-31ec07f8d4f0",
+   "timestamp": "2026-09-04T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "4a552ea0-8acb-4e09-8ccc-9cea109fd8ee",
+   "timestamp": "2026-09-05T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "d4d60735-0e2f-4958-9e43-1e06e9247069",
+   "timestamp": "2026-09-06T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "4c24a053-67f5-4e02-af5b-8f47ceae71cf",
+   "timestamp": "2026-09-07T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "1b84edc3-d8e0-49de-8217-ea0e896490ab",
+   "timestamp": "2026-09-08T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "81df6517-561c-4210-97fe-56c54c9a9f24",
+   "timestamp": "2026-09-09T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "b88e830f-de1e-494a-85a1-1f5cad05b912",
+   "timestamp": "2026-09-10T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "3d4196fe-963a-4617-bdab-07e79d9d028e",
+   "timestamp": "2026-09-11T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "eb6d2fed-ef15-4d5b-ad00-7d05d66d4627",
+   "timestamp": "2026-09-12T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "5c0b9b10-a757-4b10-82f5-25b902ed73ce",
+   "timestamp": "2026-09-13T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "00c59f30-d103-4424-8124-1bb4655ce508",
+   "timestamp": "2026-09-14T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "efad49e9-c41c-447e-9d6b-9b626b535a19",
+   "timestamp": "2026-09-15T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "86433603-c92a-4d7c-a193-5990abdd1a8f",
+   "timestamp": "2026-09-16T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "363908bf-03ec-48ff-a8b3-d763f4ff3f3a",
+   "timestamp": "2026-09-17T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "27046f25-4b91-48cb-aae6-6582b852b3cd",
+   "timestamp": "2026-09-18T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "608e2f5c-6117-4270-a7c0-518b17efa621",
+   "timestamp": "2026-09-19T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "fe1a1ba9-c896-4c5b-85f8-c28da255e1bb",
+   "timestamp": "2026-09-20T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "2b64777c-6177-4771-af70-de702b69c95e",
+   "timestamp": "2026-09-21T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "06e3f949-8cd3-4c62-8482-9b71ae84b81c",
+   "timestamp": "2026-09-22T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "1b1f2eb1-6e32-45a8-8bd5-cc86f73936e9",
+   "timestamp": "2026-09-23T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "2ca8f783-8418-4d35-be71-1433bd90b81a",
+   "timestamp": "2026-09-24T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "ac7051d1-d051-467f-ac2a-c34b9e0b7b01",
+   "timestamp": "2026-09-25T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "02740f73-f3ab-4a0d-9be9-fdb3dd92dd7c",
+   "timestamp": "2026-09-26T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "4c36a70c-3f5e-4b8c-8058-2da5a757075b",
+   "timestamp": "2026-09-27T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "0f2d5c15-eb34-4d3a-a95e-5ea9c9230c64",
+   "timestamp": "2026-09-28T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "37c3b3c9-65d0-4517-88d0-0abdcbb18c79",
+   "timestamp": "2026-09-29T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "231ae7c7-4c9b-4f5c-a188-7eaf5e1885c3",
+   "timestamp": "2026-09-30T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "7eb0f62a-3d45-44eb-b465-5a21cb35097a",
+   "timestamp": "2026-10-01T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "3e9639ba-0ed2-4c9d-bd17-5712d8b22277",
+   "timestamp": "2026-10-02T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "eb93f78c-620a-4158-9d2d-904f78c59073",
+   "timestamp": "2026-10-03T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "eeb19ad2-01a1-4b0f-a68b-84b63ec0a285",
+   "timestamp": "2026-10-04T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "b362c0d2-6498-4bde-8d02-54dbed1115d7",
+   "timestamp": "2026-10-05T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "38e7e019-fb89-46c8-87ec-fe71d49347fc",
+   "timestamp": "2026-10-06T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "08dec921-260c-4547-a228-0fe3722dce13",
+   "timestamp": "2026-10-07T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "3dbc3093-a828-4442-bf73-8f5019a2676f",
+   "timestamp": "2026-10-08T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "96053035-6545-4030-a981-fa54f121e129",
+   "timestamp": "2026-10-09T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "d2586d90-16b6-4f61-b68c-62e6e2a45909",
+   "timestamp": "2026-10-10T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "8c0b393a-1333-4bc9-bb63-5ff529310971",
+   "timestamp": "2026-10-11T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "907276ea-44c0-4a9a-964a-cb1f39eb038a",
+   "timestamp": "2026-10-12T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "c95b61f8-032a-461a-9f9b-7c1feacb1f6d",
+   "timestamp": "2026-10-13T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "7c059799-bdae-4eff-a83c-510ed2efa93b",
+   "timestamp": "2026-10-14T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "34ec5264-ad7d-4f81-b9a0-f145a5bab050",
+   "timestamp": "2026-10-15T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "4bacbedf-ff5a-429e-bf53-d344a7c854e4",
+   "timestamp": "2026-10-16T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "948f664a-9565-457b-a267-d32fddcbf4bc",
+   "timestamp": "2026-10-17T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "0131ff3b-6221-4670-ba36-e788f71fb9a6",
+   "timestamp": "2026-10-18T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "1f878b32-2b42-4596-812f-aa3896f61c09",
+   "timestamp": "2026-10-19T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "c78f07cf-170f-487b-b30e-e4fe262e5559",
+   "timestamp": "2026-10-20T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "d6aa5382-e144-4b45-af39-0a9ddcd1c413",
+   "timestamp": "2026-10-21T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "1688782f-72b6-46ca-92b2-6acdcd1f75a3",
+   "timestamp": "2026-10-22T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "da296905-ee22-470b-9ee9-32603002d831",
+   "timestamp": "2026-10-23T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "9a3f0ad1-69a9-4ff9-a35f-c3d52224a806",
+   "timestamp": "2026-10-24T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "4b8e5509-c8cb-4592-b0ca-d2eb0fe1621a",
+   "timestamp": "2026-10-25T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  },
+  {
+   "id": "5297e1ad-edba-4484-a759-1ad40a398bf7",
+   "timestamp": "2026-10-26T12:05:00.000Z",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "notes": "",
+   "status": "taken"
+  }
+ ],
+ "vitals": [],
+ "profile": {
+  "packId": "celiac",
+  "allergenKeys": [
+   "gluten",
+   "wheat"
+  ],
+  "customAllergens": []
+ },
+ "productCache": [],
+ "favorites": [],
+ "watchedTriggers": [],
+ "pantryItems": [
+  {
+   "id": "demo-pantry-01",
+   "name": "Bob's Red Mill 1-to-1 Baking Flour",
+   "quantity": 2,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-09-14T10:00:00.000Z"
+  },
+  {
+   "id": "demo-pantry-02",
+   "name": "King Arthur Measure for Measure Flour",
+   "quantity": 1,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-09-14T10:00:00.000Z"
+  },
+  {
+   "id": "demo-pantry-03",
+   "name": "Barilla Gluten Free pasta",
+   "quantity": 4,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-09-21T10:00:00.000Z"
+  },
+  {
+   "id": "demo-pantry-04",
+   "name": "Sch\u00e4r gluten-free bread",
+   "quantity": 2,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-10-05T10:00:00.000Z"
+  },
+  {
+   "id": "demo-pantry-05",
+   "name": "Certified gluten-free oats",
+   "quantity": 2,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-09-14T10:00:00.000Z"
+  },
+  {
+   "id": "demo-pantry-06",
+   "name": "GF tamari",
+   "quantity": 1,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-08-30T10:00:00.000Z"
+  },
+  {
+   "id": "demo-pantry-07",
+   "name": "White rice",
+   "quantity": 3,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-08-30T10:00:00.000Z"
+  },
+  {
+   "id": "demo-pantry-08",
+   "name": "Black beans (cans)",
+   "quantity": 6,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-10-12T10:00:00.000Z"
+  },
+  {
+   "id": "demo-pantry-09",
+   "name": "Chickpeas (cans)",
+   "quantity": 4,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-10-12T10:00:00.000Z"
+  },
+  {
+   "id": "demo-pantry-10",
+   "name": "Canned diced tomatoes",
+   "quantity": 4,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-10-12T10:00:00.000Z"
+  },
+  {
+   "id": "demo-pantry-11",
+   "name": "Coconut milk (cans)",
+   "quantity": 3,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-10-12T10:00:00.000Z"
+  },
+  {
+   "id": "demo-pantry-12",
+   "name": "Corn tortillas",
+   "quantity": 2,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-10-19T10:00:00.000Z"
+  },
+  {
+   "id": "demo-pantry-13",
+   "name": "GF chicken broth",
+   "quantity": 2,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-09-21T10:00:00.000Z"
+  },
+  {
+   "id": "demo-pantry-14",
+   "name": "Canned corn",
+   "quantity": 3,
+   "barcode": null,
+   "expiryDate": null,
+   "addedAt": "2026-10-12T10:00:00.000Z"
+  }
+ ],
+ "medicationSchedules": [
+  {
+   "id": "demo-schedule-multivitamin",
+   "name": "Multivitamin",
+   "dose": "1 tablet",
+   "times": [
+    "08:05"
+   ],
+   "glutenStatus": "not_checked",
+   "active": true,
+   "createdAt": "2026-07-29T12:00:00.000Z",
+   "photoId": null
+  }
+ ],
+ "recipes": [
+  {
+   "id": "demo-recipe-all-butter-pie-crust",
+   "title": "All-Butter Pie Crust",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 2 1/2 cups (350g) Tony's Everyday Blend",
+    "Dry: 1 teaspoon xanthan gum",
+    "Dry: 1 tablespoon sugar",
+    "Dry: 1 teaspoon salt",
+    "1 cup (225g) butter, **cold**, cut into 1/2-inch cubes",
+    "6\u20138 tablespoons ice water"
+   ],
+   "steps": [
+    "Whisk dry ingredients in a large bowl.",
+    "Add cold butter cubes. Cut in with a pastry blender or your fingers until you have pea-sized pieces throughout. Work fast \u2014 cold matters more than pretty.",
+    "Drizzle 6 tablespoons ice water over the top. Toss with a fork. Squeeze a handful \u2014 if it holds, stop. If it crumbles, add water a tablespoon at a time.",
+    "Turn onto plastic wrap. Fraisage once or twice. Divide in half, flatten into discs, wrap, **chill 1 hour minimum** (overnight is fine).",
+    "Roll one disc between parchment sheets to a 12-inch circle. Peel off the top parchment, flip into a 9-inch pie plate, peel the other sheet. Ease it in \u2014 don't stretch.",
+    "Fill, top with the second crust (or a lattice), crimp, chill 30 minutes.",
+    "Bake per your filling recipe. For a blind-baked shell: 400\u00b0F, lined with parchment and pie weights, 20 minutes, then 10 more without weights until golden."
+   ],
+   "notes": "Category: Baking / pastry. Makes one double crust (two 9-inch rounds). Replace 2 tablespoons of the water with cold vodka. Alcohol doesn't develop gluten (not our problem) but it *does* evaporate faster, giving a flakier crust with less water. It works in GF crusts too. You won't taste it. I mention this mostly to sound sophisticated.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-bbq-chicken-with-baked-beans-and-corn-on-the-cob",
+   "title": "BBQ chicken with baked beans and corn on the cob",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "bone-in chicken thighs",
+    "baked beans",
+    "corn on the cob",
+    "coleslaw"
+   ],
+   "steps": [],
+   "notes": "Category: Dinner. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-bbq-pulled-chicken-sandwiches-gf-buns",
+   "title": "BBQ pulled chicken sandwiches (GF buns)",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "pulled chicken with BBQ sauce",
+    "GF buns",
+    "coleslaw"
+   ],
+   "steps": [],
+   "notes": "Category: Dinner / substitute. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-baked-potatoes-loaded",
+   "title": "Baked potatoes, loaded",
+   "source": "Gluten-Free From Day One, Chapter 6",
+   "ingredients": [],
+   "steps": [
+    "Baked potatoes loaded with whatever's around"
+   ],
+   "notes": "Category: Foundational framework. A framework from the book, not a full recipe: a meal to make on autopilot.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-banana-bread",
+   "title": "Banana Bread",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 2 cups (280g) Tony's Everyday Blend",
+    "Dry: 1 teaspoon xanthan gum",
+    "Dry: 1 teaspoon baking soda",
+    "Dry: 1/2 teaspoon salt",
+    "Dry: 1 teaspoon cinnamon",
+    "Wet: 3 very ripe bananas, mashed (about 1 1/2 cups \u2014 black spots are flavor)",
+    "Wet: 3/4 cup sugar",
+    "Wet: 1/2 cup butter, melted",
+    "Wet: 2 large eggs",
+    "Wet: 1 teaspoon vanilla",
+    "Wet: 1/2 cup chopped walnuts (optional)"
+   ],
+   "steps": [
+    "Heat oven to 350\u00b0F. Grease a 9x5 pan and line with parchment.",
+    "Whisk dry ingredients.",
+    "In a large bowl, mash bananas. Whisk in sugar, melted butter, eggs, vanilla.",
+    "Add dry to wet. Stir just until combined \u2014 lumps are fine. Fold in walnuts if using.",
+    "Pour into pan. Bake 55\u201365 minutes, until a toothpick comes out with moist crumbs and the top is deep golden.",
+    "Cool in pan 15 minutes, turn out, cool completely. (Yes, completely. I know.)"
+   ],
+   "notes": "Category: Baking / quick breads. The one everyone asks for. Makes one 9x5 loaf. Swap 1 cup of the banana for pumpkin puree + 1 tsp pumpkin spice (fall). Add 3/4 cup chocolate chips (always). Replace walnuts with pecans (fancy).",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-bean-enchilada-skillet",
+   "title": "Bean Enchilada Skillet",
+   "source": "Family dinner planning, 2026-11-04",
+   "ingredients": [
+    "2 cans refried beans",
+    "1 can black beans, drained",
+    "1 can corn, drained",
+    "1 large can red enchilada sauce, labeled gluten-free",
+    "6 corn tortillas, torn"
+   ],
+   "steps": [
+    "Stir everything together in one pan, tortillas torn in and stirred through.",
+    "Heat until bubbling, top with cheese and let it melt."
+   ],
+   "notes": "Category: Fast canned-goods dinner. Fast, mostly canned-goods dinner built around beans. Seasoning packets and sauces need the gluten-free label.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-big-salads-with-protein",
+   "title": "Big salads with protein",
+   "source": "Gluten-Free From Day One, Chapter 6",
+   "ingredients": [],
+   "steps": [
+    "Big salads with protein (check dressings)"
+   ],
+   "notes": "Category: Foundational framework. A framework from the book, not a full recipe: a meal to make on autopilot.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-black-bean-burrito-bowls",
+   "title": "Black Bean Burrito Bowls",
+   "source": "Family dinner planning, 2026-11-04",
+   "ingredients": [
+    "3 cans black beans, drained",
+    "2 cans corn, drained",
+    "1 can diced tomatoes with green chiles, drained a bit",
+    "Microwave rice pouches or instant rice",
+    "Salsa and garlic powder"
+   ],
+   "steps": [
+    "Warm the beans with a little salsa and garlic powder.",
+    "Set out as a bar with rice, cheese, sour cream, salsa, and chips. Everyone builds their own bowl."
+   ],
+   "notes": "Category: Fast canned-goods dinner. Fast, mostly canned-goods dinner built around beans. Seasoning packets and sauces need the gluten-free label.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-blueberry-muffins",
+   "title": "Blueberry Muffins",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 2 cups (280g) Tony's Everyday Blend",
+    "Dry: 1 teaspoon xanthan gum",
+    "Dry: 2 teaspoons baking powder",
+    "Dry: 1/2 teaspoon salt",
+    "Wet: 3/4 cup sugar",
+    "Wet: 1/2 cup (115g) butter, melted",
+    "Wet: 2 large eggs, room temperature",
+    "Wet: 1/2 cup milk",
+    "Wet: 1 teaspoon vanilla",
+    "Wet: Zest of 1 lemon (the secret \u2014 don't skip it)"
+   ],
+   "steps": [
+    "Whisk dry. In another bowl, whisk sugar, butter, eggs, milk, vanilla, zest.",
+    "Add dry to wet, stir just until combined. **Rest 30 minutes.**",
+    "Heat oven to 400\u00b0F. Line a muffin tin.",
+    "Fold blueberries into the rested batter. Fill cups 3/4 full. Sprinkle with coarse sugar if you're feeling fancy.",
+    "Bake 18\u201322 minutes until golden and a toothpick comes out clean.",
+    "Cool 5 minutes in the tin, then move to a rack.",
+    "**Frozen blueberries?** Don't thaw them \u2014 bake from frozen, add 2 minutes. Thawed berries bleed everywhere and turn your muffins purple. (Purple muffins taste fine. They just look like a crime scene.)"
+   ],
+   "notes": "Category: Baking / muffins. Makes 12. The domes actually dome. 1 1/2 cups blueberries, tossed in 1 tablespoon blend",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-breakfast-for-dinner-gf-pancakes-eggs-bacon",
+   "title": "Breakfast for dinner (GF pancakes, eggs, bacon)",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "GF pancakes",
+    "eggs",
+    "bacon"
+   ],
+   "steps": [],
+   "notes": "Category: Dinner / substitute. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-butter-bean-curry",
+   "title": "Butter Bean Curry",
+   "source": "Family dinner planning, 2026-11-04",
+   "ingredients": [
+    "3 cans white beans, do not drain one of them",
+    "1 can diced tomatoes",
+    "A knob of butter",
+    "Curry powder",
+    "A splash of cream or a can of coconut milk"
+   ],
+   "steps": [
+    "Simmer and mash a few beans to thicken.",
+    "The one for anyone who likes curry flavor but not much heat."
+   ],
+   "notes": "Category: Curry (Indian-style, mild). Fast, mostly canned-goods dinner built around beans. Seasoning packets and sauces need the gluten-free label.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-buttermilk-cornbread",
+   "title": "Buttermilk Cornbread",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 1 cup (140g) Tony's Everyday Blend",
+    "Dry: 1 cup (140g) fine cornmeal (certified GF \u2014 cornmeal is a cross-contact risk)",
+    "Dry: 1 teaspoon xanthan gum",
+    "Dry: 2 teaspoons baking powder",
+    "Dry: 1/2 teaspoon baking soda",
+    "Dry: 1 teaspoon salt",
+    "Dry: 1/4 cup sugar (Southern readers: I know. You can cut it to 2 tbsp. We'll still be friends.)",
+    "Wet: 1 1/4 cups buttermilk, room temperature",
+    "Wet: 2 large eggs",
+    "Wet: 1/4 cup butter, melted, plus more for the pan"
+   ],
+   "steps": [
+    "Heat oven to 400\u00b0F. Put your cast iron skillet (or baking dish) in the oven with a tablespoon of butter while it heats. Hot pan = crisp crust.",
+    "Whisk dry. Whisk wet. Combine \u2014 stir just until mixed.",
+    "Pour into the hot pan (it should sizzle \u2014 that's the crust forming).",
+    "Bake 20\u201325 minutes until golden and pulling from the edges.",
+    "Cool 10 minutes. Serve warm with more butter. Always more butter."
+   ],
+   "notes": "Category: Baking / quick breads. For chili night. One 9-inch round or 8x8 square.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-canned-potato-and-pea-curry",
+   "title": "Canned Potato and Pea Curry",
+   "source": "Family dinner planning, 2026-11-04",
+   "ingredients": [
+    "2 cans diced potatoes, drained",
+    "1 can peas, drained",
+    "1 can diced tomatoes",
+    "1 can coconut milk",
+    "Curry powder to taste"
+   ],
+   "steps": [
+    "Simmer until the potatoes pick up the sauce.",
+    "Surprisingly filling, and zero chopping."
+   ],
+   "notes": "Category: Curry (Indian-style). Fast, mostly canned-goods dinner built around beans. Seasoning packets and sauces need the gluten-free label.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-chef-salad",
+   "title": "Chef salad",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "turkey",
+    "ham",
+    "hard-boiled eggs",
+    "cheese",
+    "tomatoes",
+    "cucumbers",
+    "GF ranch"
+   ],
+   "steps": [],
+   "notes": "Category: Lunch. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-chewy-oatmeal-cookies",
+   "title": "Chewy Oatmeal Cookies",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 1 1/2 cups (210g) Tony's Everyday Blend",
+    "Dry: 1 1/2 cups (135g) certified GF rolled oats",
+    "Dry: 1 teaspoon xanthan gum",
+    "Dry: 1 teaspoon baking soda",
+    "Dry: 1 teaspoon cinnamon",
+    "Dry: 1/2 teaspoon salt",
+    "Wet: 3/4 cup (170g) butter, softened",
+    "Wet: 3/4 cup brown sugar, packed",
+    "Wet: 1/2 cup granulated sugar",
+    "Wet: 2 large eggs",
+    "Wet: 1 teaspoon vanilla"
+   ],
+   "steps": [
+    "Whisk dry. Beat butter and sugars fluffy. Beat in eggs, vanilla. Add dry in two additions. Fold in raisins.",
+    "**Chill 30 minutes.** (Oats need the hydration time even more than flour does.)",
+    "Heat oven to 350\u00b0F. Scoop 2-tablespoon balls, 2 inches apart.",
+    "Bake 12\u201314 minutes until edges are golden and centers look just set.",
+    "Cool on pan 5 minutes. These keep beautifully \u2014 5 days in a tin."
+   ],
+   "notes": "Category: Baking / cookies. Oatmeal's moment. Makes about 24. 1 cup raisins (or chocolate chips, or both \u2014 live a little)",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-chicken-caesar-salad-gf",
+   "title": "Chicken Caesar salad (GF)",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "romaine",
+    "grilled chicken",
+    "parmesan",
+    "GF croutons",
+    "Caesar dressing",
+    "fresh fruit"
+   ],
+   "steps": [],
+   "notes": "Category: Lunch. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-chicken-enchiladas-with-spanish-rice-and-beans",
+   "title": "Chicken enchiladas with Spanish rice and beans",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "corn tortillas",
+    "shredded chicken",
+    "enchilada sauce",
+    "cheese",
+    "Spanish rice",
+    "refried beans"
+   ],
+   "steps": [],
+   "notes": "Category: Dinner. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-chicken-fried-rice",
+   "title": "Chicken fried rice",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "chicken",
+    "rice",
+    "peas",
+    "carrots",
+    "eggs",
+    "green onions",
+    "GF tamari"
+   ],
+   "steps": [],
+   "notes": "Category: Lunch. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-chicken-stir-fry-with-rice",
+   "title": "Chicken stir-fry with rice",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "chicken",
+    "rice",
+    "vegetables",
+    "GF tamari"
+   ],
+   "steps": [],
+   "notes": "Category: Dinner. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-chicken-tortilla-soup",
+   "title": "Chicken tortilla soup",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "chicken",
+    "black beans",
+    "corn",
+    "tomatoes",
+    "peppers",
+    "tortilla strips",
+    "cheese",
+    "sour cream",
+    "lime"
+   ],
+   "steps": [],
+   "notes": "Category: Lunch / soup. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-chickpea-and-tomato-curry",
+   "title": "Chickpea and Tomato Curry",
+   "source": "Family dinner planning, 2026-11-04",
+   "ingredients": [
+    "3 cans chickpeas (garbanzo beans), drained",
+    "2 cans diced tomatoes, do not drain",
+    "1 can coconut milk",
+    "2 to 3 tablespoons curry powder, plus garlic powder and onion powder"
+   ],
+   "steps": [
+    "Simmer 15 minutes.",
+    "Serve over rice. Mild, warm, not fiery. Any beans on hand work if chickpeas are not stocked."
+   ],
+   "notes": "Category: Curry (Indian-style). Fast, mostly canned-goods dinner built around beans. Seasoning packets and sauces need the gluten-free label.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-chocolate-buttercream",
+   "title": "Chocolate Buttercream",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "1 cup (225g) butter, room temperature",
+    "3 1/2 cups powdered sugar",
+    "1/2 cup cocoa powder (natural, not Dutch \u2014 or Dutch if you like it darker)",
+    "1/4 cup milk, plus more as needed",
+    "2 teaspoons vanilla",
+    "Pinch of salt"
+   ],
+   "steps": [
+    "Beat butter until smooth. Add sugar, cocoa, salt \u2014 beat on low until combined (or wear it). Add milk and vanilla, beat 2\u20133 minutes until fluffy. If too thick, milk by the teaspoon. If too thin, sugar by the tablespoon."
+   ],
+   "notes": "Category: Baking / frosting. Frosts the vanilla cake above, or anything else.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-chocolate-chip-cookies",
+   "title": "Chocolate Chip Cookies",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 2 cups (280g) Tony's Everyday Blend",
+    "Dry: 1 teaspoon xanthan gum",
+    "Dry: 1 teaspoon baking soda",
+    "Dry: 1 teaspoon salt",
+    "Wet: 3/4 cup (170g) butter, softened",
+    "Wet: 3/4 cup brown sugar, packed",
+    "Wet: 1/2 cup granulated sugar",
+    "Wet: 2 large eggs, room temperature",
+    "Wet: 2 teaspoons vanilla"
+   ],
+   "steps": [
+    "Whisk dry ingredients.",
+    "Beat butter and both sugars until fluffy, 2\u20133 minutes. Beat in eggs one at a time, then vanilla.",
+    "Add dry to wet in two additions. Mix just until combined. Fold in chips.",
+    "**Chill 30 minutes minimum** (overnight is even better \u2014 the flavor deepens noticeably).",
+    "Heat oven to 350\u00b0F. Scoop 2-tablespoon balls onto parchment-lined sheets, 2 inches apart.",
+    "Bake 11\u201313 minutes, until edges are golden and centers look just barely underdone.",
+    "Cool on the pan 5 minutes, then move to a rack. Try to wait until they're merely warm."
+   ],
+   "notes": "Category: Baking / cookies. The one. Makes about 30 cookies. 2 cups chocolate chips (check the label \u2014 most major brands are GF, but check) Brown the butter first (melt, keep cooking until it smells nutty and the milk solids turn amber), cool 15 minutes, then proceed. It adds a toffee depth that makes people ask for the recipe. Worth it for guests.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-cut-out-sugar-cookies",
+   "title": "Cut-Out Sugar Cookies",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 2 3/4 cups (385g) Tony's Everyday Blend",
+    "Dry: 1 teaspoon xanthan gum",
+    "Dry: 1 teaspoon baking powder",
+    "Dry: 1/2 teaspoon salt",
+    "Wet: 1 cup (225g) butter, softened",
+    "Wet: 1 1/2 cups sugar",
+    "Wet: 1 large egg, room temperature",
+    "Wet: 2 teaspoons vanilla",
+    "Wet: 1/2 teaspoon almond extract (optional but excellent)"
+   ],
+   "steps": [
+    "Whisk dry. Beat butter and sugar until fluffy. Beat in egg, vanilla, almond extract. Add dry in two additions.",
+    "Divide dough in half, flatten into discs, wrap, **chill 1 hour minimum.**",
+    "Heat oven to 350\u00b0F. Roll between two sheets of parchment to 1/4 inch \u2014 GF dough cracks if rolled on a floured counter, parchment prevents sticking without extra flour.",
+    "Cut shapes, transfer with the parchment. Re-roll scraps once (twice max \u2014 overworked GF dough gets tough).",
+    "Bake 8\u201310 minutes, until edges just turn golden. Cool completely before frosting \u2014 warm cookies melt frosting into soup."
+   ],
+   "notes": "Category: Baking / cookies. For holidays, grandkids, and anyone who needs a snowman. 4 cups powdered sugar, 1/2 cup softened butter, 2\u20133 tablespoons milk, 1 teaspoon vanilla. Beat until fluffy. It crusts as it sits, which is what you want for decorated cookies.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-eggs-any-style-with-gf-toast-and-fruit",
+   "title": "Eggs any style with GF toast and fruit",
+   "source": "Gluten-Free From Day One, Chapter 6",
+   "ingredients": [],
+   "steps": [
+    "Eggs any style + GF toast + fruit"
+   ],
+   "notes": "Category: Foundational framework. A framework from the book, not a full recipe: a meal to make on autopilot.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-everyday-sandwich-bread",
+   "title": "Everyday Sandwich Bread",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 3 cups (420g) Tony's Everyday Blend",
+    "Dry: 2 tablespoons psyllium husk powder",
+    "Dry: 2 1/4 teaspoons (1 packet) instant yeast",
+    "Dry: 2 tablespoons sugar",
+    "Dry: 1 1/2 teaspoons salt",
+    "Wet: 1 1/4 cups warm water (about 110\u00b0F \u2014 warm to the touch, not hot)",
+    "Wet: 2 tablespoons olive oil",
+    "Wet: 2 large eggs, room temperature",
+    "Wet: 1 teaspoon apple cider vinegar"
+   ],
+   "steps": [
+    "Grease a 9x5 loaf pan and line with parchment sling.",
+    "Whisk all dry ingredients in a large bowl \u2014 full 30 seconds, no shortcuts.",
+    "Whisk all wet ingredients in a separate bowl.",
+    "Pour wet into dry. Beat with a mixer on medium for 3 minutes (or 150 vigorous strokes by hand). The dough will look like thick muffin batter. That's right.",
+    "Scrape into the pan, smooth the top with wet hands or a wet spatula.",
+    "Cover loosely. Rise in a warm spot (75\u201380\u00b0F) until crowned about 1 inch above the rim, 45\u201375 minutes.",
+    "Meanwhile, heat oven to 375\u00b0F.",
+    "Bake 40\u201345 minutes, until deep golden and 205\u00b0F inside. Tent with foil at 25 minutes if browning fast.",
+    "Cool in the pan 10 minutes, then turn out and cool **completely** \u2014 at least 2 hours \u2014 before slicing."
+   ],
+   "notes": "Category: Baking / bread. One 9x5 loaf. The workhorse. Toasts beautifully. 3 days at room temp in a bag, 1 week refrigerated, 3 months sliced-and-frozen. Toast revives day-old slices completely.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-friday-night-pizza-dough",
+   "title": "Friday Night Pizza Dough",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 2 1/2 cups (350g) Tony's Everyday Blend",
+    "Dry: 2 teaspoons psyllium husk powder",
+    "Dry: 2 1/4 teaspoons (1 packet) instant yeast",
+    "Dry: 1 tablespoon sugar",
+    "Dry: 1 1/2 teaspoons salt",
+    "Dry: 1 teaspoon garlic powder (optional, but why not)",
+    "Wet: 1 cup warm water",
+    "Wet: 2 tablespoons olive oil, plus more for hands and drizzling"
+   ],
+   "steps": [
+    "Whisk dry ingredients. Add water and oil. Stir into a soft, slightly sticky dough.",
+    "Oil your hands. Knead 2 minutes \u2014 just until smooth. (You're distributing binder, not developing gluten. Two minutes is plenty.)",
+    "Cover, rise 45 minutes in a warm spot. It won't double. A 50% puff is a win.",
+    "Heat oven to 425\u00b0F with a pizza stone or steel inside if you have one. If not, an upside-down baking sheet works.",
+    "Divide dough in half. On parchment, press each half into a 12-inch round with oiled hands \u2014 thinner in the middle, thicker at the edge for the crust.",
+    "**Par-bake:** Slide parchment and crust onto the hot stone. Bake 8 minutes, until set and just starting to color.",
+    "Top it: sauce, cheese, toppings. Don't overload \u2014 GF crusts punish heavy topping loads.",
+    "Bake 10\u201312 more minutes until cheese bubbles and edges are deep golden.",
+    "Rest 3 minutes. Slice. Fold it if you want. It'll hold."
+   ],
+   "notes": "Category: Baking / pizza. Makes two 12-inch pizzas. Double it for a crowd. Keep it simple \u2014 crushed tomatoes, salt, oregano, a glug of olive oil. Watery sauce is the enemy. If your sauce is thin, simmer it down first.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-gf-pasta-with-simple-sauces",
+   "title": "GF pasta with simple sauces",
+   "source": "Gluten-Free From Day One, Chapter 6",
+   "ingredients": [],
+   "steps": [
+    "GF pasta with simple sauces (olive oil + garlic + parmesan is a complete dinner)"
+   ],
+   "notes": "Category: Foundational framework. A framework from the book, not a full recipe: a meal to make on autopilot.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-herb-roast-chicken-with-mashed-potatoes-and-roasted-vegetables",
+   "title": "Herb roast chicken with mashed potatoes and roasted vegetables",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "whole chickens roasted with herbs",
+    "mashed potatoes",
+    "roasted carrots and green beans",
+    "GF gravy"
+   ],
+   "steps": [],
+   "notes": "Category: Dinner. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-lasagna-gf",
+   "title": "Lasagna (GF)",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "GF lasagna noodles",
+    "ricotta",
+    "mozzarella",
+    "beef marinara",
+    "Caesar salad",
+    "GF garlic bread"
+   ],
+   "steps": [],
+   "notes": "Category: Dinner. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-lemon-drizzle-loaf",
+   "title": "Lemon Drizzle Loaf",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 2 cups (280g) Tony's Everyday Blend",
+    "Dry: 1 teaspoon xanthan gum",
+    "Dry: 2 teaspoons baking powder",
+    "Dry: 1/2 teaspoon salt",
+    "Wet: 3/4 cup (170g) butter, room temperature",
+    "Wet: 1 1/4 cups sugar",
+    "Wet: 3 large eggs, room temperature",
+    "Wet: 1/2 cup milk",
+    "Wet: Zest of 2 lemons",
+    "Wet: 1/4 cup lemon juice"
+   ],
+   "steps": [
+    "Heat oven to 350\u00b0F. Grease and line a 9x5 pan.",
+    "Whisk dry. Beat butter, sugar, and lemon zest until fluffy \u2014 the zest releases its oils into the sugar. This is where the flavor lives.",
+    "Beat in eggs one at a time. Add dry in three additions, alternating with milk and lemon juice.",
+    "Bake 45\u201355 minutes until golden and a toothpick shows moist crumbs.",
+    "While warm, poke holes with a skewer and pour over the drizzle. It soaks in. That's the whole point."
+   ],
+   "notes": "Category: Baking / cakes. The afternoon-tea cake. One 9x5 loaf. 1/2 cup powdered sugar + 2 tablespoons lemon juice, whisked",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-loaded-baked-potato-bar",
+   "title": "Loaded baked potato bar",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "russet potatoes",
+    "chili",
+    "cheese",
+    "sour cream",
+    "bacon bits",
+    "chives",
+    "butter"
+   ],
+   "steps": [],
+   "notes": "Category: Lunch. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-no-knead-focaccia",
+   "title": "No-Knead Focaccia",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 2 1/2 cups (350g) Tony's Everyday Blend",
+    "Dry: 1 tablespoon psyllium husk powder",
+    "Dry: 2 1/4 teaspoons instant yeast",
+    "Dry: 1 tablespoon sugar",
+    "Dry: 1 1/2 teaspoons salt",
+    "Wet: 1 1/2 cups warm water",
+    "Wet: 1/4 cup olive oil, plus more for the pan and drizzling"
+   ],
+   "steps": [
+    "Oil a 9x13 pan generously.",
+    "Whisk dry ingredients. Add water and 1/4 cup oil. Stir into a shaggy, wet dough \u2014 wetter than you think is okay.",
+    "Scrape into the pan, cover, rise 1 hour until puffy.",
+    "Heat oven to 425\u00b0F. Dimple the dough deeply with oiled fingers. Drizzle generously with olive oil. Add toppings. Sprinkle flaky salt.",
+    "Bake 22\u201328 minutes until deeply golden with crisp edges.",
+    "Cool 10 minutes in the pan, then eat warm. Try to share."
+   ],
+   "notes": "Category: Baking / bread. The confidence builder. Nearly impossible to mess up, impressive every time. flaky salt, rosemary, cherry tomatoes, olives \u2014 whatever you like.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-peanut-butter-cookies",
+   "title": "Peanut Butter Cookies",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 1 1/2 cups (210g) Tony's Everyday Blend",
+    "Dry: 1 teaspoon xanthan gum",
+    "Dry: 1 teaspoon baking soda",
+    "Dry: 1/2 teaspoon salt",
+    "Wet: 1/2 cup (115g) butter, softened",
+    "Wet: 1 cup creamy peanut butter (natural-style works; stir it well first)",
+    "Wet: 3/4 cup brown sugar, packed",
+    "Wet: 1/2 cup granulated sugar, plus more for rolling",
+    "Wet: 2 large eggs",
+    "Wet: 1 teaspoon vanilla"
+   ],
+   "steps": [
+    "Whisk dry. Beat butter, peanut butter, and sugars until fluffy. Beat in eggs, vanilla. Add dry in two additions.",
+    "Chill 30 minutes. Heat oven to 350\u00b0F.",
+    "Roll into 1.5-inch balls, roll in granulated sugar, place 2 inches apart.",
+    "Press with a fork twice, making the crosshatch. (The crosshatch isn't decorative \u2014 it flattens the dense dough so it bakes through.)",
+    "Bake 10\u201312 minutes until edges are set. Cool on pan 5 minutes.",
+    "**Nut-free?** Sunflower seed butter works 1:1. Warning: it can turn baked goods slightly green (chlorophyll reacting with baking soda). Harmless, alarming. Add 1 teaspoon lemon juice to prevent it."
+   ],
+   "notes": "Category: Baking / cookies. The fork-cross classic. Naturally almost-flourless-friendly.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-pot-roast-with-potatoes-carrots-and-gf-rolls",
+   "title": "Pot roast with potatoes, carrots, and GF rolls",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "chuck roast",
+    "potatoes",
+    "carrots",
+    "onions",
+    "celery",
+    "GF rolls",
+    "green salad"
+   ],
+   "steps": [],
+   "notes": "Category: Dinner. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-pulled-pork-sandwiches-gf-buns",
+   "title": "Pulled pork sandwiches (GF buns)",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "slow-cooker pork shoulder",
+    "GF buns",
+    "coleslaw",
+    "kettle chips",
+    "pickles"
+   ],
+   "steps": [],
+   "notes": "Category: Lunch. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-pumpkin-bread",
+   "title": "Pumpkin Bread",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 2 cups (280g) Tony's Everyday Blend",
+    "Dry: 1 teaspoon xanthan gum",
+    "Dry: 1 teaspoon baking soda",
+    "Dry: 1/2 teaspoon baking powder",
+    "Dry: 1/2 teaspoon salt",
+    "Dry: 2 teaspoons pumpkin spice (or 1 tsp cinnamon + 1/2 tsp ginger + 1/4 tsp nutmeg + 1/4 tsp cloves)",
+    "Wet: 1 1/2 cups pumpkin puree (not pie filling \u2014 read the can)",
+    "Wet: 3/4 cup sugar",
+    "Wet: 1/2 cup brown sugar, packed",
+    "Wet: 1/2 cup oil (neutral \u2014 pumpkin + butter is fine too, but oil keeps it moist for days)",
+    "Wet: 3 large eggs",
+    "Wet: 1 teaspoon vanilla"
+   ],
+   "steps": [
+    "Heat oven to 350\u00b0F. Grease and line a 9x5 pan.",
+    "Whisk dry. Whisk wet in a large bowl. Add dry to wet, stir just until combined.",
+    "Bake 60\u201370 minutes until a toothpick shows moist crumbs. The top will crack. That's correct.",
+    "Cool in pan 15 minutes, turn out, cool completely."
+   ],
+   "notes": "Category: Baking / quick breads. Fall in a loaf. One 9x5 pan. Beat 8oz cream cheese with 1/4 cup sugar and 1 egg. Pour half the batter in the pan, dollop the cream cheese mixture, top with remaining batter, swirl once with a knife. Same bake time. Fancy with zero skill required.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-quesadillas-corn-tortillas",
+   "title": "Quesadillas (corn tortillas)",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "corn tortillas",
+    "cheese",
+    "chicken",
+    "peppers and onions",
+    "side salad"
+   ],
+   "steps": [],
+   "notes": "Category: Lunch. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-refried-bean-quesadillas",
+   "title": "Refried Bean Quesadillas",
+   "source": "Family dinner planning, 2026-11-04",
+   "ingredients": [
+    "2 to 3 cans refried beans",
+    "1 spoonful of salsa",
+    "1 can corn, drained (optional)",
+    "Corn tortillas and shredded cheese"
+   ],
+   "steps": [
+    "Warm the beans with the salsa; stir in the corn if using.",
+    "Spread on tortillas with cheese, fold, and toast in a dry skillet 2 minutes a side."
+   ],
+   "notes": "Category: Fast canned-goods dinner. Fast, mostly canned-goods dinner built around beans. Seasoning packets and sauces need the gluten-free label.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-rice-bowls-rice-protein-vegetables-gf-tamari-sauce",
+   "title": "Rice bowls (rice, protein, vegetables, GF tamari sauce)",
+   "source": "Gluten-Free From Day One, Chapter 6",
+   "ingredients": [],
+   "steps": [
+    "Rice bowls (rice + protein + vegetables + GF tamari-based sauce)"
+   ],
+   "notes": "Category: Foundational framework. A framework from the book, not a full recipe: a meal to make on autopilot.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-scones",
+   "title": "Scones",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "2 cups blend, 1 tsp xanthan, 1 tbsp baking powder, 1/2 tsp salt, 1/3 cup sugar",
+    "1/2 cup **cold** butter, cubed and cut in like pie crust",
+    "2 eggs + 1/2 cup cold cream, mixed",
+    "Add-ins: 3/4 cup berries, or chocolate chips, or cheese + herbs for savory"
+   ],
+   "steps": [
+    "Stir wet into dry just until it holds. Pat into a disc on parchment, cut into 8 wedges, bake at 400\u00b0F for 15\u201318 minutes. Cold ingredients, hot oven, minimal handling \u2014 same rules as pie crust, because it's the same physics."
+   ],
+   "notes": "Category: Baking / quick breads.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-sheet-pan-chicken-and-vegetables",
+   "title": "Sheet-pan chicken and vegetables",
+   "source": "Gluten-Free From Day One, Chapter 6",
+   "ingredients": [],
+   "steps": [
+    "Sheet-pan chicken and vegetables"
+   ],
+   "notes": "Category: Foundational framework. A framework from the book, not a full recipe: a meal to make on autopilot.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-soft-dinner-rolls",
+   "title": "Soft Dinner Rolls",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 3 cups (420g) Tony's Everyday Blend",
+    "Dry: 2 tablespoons psyllium husk powder",
+    "Dry: 2 1/4 teaspoons (1 packet) instant yeast",
+    "Dry: 1/4 cup sugar",
+    "Dry: 1 1/2 teaspoons salt",
+    "Wet: 1 cup warm milk (110\u00b0F)",
+    "Wet: 1/4 cup warm water",
+    "Wet: 1/4 cup butter, melted",
+    "Wet: 2 large eggs, room temperature"
+   ],
+   "steps": [
+    "Whisk dry. Whisk wet. Combine and beat 3 minutes \u2014 the dough will be soft and sticky.",
+    "With oiled hands, divide into 12 balls. Place in a greased 9x13 pan, just touching.",
+    "Cover, rise 45\u201360 minutes until puffy and touching firmly.",
+    "Heat oven to 375\u00b0F. Brush tops with melted butter.",
+    "Bake 20\u201325 minutes until deep golden. Brush with more butter. Try to save some for dinner."
+   ],
+   "notes": "Category: Baking / bread. Twelve rolls. The holiday table redeemer. Shape the rolls, cover tightly, refrigerate overnight. Next day, let them sit at room temp 45 minutes, then bake. Fresh rolls with zero morning effort.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-soup-gf-broth-vegetables-rice-or-potatoes",
+   "title": "Soup (GF broth, vegetables, rice or potatoes)",
+   "source": "Gluten-Free From Day One, Chapter 6",
+   "ingredients": [],
+   "steps": [
+    "Soup (homemade broth or verified GF broth + vegetables + rice or potatoes)"
+   ],
+   "notes": "Category: Foundational framework. A framework from the book, not a full recipe: a meal to make on autopilot.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-spaghetti-and-meatballs-gf",
+   "title": "Spaghetti and meatballs (GF)",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "GF spaghetti",
+    "beef and pork meatballs",
+    "marinara",
+    "GF garlic bread",
+    "side salad"
+   ],
+   "steps": [],
+   "notes": "Category: Dinner. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-stir-fry-rice-vegetables-protein-tamari",
+   "title": "Stir-fry (rice, vegetables, protein, tamari)",
+   "source": "Gluten-Free From Day One, Chapter 6",
+   "ingredients": [],
+   "steps": [
+    "Stir-fry (rice + vegetables + protein + tamari)"
+   ],
+   "notes": "Category: Foundational framework. A framework from the book, not a full recipe: a meal to make on autopilot.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-taco-bean-soup",
+   "title": "Taco Bean Soup",
+   "source": "Family dinner planning, 2026-11-04",
+   "ingredients": [
+    "2 cans black beans, drained and rinsed",
+    "2 cans kidney or pinto beans, drained and rinsed",
+    "2 cans corn, drained",
+    "2 cans diced tomatoes with green chiles",
+    "1 large can chicken or vegetable broth",
+    "1 packet gluten-free labeled taco seasoning"
+   ],
+   "steps": [
+    "Dump everything into one pot and simmer 10 minutes.",
+    "Serve with GF tortilla chips, cheese, and sour cream."
+   ],
+   "notes": "Category: Fast canned-goods dinner / soup. Fast, mostly canned-goods dinner built around beans. Seasoning packets and sauces need the gluten-free label.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-taco-bar",
+   "title": "Taco bar",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "seasoned ground beef",
+    "shredded chicken",
+    "corn tortillas",
+    "cilantro-lime rice",
+    "black beans",
+    "shredded lettuce",
+    "tomatoes",
+    "cheese",
+    "sour cream",
+    "salsa",
+    "guacamole"
+   ],
+   "steps": [],
+   "notes": "Category: Lunch. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-tacos-corn-tortillas",
+   "title": "Tacos (corn tortillas)",
+   "source": "Gluten-Free From Day One, Chapter 6",
+   "ingredients": [],
+   "steps": [
+    "Tacos (corn tortillas + anything)"
+   ],
+   "notes": "Category: Foundational framework. A framework from the book, not a full recipe: a meal to make on autopilot.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-thai-red-bean-curry",
+   "title": "Thai Red Bean Curry",
+   "source": "Family dinner planning, 2026-11-04",
+   "ingredients": [
+    "2 cans coconut milk",
+    "2 to 3 tablespoons red curry paste, labeled gluten-free",
+    "2 cans mixed beans or kidney beans, drained",
+    "1 can corn, drained",
+    "1 can diced tomatoes or canned bamboo shoots"
+   ],
+   "steps": [
+    "Simmer until the beans are heated through and the sauce thickens slightly.",
+    "Pinch of sugar and a squeeze of lime at the end if you have it. Serve over rice."
+   ],
+   "notes": "Category: Curry (Thai-style). Fast, mostly canned-goods dinner built around beans. Seasoning packets and sauces need the gluten-free label.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-turkey-meatballs-with-gf-pasta",
+   "title": "Turkey meatballs with GF pasta",
+   "source": "Family 8-day menu",
+   "ingredients": [
+    "turkey meatballs",
+    "GF pasta",
+    "marinara"
+   ],
+   "steps": [],
+   "notes": "Category: Dinner. From the family 8-day menu (gluten-free, no seafood, no mushrooms). Serves about 8.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-vanilla-layer-cake",
+   "title": "Vanilla Layer Cake",
+   "source": "Gluten-Free Baking Without Fear",
+   "ingredients": [
+    "Dry: 2 1/2 cups (350g) Tony's Everyday Blend",
+    "Dry: 1 teaspoon xanthan gum",
+    "Dry: 1 tablespoon baking powder",
+    "Dry: 1 teaspoon salt",
+    "Wet: 3/4 cup (170g) butter, room temperature",
+    "Wet: 1 3/4 cups sugar",
+    "Wet: 3 large eggs, room temperature",
+    "Wet: 1 cup milk, room temperature",
+    "Wet: 2 teaspoons vanilla"
+   ],
+   "steps": [
+    "Heat oven to 350\u00b0F. Grease two 8-inch rounds, line bottoms with parchment.",
+    "Whisk dry ingredients.",
+    "Beat butter and sugar until pale and fluffy, 3\u20134 minutes. Don't rush this.",
+    "Beat in eggs one at a time, then vanilla.",
+    "Add dry in three additions, alternating with milk (dry-milk-dry-milk-dry). Mix just until combined after each.",
+    "Divide between pans. Bake 25\u201330 minutes, until golden, springy, and a toothpick shows moist crumbs.",
+    "Cool in pans 10 minutes, turn out, cool completely. Level, brush with simple syrup, frost."
+   ],
+   "notes": "Category: Baking / cakes. Two 8-inch layers. The birthday cake.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  },
+  {
+   "id": "demo-recipe-white-bean-and-tomato-soup",
+   "title": "White Bean and Tomato Soup",
+   "source": "Family dinner planning, 2026-11-04",
+   "ingredients": [
+    "3 cans white beans, do not drain",
+    "1 can diced tomatoes",
+    "1 can diced carrots, drained",
+    "1 large can broth",
+    "Onion powder and garlic powder to taste"
+   ],
+   "steps": [
+    "Simmer 12 minutes.",
+    "Mash a few beans in the pot with a spoon to thicken. Good with GF cornbread or GF garlic toast."
+   ],
+   "notes": "Category: Fast canned-goods dinner / soup. Fast, mostly canned-goods dinner built around beans. Seasoning packets and sauces need the gluten-free label.",
+   "createdAt": "2026-10-20T15:00:00.000Z"
+  }
+ ],
+ "trustedProducts": [],
+ "careTeam": [],
+ "photos": []
+}

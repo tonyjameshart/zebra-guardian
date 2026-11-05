@@ -1,0 +1,170 @@
+[
+  {
+    "name": "Celiac Pantry",
+    "category": "app",
+    "url": "play.google.com/apps/testing/com.shopguardian.app",
+    "description": "The companion app to Gluten-Free From Day One: pantry tracking, barcode scanning, and a personal safe-list. Built by the author. Android beta."
+  },
+  {
+    "name": "Fig (Food Is Good)",
+    "category": "app",
+    "url": null,
+    "description": "Barcode scanner for dietary restrictions, built with dietitians. Set a gluten-free profile; it flags ingredients when you scan."
+  },
+  {
+    "name": "Spoonful",
+    "category": "app",
+    "url": null,
+    "description": "Food scanner with green/yellow/red results; its gluten-free database is reviewed by dietitians who live with celiac themselves."
+  },
+  {
+    "name": "Find Me Gluten Free",
+    "category": "app",
+    "url": null,
+    "description": "Restaurant finder with reviews from other celiacs, including safety ratings for dedicated fryers and knowledgeable staff."
+  },
+  {
+    "name": "Equal Eats",
+    "category": "app",
+    "url": null,
+    "description": "Professionally translated celiac dining cards in dozens of languages, as an app and printed cards. The author's pick for international travel."
+  },
+  {
+    "name": "Gluten Guardian",
+    "category": "app",
+    "url": null,
+    "description": "The author's second app, a health companion for tracking symptoms, food, and health patterns over time. In development, not released yet (manuscript wording; capabilities now live as packs inside Zebra Guardian)."
+  },
+  {
+    "name": "Beyond Celiac",
+    "category": "website-organization",
+    "url": "beyondceliac.org",
+    "description": "Research news, advocacy, community."
+  },
+  {
+    "name": "Celiac Disease Foundation",
+    "category": "website-organization",
+    "url": "celiac.org",
+    "description": "Dietitian directories, product info, support."
+  },
+  {
+    "name": "National Celiac Association",
+    "category": "website-organization",
+    "url": "nationalceliac.org",
+    "description": "Support groups, Gluten-Free Nation magazine, conferences with major celiac centers."
+  },
+  {
+    "name": "Gluten Intolerance Group",
+    "category": "website-organization",
+    "url": "gluten.org",
+    "description": "Runs food-safety certification programs; their mark appears on certified products."
+  },
+  {
+    "name": "Celiac.com",
+    "category": "website-organization",
+    "url": "celiac.com",
+    "description": "One of the longest-running online celiac communities; useful for 'is anyone else dealing with this?' questions."
+  },
+  {
+    "name": "FDA gluten-free labeling",
+    "category": "website-organization",
+    "url": "fda.gov",
+    "description": "The actual FDA gluten-free labeling regulation, for ground truth."
+  },
+  {
+    "name": "Gluten-Free Certification Organization (GFCO)",
+    "category": "website-organization",
+    "url": "gfco.org",
+    "description": "Explains what the GFCO certification mark means."
+  },
+  {
+    "name": "Finding a celiac dietitian",
+    "category": "website-organization",
+    "url": null,
+    "description": "Ask your gastroenterologist for a referral, or search your celiac association's provider directory. Ask: 'How many celiac patients do you work with?'"
+  },
+  {
+    "name": "Bob's Red Mill 1-to-1 Baking Flour",
+    "category": "pantry-staple-brand",
+    "url": null,
+    "description": "1:1 blend made in a dedicated gluten-free facility; the author's default for cookies, muffins, pancakes."
+  },
+  {
+    "name": "King Arthur Measure for Measure Flour",
+    "category": "pantry-staple-brand",
+    "url": null,
+    "description": "The other 1:1 blend the author keeps; widely available, Costco carries big bags."
+  },
+  {
+    "name": "Barilla Gluten Free pasta",
+    "category": "pantry-staple-brand",
+    "url": null,
+    "description": "In nearly every supermarket; a fine starting point while you find your favorite."
+  },
+  {
+    "name": "Schär",
+    "category": "pantry-staple-brand",
+    "url": null,
+    "description": "European gluten-free brand with widely available bread and pantry products."
+  },
+  {
+    "name": "Certified gluten-free oats",
+    "category": "pantry-staple-brand",
+    "url": null,
+    "description": "The only oats worth buying; Bob's Red Mill's certified gluten-free oats are easy to find."
+  },
+  {
+    "name": "GF tamari",
+    "category": "pantry-staple-brand",
+    "url": null,
+    "description": "The soy sauce replacement you will use daily; check for a gluten-free label."
+  },
+  {
+    "name": "Toaster bags",
+    "category": "kitchen-tool",
+    "url": null,
+    "description": "The fastest way to make any toaster safe while you decide on a dedicated one."
+  },
+  {
+    "name": "Squeeze condiment bottles",
+    "category": "kitchen-tool",
+    "url": null,
+    "description": "The no-double-dipping enforcement mechanism for mixed households."
+  },
+  {
+    "name": "Dedicated cutting board in a loud color",
+    "category": "kitchen-tool",
+    "url": null,
+    "description": "The visible symbol of your kitchen zones."
+  },
+  {
+    "name": "Dedicated colander",
+    "category": "kitchen-tool",
+    "url": null,
+    "description": "Pasta starch bakes into the mesh; this one is cheap insurance."
+  },
+  {
+    "name": "Colored tape or labels",
+    "category": "kitchen-tool",
+    "url": null,
+    "description": "For marking your condiments and equipment in a mixed household."
+  },
+  {
+    "name": "Nima sensor",
+    "category": "dining-out",
+    "url": null,
+    "description": "Pocket-sized device that tests a pea-sized food sample for gluten down to 10ppm in about 3 minutes. Relaunched in 2026 as Nima Now after an earlier discontinuation; around $220 plus capsules (manuscript pricing). A sample is a sample, not the whole dish."
+  },
+  {
+    "name": "Restaurant gluten-free certifications",
+    "category": "dining-out",
+    "url": null,
+    "description": "Some restaurants carry gluten-free certifications from celiac organizations; look for certification stickers or ask. A good sign, not a guarantee."
+  },
+  {
+    "name": "Celiac association restaurant cards",
+    "category": "travel",
+    "url": null,
+    "description": "Most national associations sell printed restaurant cards in dozens of languages; worth the few dollars before any international trip. (Equal Eats cards, listed under apps, are the in-app equivalent.)"
+  }
+]
