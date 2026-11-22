@@ -1,3 +1,5 @@
+import '../time_utils.dart';
+
 /// Logging streaks: consecutive days with at least one log entry.
 ///
 /// Pure and deterministic so it can be unit-tested. The streak counts
@@ -5,12 +7,11 @@
 /// yesterday does, the streak still counts through yesterday (the day
 /// is not over, so the streak is not broken yet).
 class StreakCalculator {
-  static DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
 
   static int currentStreak(Iterable<DateTime> timestamps, {DateTime? now}) {
-    final days = timestamps.map(_dayOf).toSet();
+    final days = timestamps.map(dayOf).toSet();
     if (days.isEmpty) return 0;
-    final today = _dayOf(now ?? DateTime.now());
+    final today = dayOf(now ?? DateTime.now());
     var cursor = today;
     if (!days.contains(cursor)) {
       cursor = cursor.subtract(const Duration(days: 1));
@@ -37,11 +38,11 @@ class StreakCalculator {
   }) {
     DateTime? latest;
     for (final t in slipTimestamps) {
-      final day = _dayOf(t);
+      final day = dayOf(t);
       if (latest == null || day.isAfter(latest)) latest = day;
     }
     if (latest == null) return null;
-    return _dayOf(now ?? DateTime.now()).difference(latest).inDays;
+    return dayOf(now ?? DateTime.now()).difference(latest).inDays;
   }
 
   /// Entry counts for each of the last [days] days, oldest first,
@@ -51,10 +52,10 @@ class StreakCalculator {
     int days = 7,
     DateTime? now,
   }) {
-    final today = _dayOf(now ?? DateTime.now());
+    final today = dayOf(now ?? DateTime.now());
     final counts = List<int>.filled(days, 0);
     for (final t in timestamps) {
-      final age = today.difference(_dayOf(t)).inDays;
+      final age = today.difference(dayOf(t)).inDays;
       if (age >= 0 && age < days) counts[days - 1 - age]++;
     }
     return counts;

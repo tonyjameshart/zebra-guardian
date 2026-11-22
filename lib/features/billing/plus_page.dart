@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import 'billing_service.dart';
 import 'entitlement.dart';
@@ -19,12 +20,40 @@ import 'entitlement.dart';
 ///   and disables buying rather than pretending a purchase can
 ///   happen.
 class PlusPage extends StatefulWidget {
-  const PlusPage({super.key, required this.repository, this.gateway});
+  const PlusPage({
+    super.key,
+    required this.repository,
+    this.gateway,
+    this.demoState = const PackDemoState(),
+  });
 
   final LogRepository repository;
 
   /// Test seam. Production uses the store gateway.
   final BillingGateway? gateway;
+
+  /// The device's pack demo state, when the caller tracks it
+  /// (2026-11-10). While demo mode is on, the page says so up
+  /// front: every pack can be previewed free from the Demo
+  /// mode section in Settings, and anything bought here is a
+  /// real purchase on the real store. Without this, a pack tap
+  /// denied by the real rules in demo mode landed on a bare
+  /// purchase wall with no hint that a free preview exists.
+  final PackDemoState demoState;
+
+  /// Opens the Plus page from a page that holds the settings repository
+  /// and the demo state (Care and Profile share this shape).
+  static Future<void> open(
+    BuildContext context, {
+    required LogRepository settings,
+    required PackDemoState demoState,
+  }) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PlusPage(repository: settings, demoState: demoState),
+      ),
+    );
+  }
 
   @override
   State<PlusPage> createState() => _PlusPageState();
@@ -101,57 +130,67 @@ class _PlusPageState extends State<PlusPage> {
       await _billing.gateway.buy(product);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _notice = 'The store could not start that purchase.');
+      setState(() => _notice = context.strings.plusPurchaseFailed);
     }
   }
 
   Future<void> _restore() async {
-    setState(() => _notice = 'Checking the store for past purchases.');
+    setState(() => _notice = context.strings.plusRestoreChecking);
     try {
       await _billing.gateway.restorePurchases();
     } catch (_) {
       if (!mounted) return;
-      setState(() => _notice = 'Restore could not reach the store.');
+      setState(() => _notice = context.strings.plusRestoreFailed);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = context.strings;
     final entitlement = _billing.entitlement;
     return Scaffold(
-      appBar: AppBar(title: const Text('Zebra Guardian Plus')),
+      appBar: AppBar(title: Text(s.plusTitle)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           Text(
             entitlement.isPlus
-                ? 'You have Plus: ${entitlement.label}. Thank you.'
-                : 'One subscription. Every pack, every advanced export.',
+                ? s.plusHeadlineHas(entitlement.labelFor(s.isSpanish))
+                : s.plusHeadline,
             style: theme.textTheme.headlineSmall,
           ),
           const SizedBox(height: AppSpacing.sm),
-          const Text(
-            'Free stays free: the full tracker with unlimited '
-            'history, on-device pattern detection, barcode scanning, '
-            'pantry basics, and the basic Doctor Report. Nothing you '
-            'can log today is ever paywalled.',
-          ),
+          Text(s.plusFreeStaysFree),
+          if (widget.demoState.enabled) ...[
+            const SizedBox(height: AppSpacing.md),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.info_outline),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: Text(s.plusDemoBannerBody)),
+                  ],
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
-          const Card(
+          Card(
             child: Padding(
-              padding: EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.all(AppSpacing.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Plus adds:'),
-                  SizedBox(height: AppSpacing.sm),
-                  Text('- Every condition pack (POTS, MCAS, CVID, EDS, '
-                      'mastocytosis, Marfan, Loeys-Dietz, and the ones '
-                      'still to come)'),
-                  Text('- FHIR R4 export for care teams and portals'),
-                  Text('- Research CSV and Data Quality reports'),
-                  Text('- Support for the next packs and exports'),
+                  Text(s.plusAddsTitle),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(s.plusAddsPacks),
+                  Text(s.plusAddsFhir),
+                  Text(s.plusAddsReports),
+                  Text(s.plusAddsSupport),
                 ],
               ),
             ),
@@ -161,44 +200,35 @@ class _PlusPageState extends State<PlusPage> {
             const Center(child: CircularProgressIndicator())
           else if (!entitlement.isPlus) ...[
             _PurchaseCard(
-              title: 'Plus, yearly',
+              title: s.plusYearlyTitle,
               price: _priceFor(kPlusYearlyProductId),
-              subtitle: 'Auto-renewing subscription. Cancel any time '
-                  'in the store; Plus stays active to the end of the '
-                  'paid year.',
+              subtitle: s.plusYearlySubtitle,
+              buyLabel: s.buyPlusAction(s.plusYearlyTitle),
               enabled: _storeAvailable && _product(kPlusYearlyProductId) != null,
               onBuy: () => _buy(kPlusYearlyProductId),
             ),
             const SizedBox(height: AppSpacing.md),
             _PurchaseCard(
-              title: 'Plus, lifetime',
+              title: s.plusLifetimeTitle,
               price: _priceFor(kLifetimeProductId),
-              subtitle: 'One payment, Plus forever on your store '
-                  'account. No renewal, nothing to cancel.',
+              subtitle: s.plusLifetimeSubtitle,
+              buyLabel: s.buyPlusAction(s.plusLifetimeTitle),
               enabled: _storeAvailable && _product(kLifetimeProductId) != null,
               onBuy: () => _buy(kLifetimeProductId),
             ),
           ],
           if (!_loading && !_storeAvailable)
-            const Padding(
-              padding: EdgeInsets.only(top: AppSpacing.md),
-              child: Text(
-                'Purchases are only available in the store version '
-                'of Zebra Guardian. This build cannot reach a store, '
-                'so buying is disabled here; everything else works.',
-              ),
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.md),
+              child: Text(s.plusStoreUnavailable),
             ),
           if (!_loading &&
               _storeAvailable &&
               _products.isEmpty &&
               !entitlement.isPlus)
-            const Padding(
-              padding: EdgeInsets.only(top: AppSpacing.md),
-              child: Text(
-                'The store did not return the Plus products for this '
-                'build yet, so buying is disabled until they are '
-                'available.',
-              ),
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.md),
+              child: Text(s.plusProductsUnavailable),
             ),
           if (_notice != null)
             Padding(
@@ -209,15 +239,10 @@ class _PlusPageState extends State<PlusPage> {
           OutlinedButton.icon(
             onPressed: _loading ? null : _restore,
             icon: const Icon(Icons.restore),
-            label: const Text('Restore Purchases'),
+            label: Text(s.restorePurchases),
           ),
           const SizedBox(height: AppSpacing.sm),
-          const Text(
-            'Restore re-checks your store account on a new phone and '
-            'turns Plus back on at no charge. Purchases are handled '
-            'entirely by Google Play or the App Store; Zebra Guardian '
-            'never sees or stores your payment details.',
-          ),
+          Text(s.plusRestoreBody),
         ],
       ),
     );
@@ -229,6 +254,7 @@ class _PurchaseCard extends StatelessWidget {
     required this.title,
     required this.price,
     required this.subtitle,
+    required this.buyLabel,
     required this.enabled,
     required this.onBuy,
   });
@@ -236,6 +262,7 @@ class _PurchaseCard extends StatelessWidget {
   final String title;
   final String price;
   final String subtitle;
+  final String buyLabel;
   final bool enabled;
   final VoidCallback onBuy;
 
@@ -261,7 +288,7 @@ class _PurchaseCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             FilledButton(
               onPressed: enabled ? onBuy : null,
-              child: Text('Buy $title'),
+              child: Text(buyLabel),
             ),
           ],
         ),

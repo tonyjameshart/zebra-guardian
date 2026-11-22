@@ -43,6 +43,7 @@ class _ImportMedicationsPhotoPageState
         type: FileType.image,
         withData: true,
       );
+      if (!mounted) return;
       if (result == null || result.files.isEmpty) {
         setState(() => _busy = false);
         return;
@@ -105,6 +106,7 @@ class _ImportMedicationsPhotoPageState
         });
         return;
       }
+      final replaced = _rows;
       setState(() {
         _busy = false;
         _rows = [
@@ -115,6 +117,11 @@ class _ImportMedicationsPhotoPageState
             ),
         ];
       });
+      if (replaced != null) {
+        for (final row in replaced) {
+          row.dispose();
+        }
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -147,6 +154,17 @@ class _ImportMedicationsPhotoPageState
   }
 
   @override
+  void dispose() {
+    final rows = _rows;
+    if (rows != null) {
+      for (final row in rows) {
+        row.dispose();
+      }
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final rows = _rows;
     return Scaffold(
@@ -158,37 +176,13 @@ class _ImportMedicationsPhotoPageState
   }
 
   Widget _startView(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(context.strings.importPhotoMedsBody),
-          const SizedBox(height: AppSpacing.lg),
-          if (_busy)
-            const Center(child: CircularProgressIndicator())
-          else ...[
-            FilledButton.icon(
-              onPressed: _pickCamera,
-              icon: const Icon(Icons.photo_camera),
-              label: Text(context.strings.takePhotoAction),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            OutlinedButton.icon(
-              onPressed: _pick,
-              icon: const Icon(Icons.photo_library_outlined),
-              label: Text(context.strings.chooseSheetPhotoAction),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ],
-        ],
-      ),
+    return PhotoImportStartView(
+      body: context.strings.importPhotoMedsBody,
+      busy: _busy,
+      error: _error,
+      chooseLabel: context.strings.chooseSheetPhotoAction,
+      onTakePhoto: _pickCamera,
+      onChoosePhoto: _pick,
     );
   }
 
@@ -304,4 +298,10 @@ class _PhotoRow {
   final TextEditingController nameController;
   final TextEditingController doseController;
   final TextEditingController timesController;
+
+  void dispose() {
+    nameController.dispose();
+    doseController.dispose();
+    timesController.dispose();
+  }
 }

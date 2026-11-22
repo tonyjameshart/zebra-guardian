@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../database/log_repository.dart';
+import '../ids.dart';
 import '../models/stored_photo.dart';
 
 /// The photo-storage foundation (v17): where attached photos live.
@@ -37,7 +38,6 @@ class PhotoStore {
 
   final LogRepository _repository;
   final Future<Directory> Function() _photosDir;
-  final Random _random = Random.secure();
 
   /// Long edge cap for stored photos, px.
   static const int maxLongEdge = 1600;
@@ -52,10 +52,6 @@ class PhotoStore {
     return dir;
   }
 
-  String _newId() =>
-      'ph${DateTime.now().toUtc().microsecondsSinceEpoch}-'
-      '${_random.nextInt(1 << 32)}';
-
   /// Downscales (when needed) and stores [bytes] as a new photo,
   /// returning its metadata, or null when the platform folders are
   /// unavailable (tests without platform channels land here too).
@@ -63,7 +59,7 @@ class PhotoStore {
     try {
       final dir = await _photosDir();
       if (!await dir.exists()) await dir.create(recursive: true);
-      final id = _newId();
+      final id = newId(prefix: 'ph');
       final encoded = _encodeDownscaled(bytes);
       final file = File(p.join(dir.path, '$id.jpg'));
       await file.writeAsBytes(encoded, flush: true);

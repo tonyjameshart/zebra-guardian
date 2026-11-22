@@ -1,0 +1,570 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../core/database/log_repository.dart';
+import '../../core/models/allergy_profile.dart';
+import '../../l10n/app_language.dart';
+import '../../theme.dart';
+import '../packs/condition_pack.dart';
+import '../voice/speech_service.dart';
+import '../voice/voice_text_field.dart';
+import 'conversational_capture_parser.dart';
+import 'log_shared.dart';
+
+/// The parser's 10-point severity mapped onto the app's 1-5
+/// severity scale: ceil(value / 2), clamped to 1-5. 7/10 becomes 4,
+/// 9/10 becomes 5, 3/10 becomes 2. A severity above the parser's
+/// own range (e.g. "99/10") clamps to 5 instead of breaking the
+/// scale the rest of the app reads ("severity 3+", report bands).
+int quickNoteSeverityToAppScale(int severity10) {
+  final mapped = (severity10 + 1) ~/ 2;
+  return mapped.clamp(1, 5);
+}
+
+/// The parser's medication action mapped onto the statuses the
+/// store knows ('taken' / 'skipped', schema v6). 'took' and 'late'
+/// both count as taken; 'skipped' and 'held' both count as skipped.
+/// The verbatim note is saved into the entry's notes, so which word
+/// the user actually said is never lost.
+String quickNoteMedicationStatus(String action) {
+  switch (action) {
+    case 'skipped':
+    case 'held':
+      return 'skipped';
+    default:
+      return 'taken';
+  }
+}
+
+/// Display label for a parsed medication action, in the app
+/// language. 'took' and 'skipped' reuse the manual log page's
+/// Taken / Skipped chips.
+String quickNoteMedicationLabel(AppStrings strings, String action) {
+  switch (action) {
+    case 'took':
+      return strings.takenChip;
+    case 'late':
+      return strings.quickNoteMedLate;
+    case 'skipped':
+      return strings.skippedChip;
+    case 'held':
+      return strings.quickNoteMedHeld;
+    default:
+      return action;
+  }
+}
+
+/// One symptom chip on the confirm screen: the canonical name the
+/// parser found, and the 1-5 severity that will be saved.
+class _SymptomChipState {
+  _SymptomChipState(this.name, this.severity);
+
+  final String name;
+  int severity;
+}
+
+/// Quick Note: type or dictate one plain sentence and the
+/// conversational-capture parser pulls out symptoms, a meal, or a
+/// medication action. Before anything is saved, the page shows what
+/// was understood as confirm-before-save chips — the verbatim text
+/// stays in the field above them, editable — and the user can remove
+/// a chip or adjust it before saving. (Tony, 2026-11-21: wire up
+/// the parser.)
+///
+/// Rules the page keeps:
+/// - The verbatim text is always saved into each entry's notes, so
+///   nothing the user said is lost.
+/// - Severity is never invented: when the note states no severity
+///   the chip starts at 3, the manual log page's default, and
+///   tapping the chip cycles 1-5.
+/// - A meal chip saves with the meal type the user picks (the parser
+///   only knows Meal vs Snack); gluten-free / ate-out default to the
+///   manual page's defaults.
+/// - A medication action carries no name in the note, so its chip
+///   asks for one; without a name that chip is not saved.
+/// - A note the parser cannot log anything from is shown with its
+///   review notice, never silently dropped.
+class QuickNotePage extends StatefulWidget {
+  const QuickNotePage({super.key, required this.repository, this.service});
+
+  final LogRepository repository;
+
+  /// Test hook: the speech service to check for a Spanish
+  /// recognizer. Defaults to the shared plugin-backed service.
+  final SpeechInputService? service;
+
+  @override
+  State<QuickNotePage> createState() => _QuickNotePageState();
+}
+
+class _QuickNotePageState extends State<QuickNotePage> {
+  static const List<String> _mealTypes = [
+    'Breakfast',
+    'Lunch',
+    'Dinner',
+    'Snack',
+  ];
+
+  final TextEditingController _noteController = TextEditingController();
+  final TextEditingController _medNameController = TextEditingController();
+
+  SpeechInputService get _service => widget.service ?? sharedSpeechService;
+
+  /// Chips derived from the latest parse, after the user's edits.
+  List<_SymptomChipState> _symptoms = const [];
+  List<String>? _mealFoods;
+  String _mealType = 'Lunch';
+  bool _glutenFree = true;
+  bool _ateOut = false;
+  String? _medAction;
+  String? _timeContext;
+  bool _needsReview = false;
+
+  /// User edits that survive re-parsing while the text changes:
+  /// removed chips, and severity overrides from tapping a chip.
+  /// An edit is forgotten once its item no longer parses from the
+  /// text, so re-typing the word brings the chip back.
+  final Set<String> _removedSymptoms = {};
+  final Map<String, int> _severityOverrides = {};
+  bool _mealRemoved = false;
+  bool _medRemoved = false;
+
+  /// The Spanish recognizer card: null while the device is still
+  /// being checked, true/false once the check lands. Dismissal is
+  /// sticky for the session.
+  bool? _spanishRecognizerAvailable;
+  bool _cardDismissed = false;
+  AppLanguage? _checkedLanguage;
+
+  AllergyProfile _profile = AllergyProfile.defaults();
+  StreamSubscription<AllergyProfile>? _profileSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _profileSub = widget.repository.watchProfile().listen((p) {
+      if (mounted) setState(() => _profile = p);
+    });
+    _noteController.addListener(_onNoteChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final language = context.appLanguage;
+    if (_checkedLanguage != language) {
+      _checkedLanguage = language;
+      if (language == AppLanguage.spanish) {
+        _checkSpanishRecognizer();
+      } else {
+        // The card only ever renders in Spanish mode.
+        _spanishRecognizerAvailable = true;
+      }
+    }
+  }
+
+  Future<void> _checkSpanishRecognizer() async {
+    final available = await _service.hasLocaleFor('es');
+    if (!mounted) return;
+    setState(() => _spanishRecognizerAvailable = available);
+  }
+
+  @override
+  void dispose() {
+    _profileSub?.cancel();
+    _noteController.dispose();
+    _medNameController.dispose();
+    super.dispose();
+  }
+
+  bool get _showRecognizerCard =>
+      context.appLanguage == AppLanguage.spanish &&
+      _spanishRecognizerAvailable == false &&
+      !_cardDismissed;
+
+  bool get _hasAnythingToSave =>
+      _symptoms.isNotEmpty || _mealFoods != null || _medAction != null;
+
+  /// Live parse: runs on every text change, but the page rebuilds
+  /// only when the derived chip state actually changes, so typing
+  /// does not rebuild the form per character (v17 keystroke rule).
+  void _onNoteChanged() {
+    final result = ConversationalCaptureParser.parse(_noteController.text);
+    final parsedNames = result.symptoms.map((s) => s.name).toSet();
+    _removedSymptoms.removeWhere((name) => !parsedNames.contains(name));
+    _severityOverrides.removeWhere((name, _) => !parsedNames.contains(name));
+
+    final nextSymptoms = <_SymptomChipState>[];
+    for (final parsed in result.symptoms) {
+      if (_removedSymptoms.contains(parsed.name)) continue;
+      final severity = _severityOverrides[parsed.name] ??
+          (parsed.severity == null
+              ? 3
+              : quickNoteSeverityToAppScale(parsed.severity!));
+      nextSymptoms.add(_SymptomChipState(parsed.name, severity));
+    }
+
+    final hasMeal = result.meal != null;
+    if (!hasMeal) _mealRemoved = false;
+    final nextMealFoods = hasMeal && !_mealRemoved ? result.foods : null;
+    // The parser only knows Meal vs Snack; the first time a meal
+    // appears, the type defaults like the manual page ('Lunch'),
+    // or 'Snack' when the note said snack.
+    if (hasMeal && _mealFoods == null) {
+      _mealType = result.meal == 'Snack' ? 'Snack' : 'Lunch';
+    }
+
+    final hasMed = result.medicationAction != null;
+    if (!hasMed) _medRemoved = false;
+    final nextMedAction =
+        hasMed && !_medRemoved ? result.medicationAction : null;
+
+    final nextKey = _chipKey(
+      nextSymptoms,
+      nextMealFoods,
+      _mealType,
+      nextMedAction,
+      result.timeContext,
+      result.needsReview,
+    );
+    final currentKey = _chipKey(
+      _symptoms,
+      _mealFoods,
+      _mealType,
+      _medAction,
+      _timeContext,
+      _needsReview,
+    );
+    if (nextKey == currentKey) return;
+    setState(() {
+      _symptoms = nextSymptoms;
+      _mealFoods = nextMealFoods;
+      _medAction = nextMedAction;
+      _timeContext = result.timeContext;
+      _needsReview = result.needsReview;
+    });
+  }
+
+  static String _chipKey(
+    List<_SymptomChipState> symptoms,
+    List<String>? mealFoods,
+    String mealType,
+    String? medAction,
+    String? timeContext,
+    bool needsReview,
+  ) {
+    final symptomPart =
+        symptoms.map((s) => '${s.name}:${s.severity}').join(',');
+    return '$symptomPart|${mealFoods?.join(',')}|$mealType|'
+        '$medAction|$timeContext|$needsReview';
+  }
+
+  /// Display name for a canonical symptom: the pack's Spanish label
+  /// in Spanish mode, otherwise the canonical name humanized
+  /// ('abdominal_pain' -> 'Abdominal pain'). The value saved stays
+  /// the canonical English name either way. The pack lookup
+  /// normalizes case and underscores: the parser returns lowercase
+  /// snake_case ('abdominal_pain') while the pack lists Title Case
+  /// ('Abdominal pain').
+  String _symptomDisplay(String canonical) {
+    final normalized = canonical.toLowerCase().replaceAll('_', ' ');
+    if (context.appLanguage == AppLanguage.spanish) {
+      final pack = packById(_profile.packId);
+      final index = pack.symptomOptions.indexWhere(
+        (option) => option.toLowerCase().replaceAll('_', ' ') == normalized,
+      );
+      if (index >= 0) return pack.symptomLabelEs(index);
+    }
+    final words = canonical.replaceAll('_', ' ');
+    if (words.isEmpty) return canonical;
+    return words[0].toUpperCase() + words.substring(1);
+  }
+
+  Future<void> _save() async {
+    final s = context.strings;
+    if (!_hasAnythingToSave) {
+      showLogSnack(context, s.quickNoteNothingToSave);
+      return;
+    }
+    if (_medAction != null && _medNameController.text.trim().isEmpty) {
+      showLogSnack(context, s.quickNoteMedNameNeeded);
+      return;
+    }
+    final repo = widget.repository;
+    // The verbatim note goes into every entry's notes, so the
+    // words the user actually said travel with the log.
+    final notes = _noteController.text.trim();
+    var saved = 0;
+    for (final symptom in _symptoms) {
+      await repo.logSymptom(
+        symptom: symptom.name,
+        severity: symptom.severity,
+        notes: notes,
+      );
+      saved++;
+    }
+    if (_mealFoods != null) {
+      await repo.logMeal(
+        mealType: _mealType,
+        foods: _mealFoods!,
+        glutenFree: _glutenFree,
+        ateOut: _ateOut,
+        notes: notes,
+      );
+      saved++;
+    }
+    if (_medAction != null) {
+      await repo.logMedication(
+        name: _medNameController.text.trim(),
+        dose: '',
+        status: quickNoteMedicationStatus(_medAction!),
+        notes: notes,
+      );
+      saved++;
+    }
+    if (!mounted) return;
+    showLogSnack(context, s.quickNoteSaved(saved));
+    _noteController.clear();
+    _medNameController.clear();
+    setState(() {
+      _removedSymptoms.clear();
+      _severityOverrides.clear();
+      _mealRemoved = false;
+      _medRemoved = false;
+      _glutenFree = true;
+      _ateOut = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    final theme = Theme.of(context);
+    final noteEmpty = _noteController.text.trim().isEmpty;
+    return Scaffold(
+      appBar: AppBar(title: Text(s.quickNoteTitle)),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(24, 24, 24, pageBottomInset(context, 24)),
+        children: [
+          Text(s.quickNoteTitle, style: theme.textTheme.headlineSmall),
+          const SizedBox(height: 8),
+          if (_showRecognizerCard) ...[
+            _SpanishRecognizerCard(
+              onClose: () => setState(() => _cardDismissed = true),
+            ),
+            const SizedBox(height: 12),
+          ],
+          VoiceTextField(
+            controller: _noteController,
+            labelText: s.quickNoteTitle,
+            hintText: s.quickNoteHint,
+            maxLines: 4,
+          ),
+          const SizedBox(height: 16),
+          Text(s.quickNoteUnderstood, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          if (noteEmpty) ...[
+            Text(s.quickNoteNothingUnderstood),
+          ] else if (!_hasAnythingToSave) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.errorContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    color: theme.colorScheme.onErrorContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _needsReview
+                          ? s.quickNoteNeedsReview
+                          : s.quickNoteNothingUnderstood,
+                      style: TextStyle(
+                        color: theme.colorScheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else ...[
+            if (_symptoms.isNotEmpty) ...[
+              Text(s.quickNoteSeverityHint),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final symptom in _symptoms)
+                    InputChip(
+                      label: Text(
+                        '${_symptomDisplay(symptom.name)} · '
+                        '${symptom.severity} · '
+                        '${s.severityWord(symptom.severity)}',
+                      ),
+                      onPressed: () => setState(() {
+                        _severityOverrides[symptom.name] =
+                            symptom.severity % 5 + 1;
+                        symptom.severity = symptom.severity % 5 + 1;
+                      }),
+                      onDeleted: () => setState(() {
+                        _removedSymptoms.add(symptom.name);
+                        _symptoms.remove(symptom);
+                      }),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (_mealFoods != null) ...[
+              InputChip(
+                avatar: const Icon(Icons.restaurant, size: 18),
+                label: Text(
+                  '${s.mealTypes[_mealTypes.indexOf(_mealType)]}: '
+                  '${_mealFoods!.join(', ')}',
+                ),
+                onDeleted: () => setState(() {
+                  _mealRemoved = true;
+                  _mealFoods = null;
+                }),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Text(s.quickNoteMealType),
+                  const SizedBox(width: 12),
+                  DropdownButton<String>(
+                    value: _mealType,
+                    items: [
+                      for (var i = 0; i < _mealTypes.length; i++)
+                        DropdownMenuItem(
+                          value: _mealTypes[i],
+                          child: Text(s.mealTypes[i]),
+                        ),
+                    ],
+                    onChanged: (value) => setState(
+                      () => _mealType = value ?? _mealType,
+                    ),
+                  ),
+                ],
+              ),
+              SwitchListTile(
+                title: Text(s.glutenFree),
+                value: _glutenFree,
+                onChanged: (value) => setState(() => _glutenFree = value),
+                contentPadding: EdgeInsets.zero,
+              ),
+              SwitchListTile(
+                title: Text(s.ateOut),
+                value: _ateOut,
+                onChanged: (value) => setState(() => _ateOut = value),
+                contentPadding: EdgeInsets.zero,
+              ),
+              const SizedBox(height: 4),
+            ],
+            if (_medAction != null) ...[
+              InputChip(
+                avatar: const Icon(Icons.medication_outlined, size: 18),
+                label: Text(quickNoteMedicationLabel(s, _medAction!)),
+                onDeleted: () => setState(() {
+                  _medRemoved = true;
+                  _medAction = null;
+                }),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _medNameController,
+                decoration: InputDecoration(labelText: s.quickNoteMedName),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (_timeContext != null) ...[
+              Chip(
+                avatar: const Icon(Icons.schedule, size: 18),
+                label: Text('${s.quickNoteWhen}: $_timeContext'),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ],
+          FilledButton(
+            onPressed: _hasAnythingToSave ? _save : null,
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+            child: Text(s.quickNoteSave),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Spanish recognizer card: shown in the Quick Note sheet when
+/// Spanish is the app language and no Spanish voice recognizer is
+/// loaded on the device. The copy is intentionally Spanish-only —
+/// the card only ever renders in Spanish mode — and it states, in
+/// Tony's words, that voice-to-text *may* not work without the
+/// recognizer loaded (online recognition may still work). Closable;
+/// dismissal lasts the session.
+class _SpanishRecognizerCard extends StatelessWidget {
+  const _SpanishRecognizerCard({required this.onClose});
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.warning_amber,
+            color: theme.colorScheme.onErrorContainer,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'La entrada por voz en español no está instalada',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onErrorContainer,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Sin el reconocedor de voz en español, es posible que '
+                  'la entrada por voz no funcione. Para instalarlo: '
+                  'Ajustes → Administración general → Idioma y entrada → '
+                  'Teclado en pantalla → Escritura por voz de Google → '
+                  'Reconocimiento de voz sin conexión → pestaña Todos → '
+                  'Español → Descargar. Usa wifi; los paquetes son grandes.',
+                  style: TextStyle(color: theme.colorScheme.onErrorContainer),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close),
+            tooltip: 'Cerrar',
+            color: theme.colorScheme.onErrorContainer,
+            onPressed: onClose,
+          ),
+        ],
+      ),
+    );
+  }
+}

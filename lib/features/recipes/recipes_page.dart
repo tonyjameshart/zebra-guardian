@@ -21,7 +21,10 @@ class RecipesPage extends StatelessWidget {
     final result = await Navigator.of(context).push<RecipeFormResult>(
       MaterialPageRoute(
         builder: (_) =>
-            RecipeFormPage(heading: context.strings.addRecipeHeading),
+            RecipeFormPage(
+              heading: context.strings.addRecipeHeading,
+              repository: repository,
+            ),
       ),
     );
     if (result == null) return;
@@ -36,7 +39,7 @@ class RecipesPage extends StatelessWidget {
 
   Future<void> _importPhoto(BuildContext context) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => ImportRecipePhotoPage(repository: repository),
       ),
     );
@@ -104,7 +107,7 @@ class RecipesPage extends StatelessWidget {
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
+                          MaterialPageRoute<void>(
                             builder: (_) => RecipeDetailPage(
                               repository: repository,
                               recipeId: recipe.id,

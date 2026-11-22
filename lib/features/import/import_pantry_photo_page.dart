@@ -154,44 +154,20 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
   }
 
   Widget _startView(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(context.strings.importPantryPhotoBody),
-          const SizedBox(height: AppSpacing.lg),
-          if (_busy)
-            const Center(child: CircularProgressIndicator())
-          else ...[
-            FilledButton.icon(
-              onPressed: _pickCamera,
-              icon: const Icon(Icons.photo_camera),
-              label: Text(context.strings.takePhotoAction),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            OutlinedButton.icon(
-              onPressed: _pick,
-              icon: const Icon(Icons.photo_library_outlined),
-              label: Text(context.strings.choosePackagingPhotoAction),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ],
-        ],
-      ),
+    return PhotoImportStartView(
+      body: context.strings.importPantryPhotoBody,
+      busy: _busy,
+      error: _error,
+      chooseLabel: context.strings.choosePackagingPhotoAction,
+      onTakePhoto: _pickCamera,
+      onChoosePhoto: _pick,
     );
   }
 
   Widget _reviewView(BuildContext context) {
     final guess = _guess!;
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, pageBottomInset(context, AppSpacing.lg)),
       children: [
         Text(context.strings.pantryPhotoReviewBody),
         const SizedBox(height: AppSpacing.lg),

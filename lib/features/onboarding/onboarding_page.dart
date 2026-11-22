@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/database/log_repository.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
@@ -18,7 +17,6 @@ import '../profile/theme_picker.dart';
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({
     super.key,
-    required this.repository,
     required this.themeId,
     required this.onThemeChanged,
     required this.language,
@@ -26,7 +24,6 @@ class OnboardingPage extends StatefulWidget {
     required this.onFinish,
   });
 
-  final LogRepository repository;
   final AppThemeId themeId;
   final ValueChanged<AppThemeId> onThemeChanged;
   final AppLanguage language;
@@ -154,7 +151,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (selected) ...[
-                const Icon(Icons.check, size: 20, color: Colors.white),
+                Icon(Icons.check, size: 20, color: tokens.onTerracotta),
                 const SizedBox(width: AppSpacing.xs),
               ],
               Text(
@@ -162,7 +159,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : scheme.onSurface,
+                  color: selected ? tokens.onTerracotta : scheme.onSurface,
                 ),
               ),
             ],

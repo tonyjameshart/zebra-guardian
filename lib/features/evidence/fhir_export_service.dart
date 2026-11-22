@@ -58,6 +58,7 @@ class FhirExportService {
     List<VitalsEntry> vitals = const [],
     List<PatternFinding> findings = const [],
     DateTime? generatedAt,
+    bool demoData = false,
   }) {
     final patientRef = 'urn:uuid:$patientId';
     final entries = <Map<String, dynamic>>[
@@ -155,10 +156,27 @@ class FhirExportService {
               'code': 'de-identified',
               'display': 'De-identified export',
             },
+            if (demoData)
+              {
+                'system': codeSystem,
+                'code': 'demo-data',
+                'display':
+                    'Demo data: modeled dataset, not a real patient log',
+              },
           ],
         },
         'timestamp': generatedAt.toUtc().toIso8601String(),
       },
+      if (generatedAt == null && demoData)
+        'meta': {
+          'tag': [
+            {
+              'system': codeSystem,
+              'code': 'demo-data',
+              'display': 'Demo data: modeled dataset, not a real patient log',
+            },
+          ],
+        },
       'entry': entries,
     };
   }
@@ -173,6 +191,7 @@ class FhirExportService {
     List<VitalsEntry> vitals = const [],
     List<PatternFinding> findings = const [],
     DateTime? generatedAt,
+    bool demoData = false,
   }) {
     final bundle = buildBundle(
       patientId: patientId,
@@ -183,6 +202,7 @@ class FhirExportService {
       vitals: vitals,
       findings: findings,
       generatedAt: generatedAt,
+      demoData: demoData,
     );
     return const JsonEncoder.withIndent('  ').convert(bundle);
   }

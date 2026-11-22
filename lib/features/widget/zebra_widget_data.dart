@@ -12,6 +12,8 @@
 /// full scan screen to explain itself).
 library;
 
+import '../../l10n/app_language.dart';
+
 /// One tile of the 2x2 grid.
 class ZebraWidgetTile {
   const ZebraWidgetTile({
@@ -62,6 +64,33 @@ abstract final class ZebraWidgetTiles {
     ),
   ];
 
+  /// The four tiles with their labels in the app language
+  /// (accessibility pass 2026-11-09). Ids and deep links are
+  /// language-independent, so they are taken from [all]; only the
+  /// visible words change. [all] itself stays the English set,
+  /// which is what tap resolution and the older tests use.
+  static List<ZebraWidgetTile> allFor(AppStrings s) => [
+        for (final tile in all)
+          ZebraWidgetTile(
+            id: tile.id,
+            label: switch (tile.id) {
+              'scan' => s.widgetScanLabel,
+              'log' => s.widgetLogLabel,
+              'pantry' => s.navPantry,
+              'today' => s.navToday,
+              _ => tile.label,
+            },
+            subtitle: switch (tile.id) {
+              'scan' => s.widgetScanSubtitle,
+              'log' => s.widgetLogSubtitle,
+              'pantry' => s.widgetPantrySubtitle,
+              'today' => s.widgetTodaySubtitle,
+              _ => tile.subtitle,
+            },
+            deepLink: tile.deepLink,
+          ),
+      ];
+
   /// Resolves a tile tap (deep link or bare id) to a tile, or null when
   /// the tap did not come from this widget.
   static ZebraWidgetTile? fromTap(Uri? uri) {
@@ -108,7 +137,11 @@ String formatDoseTime(DateTime t) {
 
 /// The dynamic values rendered on the widget.
 class ZebraWidgetData {
-  const ZebraWidgetData({required this.streakDays, this.nextMedTime});
+  const ZebraWidgetData({
+    required this.streakDays,
+    this.nextMedTime,
+    this.strings,
+  });
 
   /// Whole days since the last logged gluten slip, from
   /// [daysSinceLastSlip]. Null means no slip has ever been logged.
@@ -119,15 +152,24 @@ class ZebraWidgetData {
   /// med is still due or upcoming today.
   final String? nextMedTime;
 
+  /// The app language for the labels below. Null reads as English,
+  /// which keeps every existing construction and test unchanged;
+  /// the publishers pass the stored app language so what is handed
+  /// to the native widget follows it (2026-11-09).
+  final AppStrings? strings;
+
+  AppStrings get _strings => strings ?? AppStrings.en;
+
   String get streakLabel => switch (streakDays) {
-        null => 'No slips logged',
-        0 => 'Slip logged today',
-        1 => 'Gluten-free: 1 day',
-        final days => 'Gluten-free: $days days',
+        null => _strings.widgetStreakNone,
+        0 => _strings.widgetStreakToday,
+        1 => _strings.widgetStreakOneDay,
+        final days => _strings.widgetStreakDays(days),
       };
 
-  String get todaySubtitle =>
-      nextMedTime == null ? 'No meds left today' : 'Next med $nextMedTime';
+  String get todaySubtitle => nextMedTime == null
+      ? _strings.widgetNoMedsLeft
+      : _strings.widgetNextMed(nextMedTime!);
 
   /// Key/value pairs handed to the native widget through `home_widget`.
   /// Keys must match ZebraWidget2x2Provider.kt.

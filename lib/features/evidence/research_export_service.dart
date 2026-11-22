@@ -1,9 +1,10 @@
 import '../../core/models/log_entries.dart';
+import '../../core/patterns/pattern_detector.dart';
 
 /// Research data package (BCBI readiness pass, 2026-11-03).
 ///
 /// Clinicians read FHIR or the Doctor Report. Researchers compute on
-/// tidy tables. This service produces the two artifacts an evaluation
+/// tidy tables. This service produces the three artifacts an evaluation
 /// team asks for after the FHIR bundle:
 ///
 /// - a de-identified CSV, one row per logged record, with a stable
@@ -169,6 +170,7 @@ class ResearchExportService {
     int findingsCount = 0,
     Map<String, int> fhirResourceCounts = const {},
     required DateTime generatedAt,
+    bool demoData = false,
   }) {
     final allTimes = <DateTime>[
       for (final e in symptoms) e.timestamp,
@@ -184,6 +186,11 @@ class ResearchExportService {
     b.writeln('Generated ${generatedAt.toUtc().toIso8601String()} on-device. '
         'De-identified: no names, no free-text notes.');
     b.writeln();
+    if (demoData) {
+      b.writeln('DEMO DATA: built from the modeled demo dataset, '
+          'not a real patient log.');
+      b.writeln();
+    }
     if (allTimes.isEmpty) {
       b.writeln('No records logged yet, so there is nothing to measure.');
       return b.toString();
@@ -219,7 +226,7 @@ class ResearchExportService {
       b.writeln('- None logged.');
     } else {
       final significant =
-          symptoms.where((s) => s.severity >= 3).length;
+          symptoms.where((s) => s.severity >= PatternDetector.minSeverity).length;
       b.writeln('- Significant episodes (severity 3+): $significant of '
           '${symptoms.length} (${_pct(significant, symptoms.length)})');
       final dist = <int, int>{};

@@ -1,5 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.hardware.type.watch" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <!-- On-watch speech recognition for Voice Log (VoiceLogActivity);
+         requested at runtime before the first recording. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
         android:label="Zebra Guardian"
@@ -10,8 +17,12 @@
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
 
+        <!-- First screen (2026-11-12): Voice Log. Press once to
+             record, press again to stop; the transcript goes to the
+             phone on /zg/quicklog. The Quick-Log list is the next
+             screen over, opened from here. -->
         <activity
-            android:name=".WearQuickLogActivity"
+            android:name=".VoiceLogActivity"
             android:exported="true"
             android:theme="@android:style/Theme.DeviceDefault">
             <intent-filter>
@@ -19,6 +30,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".WearQuickLogActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault" />
 
         <service
             android:name=".ZebraTileService"

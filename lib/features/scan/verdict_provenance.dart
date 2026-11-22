@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import '../../core/models/allergy_profile.dart';
 import '../../core/models/product.dart';
 import '../../l10n/app_language.dart';
@@ -148,4 +150,62 @@ String dataAgeText(AppStrings s, Duration age) {
   if (age.inMinutes < 60) return s.dataAgeMinutes(age.inMinutes);
   if (age.inHours < 24) return s.dataAgeHours(age.inHours);
   return s.dataAgeDays(age.inDays);
+}
+
+/// The verdict headline in the app language. The engine's own headline
+/// stays canonical English and is what gets written into stored meal
+/// notes; the screen and the screen reader speak the patient's
+/// language. Level and wording rules are the engine's: missing data is
+/// Caution here too, never the clean verdict.
+String localizedVerdictHeadline(AppStrings s, Verdict verdict) =>
+    switch (verdict.level) {
+      VerdictLevel.contains => s.verdictContains(
+        verdict.matches.map((m) => m.allergenLabel).join(', '),
+      ),
+      VerdictLevel.caution => s.verdictCaution,
+      VerdictLevel.noListedFound => s.verdictNoneFound,
+    };
+
+/// The "why this verdict" fact rows shared by the scanner and the
+/// pantry: one bullet per fact, in the same order as
+/// [buildProvenanceFacts] builds them. [allergenDisplay] maps a
+/// canonical allergen label to its display form (the scan page's
+/// Spanish catalog map); it defaults to the label itself. Callers
+/// spread the result into their own ExpansionTile children, so each
+/// tile keeps its own title, padding, and wrapping.
+List<Widget> provenanceFactRows(
+  AppStrings strings, {
+  required Verdict verdict,
+  required LabelData label,
+  required AllergyProfile profile,
+  required DateTime fetchedAt,
+  required EdgeInsets rowPadding,
+  String Function(String label)? allergenDisplay,
+}) {
+  return [
+    for (final fact in buildProvenanceFacts(
+      verdict: verdict,
+      label: label,
+      profile: profile,
+      fetchedAt: fetchedAt,
+    ))
+      Padding(
+        padding: rowPadding,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('• '),
+            Expanded(
+              child: Text(
+                provenanceFactText(
+                  strings,
+                  fact,
+                  allergenDisplay: allergenDisplay,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+  ];
 }

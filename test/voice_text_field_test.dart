@@ -45,6 +45,13 @@ class FakeSpeechService implements SpeechInputService {
   @override
   void setLocaleId(String? value) => localeId = value;
 
+  /// Locales the fake pretends the device has, by language code.
+  Set<String> availableLocaleCodes = {'en'};
+
+  @override
+  Future<bool> hasLocaleFor(String languageCode) async =>
+      availableLocaleCodes.contains(languageCode.toLowerCase());
+
   void emit(String words, {bool isFinal = false}) =>
       _onResult?.call(words, isFinal);
 

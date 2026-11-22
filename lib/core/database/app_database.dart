@@ -34,8 +34,7 @@ class MealLogs extends Table {
   DateTimeColumn get timestamp => dateTime()();
   TextColumn get mealType => text()();
   TextColumn get foods => text()();
-  BoolColumn get glutenFree =>
-      boolean().withDefault(const Constant(true))();
+  BoolColumn get glutenFree => boolean().withDefault(const Constant(true))();
   BoolColumn get ateOut => boolean().withDefault(const Constant(false))();
   TextColumn get notes => text().withDefault(const Constant(''))();
 
@@ -94,8 +93,7 @@ class AllergyProfileRows extends Table {
   IntColumn get id => integer()();
   TextColumn get packId => text().withDefault(const Constant('celiac'))();
   TextColumn get allergens => text().withDefault(const Constant('[]'))();
-  TextColumn get customAllergens =>
-      text().withDefault(const Constant('[]'))();
+  TextColumn get customAllergens => text().withDefault(const Constant('[]'))();
   DateTimeColumn get updatedAt => dateTime().nullable()();
 
   @override
@@ -109,8 +107,7 @@ class ProductCacheRows extends Table {
   TextColumn get barcode => text()();
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get brands => text().withDefault(const Constant(''))();
-  TextColumn get ingredientsText =>
-      text().withDefault(const Constant(''))();
+  TextColumn get ingredientsText => text().withDefault(const Constant(''))();
   TextColumn get allergenKeys => text().withDefault(const Constant('[]'))();
   TextColumn get traceKeys => text().withDefault(const Constant('[]'))();
   BoolColumn get hasAllergenData =>
@@ -166,8 +163,7 @@ class CareTeamRows extends Table {
 class VitalLogs extends Table {
   TextColumn get id => text()();
   DateTimeColumn get timestamp => dateTime()();
-  TextColumn get position =>
-      text().withDefault(const Constant('Sitting'))();
+  TextColumn get position => text().withDefault(const Constant('Sitting'))();
   IntColumn get heartRate => integer().nullable()();
   IntColumn get systolic => integer().nullable()();
   IntColumn get diastolic => integer().nullable()();
@@ -210,6 +206,11 @@ class PantryItemRows extends Table {
   RealColumn get quantity => real().withDefault(const Constant(1))();
   DateTimeColumn get expiryDate => dateTime().nullable()();
   DateTimeColumn get addedAt => dateTime()();
+
+  /// Filing category (schema v10, 2026-11-20 pantry improvements):
+  /// one of the canonical kPantryCategories values; rows written
+  /// before v10 land in 'Other' by the column default.
+  TextColumn get category => text().withDefault(const Constant('Other'))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -322,73 +323,79 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async => m.createAll(),
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.createTable(allergyProfileRows);
-            await m.createTable(productCacheRows);
-            await m.createTable(favoriteRows);
-          }
-          if (from < 3) {
-            await m.createTable(vitalLogs);
-            await m.createTable(watchedTriggerRows);
-          }
-          if (from < 4) {
-            await m.createTable(pantryItemRows);
-          }
-          if (from < 5) {
-            await m.createTable(appSettingsRows);
-          }
-          if (from < 6) {
-            await m.createTable(medicationScheduleRows);
-            await m.addColumn(medicationLogs, medicationLogs.status);
-          }
-          if (from < 7) {
-            await m.createTable(recipeRows);
-          }
-          if (from < 8) {
-            await m.createTable(trustedProductRows);
-            await m.createTable(careTeamRows);
-          }
-          if (from < 9) {
-            // v17 foundations: photo storage, the privacy-receipt
-            // ledger, photo references on the records a photo can
-            // attach to, and timestamp indexes on the log tables
-            // (the v17 evaluation's one database item, riding this
-            // migration at near-zero cost).
-            await m.createTable(photoRows);
-            await m.createTable(networkCallRows);
-            await m.addColumn(symptomLogs, symptomLogs.photoId);
-            await m.addColumn(mealLogs, mealLogs.photoId);
-            await m.addColumn(medicationLogs, medicationLogs.photoId);
-            await m.addColumn(vitalLogs, vitalLogs.photoId);
-            await m.addColumn(
-              medicationScheduleRows,
-              medicationScheduleRows.photoId,
-            );
-            await customStatement(
-              'CREATE INDEX IF NOT EXISTS idx_symptom_logs_timestamp '
-              'ON symptom_logs (timestamp)',
-            );
-            await customStatement(
-              'CREATE INDEX IF NOT EXISTS idx_meal_logs_timestamp '
-              'ON meal_logs (timestamp)',
-            );
-            await customStatement(
-              'CREATE INDEX IF NOT EXISTS idx_medication_logs_timestamp '
-              'ON medication_logs (timestamp)',
-            );
-            await customStatement(
-              'CREATE INDEX IF NOT EXISTS idx_vital_logs_timestamp '
-              'ON vital_logs (timestamp)',
-            );
-          }
-        },
-      );
+    onCreate: (m) async => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(allergyProfileRows);
+        await m.createTable(productCacheRows);
+        await m.createTable(favoriteRows);
+      }
+      if (from < 3) {
+        await m.createTable(vitalLogs);
+        await m.createTable(watchedTriggerRows);
+      }
+      if (from < 4) {
+        await m.createTable(pantryItemRows);
+      }
+      if (from < 5) {
+        await m.createTable(appSettingsRows);
+      }
+      if (from < 6) {
+        await m.createTable(medicationScheduleRows);
+        await m.addColumn(medicationLogs, medicationLogs.status);
+      }
+      if (from < 7) {
+        await m.createTable(recipeRows);
+      }
+      if (from < 8) {
+        await m.createTable(trustedProductRows);
+        await m.createTable(careTeamRows);
+      }
+      if (from < 9) {
+        // v17 foundations: photo storage, the privacy-receipt
+        // ledger, photo references on the records a photo can
+        // attach to, and timestamp indexes on the log tables
+        // (the v17 evaluation's one database item, riding this
+        // migration at near-zero cost).
+        await m.createTable(photoRows);
+        await m.createTable(networkCallRows);
+        await m.addColumn(symptomLogs, symptomLogs.photoId);
+        await m.addColumn(mealLogs, mealLogs.photoId);
+        await m.addColumn(medicationLogs, medicationLogs.photoId);
+        await m.addColumn(vitalLogs, vitalLogs.photoId);
+        await m.addColumn(
+          medicationScheduleRows,
+          medicationScheduleRows.photoId,
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_symptom_logs_timestamp '
+          'ON symptom_logs (timestamp)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_meal_logs_timestamp '
+          'ON meal_logs (timestamp)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_medication_logs_timestamp '
+          'ON medication_logs (timestamp)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_vital_logs_timestamp '
+          'ON vital_logs (timestamp)',
+        );
+      }
+      if (from < 10) {
+        // Pantry categories (2026-11-20): one new column with a
+        // default, so every existing row files under 'Other' and
+        // the add/edit form can file it properly from there.
+        await m.addColumn(pantryItemRows, pantryItemRows.category);
+      }
+    },
+  );
 
   /// Opens the on-device encrypted database, creating it on first run.
   ///
@@ -399,9 +406,19 @@ class AppDatabase extends _$AppDatabase {
   /// plaintext legacy file (from builds before the source selection)
   /// is removed rather than silently continued. Fails closed: if
   /// encryption is not active, the app refuses to open the store.
-  static Future<AppDatabase> openEncrypted() async {
+  static Future<AppDatabase> openEncrypted() =>
+      _openEncryptedFile('zebra_guardian.db');
+
+  /// Opens the sandboxed demo-data store (pack demo mode): a
+  /// separate encrypted file beside the real store, under the
+  /// same device key. Demo data never mixes with real data;
+  /// writes made while demo mode is on land here and only here.
+  static Future<AppDatabase> openEncryptedDemo() =>
+      _openEncryptedFile('zebra_guardian_demo.db');
+
+  static Future<AppDatabase> _openEncryptedFile(String fileName) async {
     final folder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(folder.path, 'zebra_guardian.db'));
+    final file = File(p.join(folder.path, fileName));
     if (await file.exists() && await _isPlaintextSqlite(file)) {
       await file.delete();
     }

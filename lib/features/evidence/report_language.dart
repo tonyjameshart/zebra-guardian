@@ -29,12 +29,11 @@ enum ReportLanguage {
           ],
       };
 
-  bool get isSpanishOnly => this == ReportLanguage.spanish;
 }
 
 /// The report's fixed words in one language. Section titles are a
 /// single word per language; in a both-language report they are
-/// joined with " / " (see [ReportStrings.forLanguage]).
+/// joined with " / " (see [ReportStrings.of]).
 class ReportStrings {
   const ReportStrings({
     required this.isSpanish,
@@ -61,6 +60,7 @@ class ReportStrings {
     required this.confidenceStrong,
     required this.confidenceModerate,
     required this.confidenceEarly,
+    required this.demoDataBanner,
   });
 
   final bool isSpanish;
@@ -101,6 +101,10 @@ class ReportStrings {
   final String confidenceStrong;
   final String confidenceModerate;
   final String confidenceEarly;
+
+  /// Banner stamped on reports generated from the demo dataset
+  /// (2026-11-10): the output is modeled data, not a real log.
+  final String demoDataBanner;
 
   /// The digest's counts line: last-7-days symptoms, significant
   /// episodes among them, and meals.
@@ -180,6 +184,7 @@ class ReportStrings {
     confidenceStrong: 'Strong pattern so far',
     confidenceModerate: 'Moderate pattern so far',
     confidenceEarly: 'Early signal',
+    demoDataBanner: 'Demo data: generated from the modeled demo dataset, not from a real patient log.',
   );
 
   static const ReportStrings es = ReportStrings(
@@ -209,6 +214,7 @@ class ReportStrings {
     confidenceStrong: 'Patrón fuerte hasta ahora',
     confidenceModerate: 'Patrón moderado hasta ahora',
     confidenceEarly: 'Señal temprana',
+    demoDataBanner: 'Datos de demostración: generados desde el conjunto de datos de demostración modelado, no desde el registro de un paciente real.',
   );
 
   /// The strings for one part of a report. For

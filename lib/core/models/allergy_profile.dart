@@ -11,6 +11,7 @@ class AllergenDef {
   const AllergenDef({
     required this.key,
     required this.label,
+    required this.labelEs,
     required this.keywords,
   });
 
@@ -20,6 +21,13 @@ class AllergenDef {
 
   /// Display name, e.g. "Tree nuts".
   final String label;
+
+  /// Spanish display name, e.g. "Frutos secos". Display only: keys
+  /// and stored data stay canonical English.
+  final String labelEs;
+
+  /// The display name in the requested language.
+  String labelFor(bool spanish) => spanish ? labelEs : label;
 
   /// Ingredient words that indicate this allergen. Matched on word
   /// boundaries against lowercased ingredient text, so "egg" does not
@@ -31,26 +39,40 @@ class AllergenDef {
 /// as structured allergen tags; wheat has no tag of its own (it sits
 /// under gluten), so wheat detection leans on ingredient keywords.
 const List<AllergenDef> allergenCatalog = [
-  AllergenDef(key: 'gluten', label: 'Gluten', keywords: ['gluten']),
-  AllergenDef(key: 'wheat', label: 'Wheat', keywords: ['wheat']),
+  AllergenDef(
+    key: 'gluten',
+    label: 'Gluten',
+    labelEs: 'Gluten',
+    keywords: ['gluten'],
+  ),
+  AllergenDef(
+    key: 'wheat',
+    label: 'Wheat',
+    labelEs: 'Trigo',
+    keywords: ['wheat'],
+  ),
   AllergenDef(
     key: 'milk',
     label: 'Milk',
+    labelEs: 'Leche',
     keywords: ['milk', 'lactose', 'whey', 'casein', 'caseinate'],
   ),
   AllergenDef(
     key: 'egg',
     label: 'Egg',
+    labelEs: 'Huevo',
     keywords: ['egg', 'eggs', 'albumen', 'lysozyme', 'mayonnaise'],
   ),
   AllergenDef(
     key: 'peanut',
     label: 'Peanut',
+    labelEs: 'Maní',
     keywords: ['peanut', 'peanuts', 'arachis'],
   ),
   AllergenDef(
     key: 'tree_nuts',
     label: 'Tree nuts',
+    labelEs: 'Frutos secos',
     keywords: [
       'almond',
       'almonds',
@@ -75,16 +97,19 @@ const List<AllergenDef> allergenCatalog = [
   AllergenDef(
     key: 'soy',
     label: 'Soy',
+    labelEs: 'Soja',
     keywords: ['soy', 'soya', 'tofu', 'edamame', 'soybean', 'soybeans'],
   ),
   AllergenDef(
     key: 'fish',
     label: 'Fish',
+    labelEs: 'Pescado',
     keywords: ['fish', 'anchovy', 'anchovies'],
   ),
   AllergenDef(
     key: 'shellfish',
     label: 'Shellfish',
+    labelEs: 'Mariscos',
     keywords: [
       'shrimp',
       'crab',
@@ -109,6 +134,7 @@ const List<AllergenDef> allergenCatalog = [
   AllergenDef(
     key: 'sesame',
     label: 'Sesame',
+    labelEs: 'Sésamo',
     keywords: ['sesame', 'tahini'],
   ),
 ];
@@ -119,6 +145,33 @@ AllergenDef? allergenByKey(String key) {
   }
   return null;
 }
+
+/// Spanish display for an English allergen display label, shared
+/// by the scanner (whose engine labels are canonical English
+/// display data, including plural forms) and any other surface
+/// that holds a label rather than a catalog key. Unknown labels
+/// (custom allergens, in the patient's own words) pass through
+/// unchanged.
+String spanishAllergenLabel(String englishLabel) =>
+    allergenLabelsEs[englishLabel] ?? englishLabel;
+
+/// English display label to Spanish display label for the catalog
+/// allergens, including the plural forms the verdict engine can
+/// produce.
+const Map<String, String> allergenLabelsEs = {
+  'Gluten': 'Gluten',
+  'Wheat': 'Trigo',
+  'Milk': 'Leche',
+  'Egg': 'Huevo',
+  'Eggs': 'Huevo',
+  'Peanut': 'Maní',
+  'Peanuts': 'Maní',
+  'Tree nuts': 'Frutos secos',
+  'Soy': 'Soja',
+  'Fish': 'Pescado',
+  'Shellfish': 'Mariscos',
+  'Sesame': 'Sésamo',
+};
 
 /// Finds which of [keywords] appear in [text] on word boundaries.
 /// Returns the matched keyword strings, in catalog order.

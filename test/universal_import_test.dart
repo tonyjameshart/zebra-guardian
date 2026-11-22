@@ -50,7 +50,7 @@ void main() {
         home: Scaffold(
           body: UniversalReviewView(
             repository: repository,
-            medications: [
+            medications: const [
               ImportMedication(
                 med: strong,
                 source: ImportSource.pillBottle,

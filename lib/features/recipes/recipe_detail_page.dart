@@ -23,6 +23,7 @@ class RecipeDetailPage extends StatelessWidget {
     final result = await Navigator.of(context).push<RecipeFormResult>(
       MaterialPageRoute(
         builder: (_) => RecipeFormPage(
+          repository: repository,
           heading: context.strings.editRecipeHeading,
           initialTitle: recipe.title,
           initialSource: recipe.source,

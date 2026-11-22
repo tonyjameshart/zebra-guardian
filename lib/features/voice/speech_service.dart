@@ -44,6 +44,15 @@ abstract class SpeechInputService {
   /// the app's language. Called by the app shell when the language
   /// changes; the next session uses it.
   void setLocaleId(String? localeId);
+
+  /// Whether any recognition locale for [languageCode] (e.g. 'es')
+  /// is available on this device. The Quick Note sheet uses this to
+  /// show its Spanish recognizer card when Spanish is the app
+  /// language but no Spanish recognizer is loaded. The plugin's
+  /// list reflects the on-device recognizer only, which is the
+  /// point: online recognition may still work without the pack, and
+  /// the card says so (voice-to-text *may* not work).
+  Future<bool> hasLocaleFor(String languageCode);
 }
 
 /// The shared plugin-backed service. One instance serves every voice
@@ -77,6 +86,23 @@ class PluginSpeechInputService implements SpeechInputService {
 
   @override
   void setLocaleId(String? localeId) => _localeId = localeId;
+
+  @override
+  Future<bool> hasLocaleFor(String languageCode) async {
+    final code = languageCode.toLowerCase();
+    try {
+      final locales = await _plugin.locales();
+      return locales.any((locale) {
+        final id = locale.localeId.toLowerCase();
+        return id == code || id.startsWith('${code}_');
+      });
+    } catch (_) {
+      // No plugin, no permission, or the platform channel is
+      // missing: treat as no recognizer for this language, so the
+      // caller can say so instead of failing.
+      return false;
+    }
+  }
 
   @override
   bool get isListening => _listening;

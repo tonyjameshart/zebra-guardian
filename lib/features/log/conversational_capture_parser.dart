@@ -1,0 +1,410 @@
+// Hard rules:
+// - Symptom names are canonical (from symptomMap)
+// - A meal is logged only on an explicit pattern: "<mealword>: <foods>"
+//   or "<eating verb> <foods> for [a] <mealword>"
+// - Bare "after lunch" is NOT a meal
+// - Medication tokens: took/tomé->took, late/tarde->late, skipped/salté/omitido->skipped, held/suspendido->held
+// - Meal types: breakfast/lunch/dinner/brunch/desayuno/almuerzo/cena -> Meal; snack/merienda/tentempié -> Snack
+// - Factors include timeContext if found
+// - Severity is never invented: numeric (7/10, 4 out of 10) or a severity
+//   word next to the symptom (mild/leve 3, moderate/moderado 6, severe/severo/grave 9);
+//   otherwise severity stays null and the text is kept verbatim for review.
+
+final Map<String, String> symptomMap = {
+  'headache': 'headache',
+  'nausea': 'nausea',
+  'fatigue': 'fatigue',
+  'dizziness': 'dizziness',
+  'vomiting': 'vomiting',
+  'diarrhea': 'diarrhea',
+  'abdominal pain': 'abdominal_pain',
+  'joint pain': 'joint_pain',
+  'muscle aches': 'muscle_aches',
+  'fever': 'fever',
+  'chills': 'chills',
+  'cough': 'cough',
+  'sore throat': 'sore_throat',
+  'runny nose': 'runny_nose',
+  'shortness of breath': 'shortness_of_breath',
+  'chest pain': 'chest_pain',
+  'heart palpitations': 'heart_palpitations',
+  'palpitations': 'palpitations',
+  'anxiety': 'anxiety',
+  'insomnia': 'insomnia',
+  'sleepiness': 'sleepiness',
+  'confusion': 'confusion',
+  'weakness': 'weakness',
+  'numbness': 'numbness',
+  'tingling': 'tingling',
+  'blurred vision': 'blurred_vision',
+  'double vision': 'double_vision',
+  'eye pain': 'eye_pain',
+  'ear pain': 'ear_pain',
+  'tinnitus': 'tinnitus',
+  'hearing loss': 'hearing_loss',
+  'sneezing': 'sneezing',
+  'weight gain': 'weight_gain',
+  'weight loss': 'weight_loss',
+  'appetite changes': 'appetite_changes',
+  'constipation': 'constipation',
+  'indigestion': 'indigestion',
+  'acid reflux': 'acid_reflux',
+  'swelling': 'swelling',
+  'rash': 'rash',
+  'itching': 'itching',
+  'dry skin': 'dry_skin',
+  'hair loss': 'hair_loss',
+  'bleeding': 'bleeding',
+  'bruising': 'bruising',
+  'infection': 'infection',
+  'depression': 'depression',
+  'irritability': 'irritability',
+  'mood swings': 'mood_swings',
+  'head pressure': 'head_pressure',
+  'neck pain': 'neck_pain',
+  'back pain': 'back_pain',
+  'shoulder pain': 'shoulder_pain',
+  'arm pain': 'arm_pain',
+  'leg pain': 'leg_pain',
+  'foot pain': 'foot_pain',
+  'joint stiffness': 'joint_stiffness',
+  'muscle weakness': 'muscle_weakness',
+  'balance issues': 'balance_issues',
+  'memory loss': 'memory_loss',
+  'difficulty concentrating': 'difficulty_concentrating',
+  'slurred speech': 'slurred_speech',
+  'seizures': 'seizures',
+  'coma': 'coma',
+  'dolor de cabeza': 'headache',
+  'náuseas': 'nausea',
+  'fatiga': 'fatigue',
+  'cansancio': 'fatigue',
+  'niebla mental': 'brain_fog',
+  'brain fog': 'brain_fog',
+  'mareo': 'dizziness',
+  'hinchazón': 'bloating',
+  'bloating': 'bloating',
+  'dolor abdominal': 'abdominal_pain',
+  'diarrea': 'diarrhea',
+  'estreñimiento': 'constipation',
+  'erupción': 'rash',
+  'hives': 'hives',
+  'urticaria': 'hives',
+  'fiebre': 'fever',
+  'ansiedad': 'anxiety',
+  'insomnio': 'insomnia',
+};
+
+final Map<String, int> severityMap = {
+  'mild': 3,
+  'moderate': 6,
+  'severe': 9,
+  'leve': 3,
+  'moderado': 6,
+  'severo': 9,
+  'grave': 9,
+};
+
+final Map<String, String> mealTypeMap = {
+  'breakfast': 'Meal',
+  'lunch': 'Meal',
+  'dinner': 'Meal',
+  'brunch': 'Meal',
+  'desayuno': 'Meal',
+  'almuerzo': 'Meal',
+  'cena': 'Meal',
+  'snack': 'Snack',
+  'merienda': 'Snack',
+  'tentempié': 'Snack',
+};
+
+class ParsedSymptom {
+  final String name;
+  final int? severity;
+  ParsedSymptom(this.name, [this.severity]);
+}
+
+class ParsedMeal {
+  final String mealType;
+  final List<String> foods;
+  ParsedMeal(this.mealType, this.foods);
+}
+
+class QuickNoteDraft {
+  final String originalText;            // ALWAYS the verbatim input
+  final List<ParsedSymptom> symptoms;
+  final String? medicationAction;       // 'took' | 'late' | 'skipped' | 'held' | null
+  final ParsedMeal? meal;
+  final List<String> factors;
+  final String? timeContext;
+  final bool needsReview;
+  final List<String> reviewReasons;
+  // named-parameter constructor with all fields
+  QuickNoteDraft({
+    required this.originalText,
+    required this.symptoms,
+    required this.medicationAction,
+    required this.meal,
+    required this.factors,
+    required this.timeContext,
+    required this.needsReview,
+    required this.reviewReasons,
+  });
+}
+
+/// Flat result shape used by the conversational-capture tests and the
+/// Quick Note confirm-before-save chips: meal is the meal type string
+/// ('Meal' / 'Snack') and foods is the parsed food list (empty when the
+/// note is not a meal).
+class ConversationalCaptureResult {
+  final String originalText;
+  final List<ParsedSymptom> symptoms;
+  final String? medicationAction;
+  final String? meal;
+  final List<String> foods;
+  final String? timeContext;
+  final bool needsReview;
+  final List<String> reviewReasons;
+
+  ConversationalCaptureResult({
+    required this.originalText,
+    required this.symptoms,
+    required this.medicationAction,
+    required this.meal,
+    required this.foods,
+    required this.timeContext,
+    required this.needsReview,
+    required this.reviewReasons,
+  });
+}
+
+/// Facade over [parseQuickNote]: the class entry point the Quick Note
+/// sheet and the parser tests call. All parsing rules live in
+/// [parseQuickNote]; this only reshapes its draft.
+class ConversationalCaptureParser {
+  static ConversationalCaptureResult parse(String text) {
+    final QuickNoteDraft draft = parseQuickNote(text);
+    return ConversationalCaptureResult(
+      originalText: draft.originalText,
+      symptoms: draft.symptoms,
+      medicationAction: draft.medicationAction,
+      meal: draft.meal?.mealType,
+      foods: draft.meal?.foods ?? const <String>[],
+      timeContext: draft.timeContext,
+      needsReview: draft.needsReview,
+      reviewReasons: draft.reviewReasons,
+    );
+  }
+}
+
+final List<String> timePhrases = [
+  'this morning',
+  'esta mañana',
+  'after lunch',
+  'después del almuerzo',
+  'after dinner',
+  'después de la cena',
+  'this afternoon',
+  'esta tarde',
+  'this evening',
+  'esta noche',
+  'yesterday morning',
+  'ayer por la mañana',
+  'yesterday afternoon',
+  'ayer por la tarde',
+  'yesterday evening',
+  'ayer por la noche',
+];
+
+final RegExp timePhraseRegex = RegExp(
+  r'\b(this morning|esta mañana|after lunch|después del almuerzo|after dinner|después de la cena|this afternoon|esta tarde|this evening|esta noche|yesterday morning|ayer por la mañana|yesterday afternoon|ayer por la tarde|yesterday evening|ayer por la noche)\b',
+  caseSensitive: false,
+);
+
+final RegExp numericSeverityRegex = RegExp(r'(\d{1,2})\s*/\s*10|(\d{1,2})\s+out of\s+10');
+
+final RegExp severityWordRegex = RegExp(
+  r'\b(mild|moderate|severe|leve|moderado|severo|grave)\b',
+  caseSensitive: false,
+);
+
+const String _mealWords =
+    r'breakfast|lunch|dinner|brunch|desayuno|almuerzo|cena|snack|merienda|tentempié';
+
+// "<mealword>: <foods>" e.g. "logging breakfast: oatmeal and berries",
+// "desayuno: huevos y tostadas", "merienda: yogurt".
+final RegExp mealColonRegex = RegExp(
+  '($_mealWords)\\s*:\\s*(.+)\$',
+  caseSensitive: false,
+);
+
+// "<eating verb> <foods> for [a] <mealword>" e.g. "had eggs and toast for
+// breakfast", "ate a banana for a snack", "had rice and beans for dinner".
+final RegExp mealForRegex = RegExp(
+  '\\b(?:had|ate|eat|eating|drank|drink|drinking|consumed|consume|consuming|got|having)\\s+(.+?)\\s+for\\s+(?:a\\s+|an\\s+|the\\s+)?($_mealWords)(?![A-Za-zÀ-ÿ])',
+  caseSensitive: false,
+);
+
+List<String> _splitFoods(String foodsText) {
+  final List<String> foods = [];
+  for (final item in foodsText.split(RegExp(r'\s+and\s+|\s+y\s+|,'))) {
+    String cleanItem = item.trim();
+    // Remove a leading article: a, an, the, un, una
+    cleanItem = cleanItem.replaceAll(
+      RegExp(r'^(a|an|the|un|una)\s+', caseSensitive: false),
+      '',
+    );
+    cleanItem = cleanItem.replaceAll(RegExp(r'[.\s]+$'), '');
+    if (cleanItem.isNotEmpty) {
+      foods.add(cleanItem);
+    }
+  }
+  return foods;
+}
+
+QuickNoteDraft parseQuickNote(String text) {
+  final List<ParsedSymptom> symptoms = [];
+  final List<String> factors = [];
+  String? medicationAction;
+  ParsedMeal? meal;
+  String? timeContext;
+
+  // Find all symptom matches with positions
+  final List<Match> symptomMatches = [];
+  for (final entry in symptomMap.entries) {
+    final RegExp regExp = RegExp(r'\b' + entry.key + r'\b', caseSensitive: false);
+    final Iterable<Match> matches = regExp.allMatches(text);
+    for (final match in matches) {
+      symptomMatches.add(match);
+    }
+  }
+
+  // Sort by position, longest first at the same position, then drop any
+  // match that overlaps one already kept (e.g. "palpitations" inside
+  // "heart palpitations" must not double-count).
+  symptomMatches.sort((a, b) {
+    final int byStart = a.start.compareTo(b.start);
+    if (byStart != 0) return byStart;
+    return b.end.compareTo(a.end);
+  });
+  final List<Match> keptMatches = [];
+  for (final match in symptomMatches) {
+    final bool overlaps = keptMatches.any(
+      (kept) => match.start < kept.end && match.end > kept.start,
+    );
+    if (!overlaps) keptMatches.add(match);
+  }
+
+  // Match medication tokens using word boundaries
+  final Map<String, String> medicationActionMap = {
+    'took': 'took',
+    'tomé': 'took',
+    'late': 'late',
+    'tarde': 'late',
+    'skipped': 'skipped',
+    'salté': 'skipped',
+    'omitido': 'skipped',
+    'held': 'held',
+    'suspendido': 'held',
+  };
+
+  for (final token in medicationActionMap.keys) {
+    // Letter-boundary match instead of \b: Dart's \b is ASCII-only, so a
+    // token ending in an accented letter (salté, tomé) would never match.
+    final RegExp regExp = RegExp(
+      '(^|[^A-Za-zÀ-ÿ])$token(?![A-Za-zÀ-ÿ])',
+      caseSensitive: false,
+    );
+    if (regExp.hasMatch(text)) {
+      medicationAction = medicationActionMap[token];
+      break;
+    }
+  }
+
+  // Extract time context
+  final Match? timeMatch = timePhraseRegex.firstMatch(text);
+  if (timeMatch != null) {
+    timeContext = timeMatch.group(0)!;
+    factors.add(timeContext);
+  }
+
+  // Check for a meal log: only the two explicit patterns count, so a bare
+  // "after lunch" / "after dinner" time phrase is never a meal.
+  final Match? colonMatch = mealColonRegex.firstMatch(text);
+  if (colonMatch != null) {
+    final String mealType =
+        mealTypeMap[colonMatch.group(1)!.toLowerCase()] ?? 'Meal';
+    meal = ParsedMeal(mealType, _splitFoods(colonMatch.group(2)!));
+  } else {
+    final Match? forMatch = mealForRegex.firstMatch(text);
+    if (forMatch != null) {
+      final String mealType =
+          mealTypeMap[forMatch.group(2)!.toLowerCase()] ?? 'Meal';
+      meal = ParsedMeal(mealType, _splitFoods(forMatch.group(1)!));
+    }
+  }
+
+  // Process symptoms with severity logic
+  for (int i = 0; i < keptMatches.length; i++) {
+    final Match match = keptMatches[i];
+    final String symptomKey = match.group(0)!.toLowerCase();
+    final String canonicalName = symptomMap[symptomKey]!;
+
+    int? severity;
+    final int start = match.start;
+    final int end = match.end;
+
+    // After window
+    final int afterStart = end;
+    int afterEnd = afterStart + 30;
+    if (afterEnd > text.length) afterEnd = text.length;
+    final String afterWindow = text.substring(afterStart, afterEnd);
+
+    // Before window
+    int beforeStart = start - 16;
+    if (beforeStart < 0) beforeStart = 0;
+    final int beforeEnd = start;
+    final String beforeWindow = text.substring(beforeStart, beforeEnd);
+
+    // Search for numeric severity in afterWindow
+    final Match? numericMatch = numericSeverityRegex.firstMatch(afterWindow);
+    if (numericMatch != null) {
+      severity = int.tryParse(numericMatch.group(1) ?? numericMatch.group(2) ?? '');
+    }
+
+    // If not found, search for word severity in beforeWindow first, then afterWindow
+    if (severity == null) {
+      final Match? wordMatch = severityWordRegex.firstMatch(beforeWindow);
+      if (wordMatch != null) {
+        severity = severityMap[wordMatch.group(0)?.toLowerCase()];
+      } else {
+        // Search in afterWindow if not found in beforeWindow
+        final Match? afterWordMatch = severityWordRegex.firstMatch(afterWindow);
+        if (afterWordMatch != null) {
+          severity = severityMap[afterWordMatch.group(0)?.toLowerCase()];
+        }
+      }
+    }
+
+    symptoms.add(ParsedSymptom(canonicalName, severity));
+  }
+
+  // Determine needsReview
+  bool needsReview = false;
+  final List<String> reviewReasons = [];
+  if (symptoms.isEmpty && medicationAction == null && meal == null) {
+    needsReview = true;
+    reviewReasons.add('No symptoms, no medication, and no meal');
+  }
+
+  return QuickNoteDraft(
+    originalText: text,
+    symptoms: symptoms,
+    medicationAction: medicationAction,
+    meal: meal,
+    factors: factors,
+    timeContext: timeContext,
+    needsReview: needsReview,
+    reviewReasons: reviewReasons,
+  );
+}

@@ -122,7 +122,7 @@ class _InsightsPageState extends State<InsightsPage> {
           return const Center(child: CircularProgressIndicator());
         }
         return ListView(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.fromLTRB(24, 24, 24, pageBottomInset(context, 24)),
           children: [
             Text(s.navInsights, style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),

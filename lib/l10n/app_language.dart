@@ -61,8 +61,8 @@ enum AppLanguage {
   /// First-run default from the phone's language.
   static AppLanguage fromPlatform(Locale platformLocale) =>
       platformLocale.languageCode == 'es'
-          ? AppLanguage.spanish
-          : AppLanguage.english;
+      ? AppLanguage.spanish
+      : AppLanguage.english;
 }
 
 /// Every localized string for the migrated surfaces, in one language.
@@ -109,6 +109,13 @@ class AppStrings {
     required this.onTrack,
     required this.dueNow,
     required this.medicationsToday,
+    required this.zaraCompanion,
+    required this.zaraCelebrating,
+    required this.zaraCaution,
+    required this.zaraResting,
+    required this.zaraMedOnTime,
+    required this.zaraMedLate,
+    required this.zaraMedMissed,
     required this.takenAction,
     required this.skipAction,
     required this.takenState,
@@ -187,6 +194,20 @@ class AppStrings {
     required this.vitalsNotesHint,
     required this.logVitalsAction,
     required this.enterVitalFirst,
+    required this.quickNoteTitle,
+    required this.quickNoteHint,
+    required this.quickNoteUnderstood,
+    required this.quickNoteNothingUnderstood,
+    required this.quickNoteNeedsReview,
+    required this.quickNoteSeverityHint,
+    required this.quickNoteMedName,
+    required this.quickNoteMedNameNeeded,
+    required this.quickNoteSave,
+    required this.quickNoteNothingToSave,
+    required this.quickNoteWhen,
+    required this.quickNoteMealType,
+    required this.quickNoteMedLate,
+    required this.quickNoteMedHeld,
     required this.mealTypes,
     required this.vitalsPositions,
     required this.guidedStepOf,
@@ -235,6 +256,28 @@ class AppStrings {
     required this.oneLessTooltip,
     required this.oneMoreTooltip,
     required this.runningLowTitle,
+    required this.useFirstTitle,
+    required this.useFirstBody,
+    required this.expiringSoonLabel,
+    required this.shoppingListTitle,
+    required this.shoppingListBody,
+    required this.shoppingListEmpty,
+    required this.boughtAction,
+    required this.useAction,
+    required this.sortByLabel,
+    required this.pantrySorts,
+    required this.categoryLabel,
+    required this.allCategoriesLabel,
+    required this.pantryCategories,
+    required this.importReceiptTitle,
+    required this.chooseReceiptPhotoAction,
+    required this.importReceiptBody,
+    required this.receiptReviewBody,
+    required this.receiptNoItems,
+    required this.receiptConfirmAction,
+    required this.includeLabel,
+    required this.ingredientStockTitle,
+    required this.notInPantryLabel,
     required this.pillContains,
     required this.pillCaution,
     required this.pillLow,
@@ -432,6 +475,88 @@ class AppStrings {
     required this.photoAttached,
     required this.removePhotoAction,
     required this.photoReadFailed,
+    required this.deleteVitalsEntry,
+    required this.deleteSymptomEntry,
+    required this.deleteMealEntry,
+    required this.deleteMedicationEntry,
+    required this.trustAddedAnnounce,
+    required this.trustRemovedAnnounce,
+    required this.itemNameRequiredError,
+    required this.passwordEmptyError,
+    required this.scheduleNameRequiredError,
+    required this.scheduleTimesRequiredError,
+    required this.plusTitle,
+    required this.plusHeadline,
+    required this.plusFreeStaysFree,
+    required this.plusAddsTitle,
+    required this.plusAddsPacks,
+    required this.plusAddsFhir,
+    required this.plusAddsReports,
+    required this.plusAddsSupport,
+    required this.plusYearlyTitle,
+    required this.plusYearlySubtitle,
+    required this.plusLifetimeTitle,
+    required this.plusLifetimeSubtitle,
+    required this.plusStoreUnavailable,
+    required this.plusProductsUnavailable,
+    required this.plusPurchaseFailed,
+    required this.plusRestoreChecking,
+    required this.plusRestoreFailed,
+    required this.restorePurchases,
+    required this.plusRestoreBody,
+    required this.allergyProfileTitle,
+    required this.plusCardBody,
+    required this.priceYearlyLabel,
+    required this.priceLifetimeLabel,
+    required this.conditionPacksTitle,
+    required this.conditionPacksBody,
+    required this.chipActiveLabel,
+    required this.chipPlusLabel,
+    required this.demoModeTitle,
+    required this.demoModeBody,
+    required this.demoModeSwitchLabel,
+    required this.chipDemoLabel,
+    required this.demoClearAllLabel,
+    required this.demoDataBannerLabel,
+    required this.demoTierTitle,
+    required this.demoTierNoneLabel,
+    required this.demoResetDataLabel,
+    required this.demoResetTitle,
+    required this.demoResetBody,
+    required this.demoResetDoneSnack,
+    required this.plusDemoBannerBody,
+    required this.careDemoTierHint,
+    required this.backupDemoNotice,
+    required this.backupShareSubjectDemo,
+    required this.backupShareTextDemo,
+    required this.appThemeTitle,
+    required this.appThemeBody,
+    required this.themeInUse,
+    required this.themeTapToUse,
+    required this.doctorReportCardTitle,
+    required this.doctorReportCardBody,
+    required this.backupCardTitle,
+    required this.backupCardBody,
+    required this.histamineWatchlistTitle,
+    required this.histamineWatchlistBody,
+    required this.watchAllergensTitle,
+    required this.watchAllergensBody,
+    required this.customEntriesTitle,
+    required this.addAllergenLabel,
+    required this.addAllergenHint,
+    required this.profilePrivacyNote,
+    required this.packPartOfPlusSnack,
+    required this.profileSavedSnack,
+    required this.widgetScanLabel,
+    required this.widgetScanSubtitle,
+    required this.widgetLogLabel,
+    required this.widgetLogSubtitle,
+    required this.widgetPantrySubtitle,
+    required this.widgetTodaySubtitle,
+    required this.widgetStreakNone,
+    required this.widgetStreakToday,
+    required this.widgetStreakOneDay,
+    required this.widgetNoMedsLeft,
   });
 
   final bool isSpanish;
@@ -479,6 +604,13 @@ class AppStrings {
   final String onTrack;
   final String dueNow;
   final String medicationsToday;
+  final String zaraCompanion;
+  final String zaraCelebrating;
+  final String zaraCaution;
+  final String zaraResting;
+  final String zaraMedOnTime;
+  final String zaraMedLate;
+  final String zaraMedMissed;
   final String takenAction;
   final String skipAction;
   final String takenState;
@@ -567,6 +699,22 @@ class AppStrings {
   final String logVitalsAction;
   final String enterVitalFirst;
 
+  // Quick Note (wired-up conversational capture, Tony 2026-11-21).
+  final String quickNoteTitle;
+  final String quickNoteHint;
+  final String quickNoteUnderstood;
+  final String quickNoteNothingUnderstood;
+  final String quickNoteNeedsReview;
+  final String quickNoteSeverityHint;
+  final String quickNoteMedName;
+  final String quickNoteMedNameNeeded;
+  final String quickNoteSave;
+  final String quickNoteNothingToSave;
+  final String quickNoteWhen;
+  final String quickNoteMealType;
+  final String quickNoteMedLate;
+  final String quickNoteMedHeld;
+
   /// Display names for the four canonical meal types, in the same
   /// order as the stored values (Breakfast, Lunch, Dinner, Snack).
   final List<String> mealTypes;
@@ -601,10 +749,10 @@ class AppStrings {
 
   String scanNotFoundBody(String barcode) => isSpanish
       ? 'El código $barcode todavía no está en la base de datos de '
-          'productos. Aun así puedes registrar la comida a mano en '
-          'la pestaña Registrar.'
+            'productos. Aun así puedes registrar la comida a mano en '
+            'la pestaña Registrar.'
       : 'Barcode $barcode is not in the product database yet. You '
-          'can still log the food manually in the Log tab.';
+            'can still log the food manually in the Log tab.';
 
   /// Profile accessibility section.
   final String accessibilityLabel;
@@ -636,6 +784,35 @@ class AppStrings {
   final String oneLessTooltip;
   final String oneMoreTooltip;
   final String runningLowTitle;
+
+  // Pantry improvements (2026-11-20): use-first ordering, the
+  // derived shopping list, sort + category controls, one-tap Use,
+  // and the receipt import review. pantrySorts and pantryCategories
+  // are display labels paired by index with the canonical values
+  // the page logic switches on (PantrySort order, kPantryCategories),
+  // same pattern as pantryFacets.
+  final String useFirstTitle;
+  final String useFirstBody;
+  final String expiringSoonLabel;
+  final String shoppingListTitle;
+  final String shoppingListBody;
+  final String shoppingListEmpty;
+  final String boughtAction;
+  final String useAction;
+  final String sortByLabel;
+  final List<String> pantrySorts;
+  final String categoryLabel;
+  final String allCategoriesLabel;
+  final List<String> pantryCategories;
+  final String importReceiptTitle;
+  final String chooseReceiptPhotoAction;
+  final String importReceiptBody;
+  final String receiptReviewBody;
+  final String receiptNoItems;
+  final String receiptConfirmAction;
+  final String includeLabel;
+  final String ingredientStockTitle;
+  final String notInPantryLabel;
   final String pillContains;
   final String pillCaution;
   final String pillLow;
@@ -879,6 +1056,121 @@ class AppStrings {
   final String removePhotoAction;
   final String photoReadFailed;
 
+  // Accessibility pass strings (2026-11-09): delete tooltips,
+  // announcements, field errors, Plus, Profile, widget.
+  final String deleteVitalsEntry;
+  final String deleteSymptomEntry;
+  final String deleteMealEntry;
+  final String deleteMedicationEntry;
+  final String trustAddedAnnounce;
+  final String trustRemovedAnnounce;
+  final String itemNameRequiredError;
+  final String passwordEmptyError;
+  final String scheduleNameRequiredError;
+  final String scheduleTimesRequiredError;
+  final String plusTitle;
+  final String plusHeadline;
+  final String plusFreeStaysFree;
+  final String plusAddsTitle;
+  final String plusAddsPacks;
+  final String plusAddsFhir;
+  final String plusAddsReports;
+  final String plusAddsSupport;
+  final String plusYearlyTitle;
+  final String plusYearlySubtitle;
+  final String plusLifetimeTitle;
+  final String plusLifetimeSubtitle;
+  final String plusStoreUnavailable;
+  final String plusProductsUnavailable;
+  final String plusPurchaseFailed;
+  final String plusRestoreChecking;
+  final String plusRestoreFailed;
+  final String restorePurchases;
+  final String plusRestoreBody;
+  final String allergyProfileTitle;
+  final String plusCardBody;
+  final String priceYearlyLabel;
+  final String priceLifetimeLabel;
+  final String conditionPacksTitle;
+  final String conditionPacksBody;
+  final String chipActiveLabel;
+  final String chipPlusLabel;
+  final String demoModeTitle;
+  final String demoModeBody;
+  final String demoModeSwitchLabel;
+  final String chipDemoLabel;
+  final String demoClearAllLabel;
+  final String demoDataBannerLabel;
+  final String demoTierTitle;
+  final String demoTierNoneLabel;
+  final String demoResetDataLabel;
+  final String demoResetTitle;
+  final String demoResetBody;
+  final String demoResetDoneSnack;
+  final String plusDemoBannerBody;
+  final String careDemoTierHint;
+  final String backupDemoNotice;
+  final String backupShareSubjectDemo;
+  final String backupShareTextDemo;
+  final String appThemeTitle;
+  final String appThemeBody;
+  final String themeInUse;
+  final String themeTapToUse;
+  final String doctorReportCardTitle;
+  final String doctorReportCardBody;
+  final String backupCardTitle;
+  final String backupCardBody;
+  final String histamineWatchlistTitle;
+  final String histamineWatchlistBody;
+  final String watchAllergensTitle;
+  final String watchAllergensBody;
+  final String customEntriesTitle;
+  final String addAllergenLabel;
+  final String addAllergenHint;
+  final String profilePrivacyNote;
+  final String packPartOfPlusSnack;
+  final String profileSavedSnack;
+  final String widgetScanLabel;
+  final String widgetScanSubtitle;
+  final String widgetLogLabel;
+  final String widgetLogSubtitle;
+  final String widgetPantrySubtitle;
+  final String widgetTodaySubtitle;
+  final String widgetStreakNone;
+  final String widgetStreakToday;
+  final String widgetStreakOneDay;
+  final String widgetNoMedsLeft;
+
+  String scheduleTimeInvalidError(String bad) => isSpanish
+      ? '"$bad" no es una hora válida. Usa horas como 08:00.'
+      : '"$bad" is not a valid time. Use times like 08:00.';
+  String plusHeadlineHas(String label) => isSpanish
+      ? 'Tienes Plus: $label. Gracias.'
+      : 'You have Plus: $label. Thank you.';
+  String buyPlusAction(String title) =>
+      isSpanish ? 'Comprar $title' : 'Buy $title';
+  String profilePackActive(String packName) =>
+      isSpanish ? 'Paquete $packName activo.' : '$packName pack active.';
+  String profileWatching(String list) =>
+      isSpanish ? 'Vigilando: $list' : 'Watching: $list';
+  String profilePlusCustom(int count) =>
+      isSpanish ? ', más $count personalizados' : ', plus $count custom';
+  String plusCardActive(String label) => isSpanish
+      ? 'Plus activo: $label. Gracias.'
+      : 'Plus active: $label. Thank you.';
+  String demoActiveCountLine(int count) => isSpanish
+      ? 'Paquetes de demostración activos: $count'
+      : 'Demo packs on: $count';
+  String packContentsLine(int symptoms, int factors, bool plus) => isSpanish
+      ? '$symptoms síntomas, $factors factores precargados.${plus ? ' Plus.' : ''}'
+      : '$symptoms symptoms, $factors factors preloaded.${plus ? ' Plus.' : ''}';
+  String currentThemeLine(String name) =>
+      isSpanish ? 'Actual: $name' : 'Current: $name';
+  String widgetStreakDays(int days) =>
+      isSpanish ? 'Sin gluten: $days días' : 'Gluten-free: $days days';
+  String widgetNextMed(String time) =>
+      isSpanish ? 'Siguiente medicamento: $time' : 'Next med $time';
+
   // -- Interpolated strings (methods, so values stay typed) ---------
 
   String daysGlutenFree(int days) =>
@@ -905,7 +1197,8 @@ class AppStrings {
   String doseSkipped(String label) =>
       isSpanish ? 'Omitida: $label' : 'Skipped: $label';
 
-  String timeToday(String time) => isSpanish ? 'hoy a las $time' : '$time today';
+  String timeToday(String time) =>
+      isSpanish ? 'hoy a las $time' : '$time today';
 
   String containsGlutenNote() =>
       isSpanish ? ' · contiene gluten' : ' · contains gluten';
@@ -916,6 +1209,17 @@ class AppStrings {
   String symptomLogged(String symptom, int severity) => isSpanish
       ? 'Registrado: $symptom, ${severityOf(severity)}'
       : 'Logged: $symptom, ${severityOf(severity)}';
+
+  String quickNoteSaved(int count) => isSpanish
+      ? 'Nota rápida guardada: $count registros'
+      : 'Quick Note saved: $count entries';
+
+  /// Zara's mirror description: she feels the picked symptoms
+  /// with the user. [symptoms] arrives already localized for
+  /// display; Zara is a companion here, never a diagnosis.
+  String zaraMirroring(String symptoms) => isSpanish
+      ? 'Zara lo siente contigo: $symptoms'
+      : 'Zara feels it with you: $symptoms';
 
   String vitalsLogged(String positionDisplay) => isSpanish
       ? 'Signos registrados: $positionDisplay'
@@ -940,13 +1244,14 @@ class AppStrings {
   String addedToPantry(String name) =>
       isSpanish ? 'Añadido a la despensa: $name' : 'Added to pantry: $name';
 
+  String get inPantryLabel => isSpanish ? 'En la despensa' : 'In pantry';
+
   String get savedToFavorites => isSpanish
       ? 'Guardado en favoritos. Encuéntralo en Hoy.'
       : 'Saved to favorites. Find it on Today.';
 
-  String checkInSaved(String feeling) => isSpanish
-      ? 'Registro guardado: $feeling'
-      : 'Check-in saved: $feeling';
+  String checkInSaved(String feeling) =>
+      isSpanish ? 'Registro guardado: $feeling' : 'Check-in saved: $feeling';
 
   String guidedStep(int step, int total) =>
       isSpanish ? 'Paso $step de $total' : 'Step $step of $total';
@@ -961,6 +1266,16 @@ class AppStrings {
 
   String removedSnack(String name) =>
       isSpanish ? 'Eliminado: $name' : 'Removed: $name';
+
+  String usedOneSnack(String name) =>
+      isSpanish ? 'Usado: $name' : 'Used one: $name';
+
+  String boughtSnack(String name) =>
+      isSpanish ? 'Comprado y repuesto: $name' : 'Bought, restocked: $name';
+
+  String receiptAddedSnack(int count) => isSpanish
+      ? 'Recibo añadido: $count artículos a la despensa'
+      : 'Receipt added: $count items to the pantry';
 
   String andMore(int count) =>
       isSpanish ? ', y $count más' : ', and $count more';
@@ -988,30 +1303,29 @@ class AppStrings {
 
   String exposureScoreBody(String score, String factors) => isSpanish
       ? 'Puntuación $score de 1.00. $factors Una puntuación pesa cómo '
-          'coincide el registro; no es prueba de una exposición.'
+            'coincide el registro; no es prueba de una exposición.'
       : 'Score $score out of 1.00. $factors A score weighs how the '
-          'log lines up; it is not proof of an exposure.';
+            'log lines up; it is not proof of an exposure.';
 
   String noPatternsNeedMore(int minHits, int episodes) => isSpanish
       ? 'Aún no hay patrones. El detector necesita al menos $minHits '
-          'episodios importantes (gravedad 3 o más) antes de buscar '
-          'patrones. Tienes $episodes.'
+            'episodios importantes (gravedad 3 o más) antes de buscar '
+            'patrones. Tienes $episodes.'
       : 'No patterns yet. The detector needs at least $minHits '
-          'significant episodes (severity 3 or more) before it can '
-          'look for patterns. You have $episodes.';
+            'significant episodes (severity 3 or more) before it can '
+            'look for patterns. You have $episodes.';
 
   String get noPatternsKeepLogging => isSpanish
       ? 'Aún no se detectaron patrones posibles. Sigue registrando; '
-          'los patrones suelen tardar una semana de datos.'
+            'los patrones suelen tardar una semana de datos.'
       : 'No candidate patterns detected yet. Keep logging; patterns '
-          'usually take about a week of data.';
+            'usually take about a week of data.';
 
   String buildExportAction(String label) =>
       isSpanish ? 'Crear $label' : 'Build $label';
 
-  String unlockExportAction(String label) => isSpanish
-      ? 'Desbloquear $label con Plus'
-      : 'Unlock $label with Plus';
+  String unlockExportAction(String label) =>
+      isSpanish ? 'Desbloquear $label con Plus' : 'Unlock $label with Plus';
 
   String copiedSnack(String label) => isSpanish
       ? '$label copiado al portapapeles.'
@@ -1034,46 +1348,44 @@ class AppStrings {
       ? '"$title" se eliminará de tus recetas.'
       : '"$title" will be removed from your recipes.';
 
-  String importMedicationsActionCount(int count) => isSpanish
-      ? 'Importar $count medicamentos'
-      : 'Import $count medications';
+  String importMedicationsActionCount(int count) =>
+      isSpanish ? 'Importar $count medicamentos' : 'Import $count medications';
 
   String importFoundPossibleMeds(int count) => isSpanish
       ? 'Se encontraron $count medicamentos posibles. Leer fotos no '
-          'es perfecto: compara cada nombre, dosis y hora con la '
-          'hoja, desmarca lo que no sea un medicamento y luego importa.'
+            'es perfecto: compara cada nombre, dosis y hora con la '
+            'hoja, desmarca lo que no sea un medicamento y luego importa.'
       : 'Found $count possible medications. Photo reading is '
-          'imperfect: check each name, dose and time against the '
-          'sheet, uncheck anything that is not a medication, then '
-          'import.';
+            'imperfect: check each name, dose and time against the '
+            'sheet, uncheck anything that is not a medication, then '
+            'import.';
 
-  String alsoKnownAsChip(String name) => isSpanish
-      ? 'También conocido como $name'
-      : 'Also known as $name';
+  String alsoKnownAsChip(String name) =>
+      isSpanish ? 'También conocido como $name' : 'Also known as $name';
 
   String genericChip(String name) =>
       isSpanish ? 'Genérico: $name' : 'Generic: $name';
 
   String importReadError(String error) => isSpanish
       ? 'No se pudo leer el documento ($error). Se queda en tu '
-          'dispositivo de todos modos; no se envió nada a ningún lado.'
+            'dispositivo de todos modos; no se envió nada a ningún lado.'
       : 'The document could not be read ($error). It stays on your '
-          'device either way; nothing was sent anywhere.';
+            'device either way; nothing was sent anywhere.';
 
   String photoReadError(String error) => isSpanish
       ? 'No se pudo leer la foto ($error). Se queda en tu '
-          'dispositivo de todos modos; no se envió nada a ningún lado.'
+            'dispositivo de todos modos; no se envió nada a ningún lado.'
       : 'The photo could not be read ($error). It stays on your '
-          'device either way; nothing was sent anywhere.';
+            'device either way; nothing was sent anywhere.';
 
   String useByLabel(String date) =>
       isSpanish ? 'Usar antes del $date' : 'Use by $date';
 
   String cameraProblem(String code) => isSpanish
       ? 'La cámara tuvo un problema ($code). Escribe el número del '
-          'código de barras abajo, o sal y vuelve a abrir esta pestaña.'
+            'código de barras abajo, o sal y vuelve a abrir esta pestaña.'
       : 'The camera hit a problem ($code). Type the barcode number '
-          'below, or leave and reopen this tab.';
+            'below, or leave and reopen this tab.';
 
   String matchListedLine(String label, String source) => isSpanish
       ? '$label: aparece en los datos de la etiqueta ($source).'
@@ -1100,13 +1412,12 @@ class AppStrings {
 
   String sourceLine(bool fromCache) => isSpanish
       ? 'Fuente: Open Food Facts'
-          '${fromCache ? ' (guardado en este dispositivo)' : ''}.'
+            '${fromCache ? ' (guardado en este dispositivo)' : ''}.'
       : 'Source: Open Food Facts'
-          '${fromCache ? ' (saved on this device)' : ''}.';
+            '${fromCache ? ' (saved on this device)' : ''}.';
 
-  String prescriberLine(String name) => isSpanish
-      ? 'Recetado por: $name'
-      : 'Prescriber: $name';
+  String prescriberLine(String name) =>
+      isSpanish ? 'Recetado por: $name' : 'Prescriber: $name';
 
   String saveImportAction(int count) =>
       isSpanish ? 'Guardar $count elementos' : 'Save $count items';
@@ -1150,30 +1461,26 @@ class AppStrings {
   String dataAgeDays(int days) =>
       isSpanish ? 'Datos de hace $days días' : 'Data from $days days ago';
 
-  String findingEvidenceCounts(int hits, int episodes, int percent) =>
-      isSpanish
-          ? 'Apareció antes de $hits de $episodes días de síntomas '
-              'importantes ($percent%).'
-          : 'Appeared before $hits of $episodes significant symptom '
-              'days ($percent%).';
+  String findingEvidenceCounts(int hits, int episodes, int percent) => isSpanish
+      ? 'Apareció antes de $hits de $episodes días de síntomas '
+            'importantes ($percent%).'
+      : 'Appeared before $hits of $episodes significant symptom '
+            'days ($percent%).';
 
   String digestCounts(int symptoms, int flares, int meals) => isSpanish
       ? 'Esta semana: $symptoms síntomas registrados, $flares días '
-          'difíciles, $meals comidas.'
+            'difíciles, $meals comidas.'
       : 'This week: $symptoms symptoms logged, $flares harder days, '
-          '$meals meals.';
+            '$meals meals.';
 
-  String digestTopPattern(String summary) => isSpanish
-      ? 'Patrón principal: $summary'
-      : 'Top pattern: $summary';
+  String digestTopPattern(String summary) =>
+      isSpanish ? 'Patrón principal: $summary' : 'Top pattern: $summary';
 
-  String privacyCallsThisMonth(int count) => isSpanish
-      ? '$count llamadas este mes'
-      : '$count calls this month';
+  String privacyCallsThisMonth(int count) =>
+      isSpanish ? '$count llamadas este mes' : '$count calls this month';
 
-  String privacyResponseBytes(int bytes) => isSpanish
-      ? '$bytes bytes de respuesta'
-      : '$bytes bytes back';
+  String privacyResponseBytes(int bytes) =>
+      isSpanish ? '$bytes bytes de respuesta' : '$bytes bytes back';
 
   String lastBackupDays(int days) => isSpanish
       ? 'Última copia: hace $days días'
@@ -1181,15 +1488,14 @@ class AppStrings {
 
   String backupPhotosWarning(int megabytes) => isSpanish
       ? 'Esta copia incluye fotos por un total aproximado de '
-          '$megabytes MB. Restaurar reemplazará todo lo que hay en '
-          'la app, fotos incluidas.'
+            '$megabytes MB. Restaurar reemplazará todo lo que hay en '
+            'la app, fotos incluidas.'
       : 'This backup includes photos totaling about $megabytes MB. '
-          'Restoring will replace everything in the app, photos '
-          'included.';
+            'Restoring will replace everything in the app, photos '
+            'included.';
 
-  String photosReadyCount(int count) => isSpanish
-      ? '$count fotos listas'
-      : '$count photos ready';
+  String photosReadyCount(int count) =>
+      isSpanish ? '$count fotos listas' : '$count photos ready';
 
   String doseMatchedBody(String name, String dose) => isSpanish
       ? 'Esto coincide con $name $dose de tu horario.'
@@ -1212,12 +1518,27 @@ class AppStrings {
     goodAfternoon: 'Good afternoon',
     goodEvening: 'Good evening',
     months: [
-      'January', 'February', 'March', 'April', 'May', 'June', 'July',
-      'August', 'September', 'October', 'November', 'December',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ],
     weekdays: [
-      'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',
-      'Saturday', 'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
     ],
     noSlipsLogged: 'No slips logged',
     slipToday: 'Slip today',
@@ -1248,6 +1569,13 @@ class AppStrings {
     onTrack: 'On track',
     dueNow: 'Due now',
     medicationsToday: 'Medications today',
+    zaraCompanion: 'Zara, your companion',
+    zaraCelebrating: 'Zara is happy',
+    zaraCaution: 'Zara says check carefully',
+    zaraResting: 'Zara is resting with you',
+    zaraMedOnTime: 'Zara took her medicine on time too',
+    zaraMedLate: 'Zara took her medicine late, and that is okay',
+    zaraMedMissed: 'Zara missed her medicine too. You are not alone',
     takenAction: 'Taken',
     skipAction: 'Skip',
     takenState: 'Taken',
@@ -1328,8 +1656,7 @@ class AppStrings {
     saveAsFavorite: 'Save as a favorite for one-tap re-logging',
     logMealAction: 'Log meal',
     headsUpPrefix: 'Heads up: this matches your profile',
-    headsUpSuffix:
-        'Check the label; the package is the source of truth.',
+    headsUpSuffix: 'Check the label; the package is the source of truth.',
     logAMedication: 'Log a medication',
     medName: 'Medication name',
     doseOptional: 'Dose (optional)',
@@ -1346,8 +1673,24 @@ class AppStrings {
     diastolic: 'Diastolic',
     vitalsNotesHint: 'e.g. after climbing stairs, just woke up',
     logVitalsAction: 'Log vitals',
-    enterVitalFirst:
-        'Enter at least one value: heart rate or blood pressure.',
+    enterVitalFirst: 'Enter at least one value: heart rate or blood pressure.',
+    quickNoteTitle: 'Quick Note',
+    quickNoteHint: 'Type or dictate a note — one sentence is enough',
+    quickNoteUnderstood: 'What was understood',
+    quickNoteNothingUnderstood:
+        'Nothing understood yet — type or dictate a note.',
+    quickNoteNeedsReview:
+        'I could not log anything from that yet — your words are kept '
+        'above, and nothing was saved.',
+    quickNoteSeverityHint: 'Tap a symptom to change its severity.',
+    quickNoteMedName: 'Medication name',
+    quickNoteMedNameNeeded: 'Add a medication name to save that one.',
+    quickNoteSave: 'Save Quick Note',
+    quickNoteNothingToSave: 'Nothing to save yet.',
+    quickNoteWhen: 'When',
+    quickNoteMealType: 'Meal type',
+    quickNoteMedLate: 'Late',
+    quickNoteMedHeld: 'Held',
     mealTypes: ['Breakfast', 'Lunch', 'Dinner', 'Snack'],
     vitalsPositions: ['Lying', 'Sitting', 'Standing'],
     guidedStepOf: 'of',
@@ -1410,6 +1753,48 @@ class AppStrings {
     oneLessTooltip: 'One less',
     oneMoreTooltip: 'One more',
     runningLowTitle: 'Running low',
+    useFirstTitle: 'Use first',
+    useFirstBody:
+        'Soonest expiry first, so nothing quietly goes out of date.',
+    expiringSoonLabel: 'Expiring soon',
+    shoppingListTitle: 'Shopping List',
+    shoppingListBody:
+        'Built automatically from what is running low. Mark items '
+        'bought as you shop and they restock in the pantry.',
+    shoppingListEmpty: 'Nothing to buy right now — nothing is running low.',
+    boughtAction: 'Bought',
+    useAction: 'Use',
+    sortByLabel: 'Sort by',
+    pantrySorts: ['Name', 'Expiry', 'Quantity', 'Recently added'],
+    categoryLabel: 'Category',
+    allCategoriesLabel: 'All categories',
+    pantryCategories: [
+      'Other',
+      'Grains & pasta',
+      'Canned goods',
+      'Baking',
+      'Snacks',
+      'Drinks',
+      'Frozen',
+      'Produce',
+    ],
+    importReceiptTitle: 'Import a receipt',
+    chooseReceiptPhotoAction: 'Choose a receipt photo',
+    importReceiptBody:
+        'Take or pick a photo of a grocery receipt. Its items are '
+        'read on this device and listed for your review — nothing '
+        'is added until you confirm.',
+    receiptReviewBody:
+        'Check the items read from the receipt. Edit names or '
+        'quantities, untick anything you do not want, then add '
+        'them to your pantry.',
+    receiptNoItems:
+        'No priced items were found in that receipt photo. Try a '
+        'flatter, closer photo.',
+    receiptConfirmAction: 'Add to pantry',
+    includeLabel: 'Include',
+    ingredientStockTitle: 'Ingredients in your pantry',
+    notInPantryLabel: 'Not in pantry',
     pillContains: 'Contains',
     pillCaution: 'Caution',
     pillLow: 'Low',
@@ -1734,6 +2119,108 @@ class AppStrings {
     removePhotoAction: 'Remove photo',
     photoReadFailed:
         'That photo could not be read. You can still type the numbers.',
+    deleteVitalsEntry: 'Delete vitals entry',
+    deleteSymptomEntry: 'Delete symptom entry',
+    deleteMealEntry: 'Delete meal entry',
+    deleteMedicationEntry: 'Delete medication entry',
+    trustAddedAnnounce: 'Product marked as trusted by you',
+    trustRemovedAnnounce: 'Trust removed for this product',
+    itemNameRequiredError: 'Give the item a name first.',
+    passwordEmptyError: 'Enter a password.',
+    scheduleNameRequiredError: 'Enter the medication name.',
+    scheduleTimesRequiredError: 'Add at least one time, like 08:00.',
+    plusTitle: 'Zebra Guardian Plus',
+    plusHeadline: 'One subscription. Every pack, every advanced export.',
+    plusFreeStaysFree:
+        'Free stays free: the full tracker with unlimited history, on-device pattern detection, barcode scanning, pantry basics, and the basic Doctor Report. Nothing you can log today is ever paywalled.',
+    plusAddsTitle: 'Plus adds:',
+    plusAddsPacks:
+        '- Every condition pack (POTS, MCAS, CVID, EDS, mastocytosis, Marfan, Loeys-Dietz, and the ones still to come)',
+    plusAddsFhir: '- FHIR R4 export for care teams and portals',
+    plusAddsReports: '- Research CSV and Data Quality reports',
+    plusAddsSupport: '- Support for the next packs and exports',
+    plusYearlyTitle: 'Plus, yearly',
+    plusYearlySubtitle:
+        'Auto-renewing subscription. Cancel any time in the store; Plus stays active to the end of the paid year.',
+    plusLifetimeTitle: 'Plus, lifetime',
+    plusLifetimeSubtitle:
+        'One payment, Plus forever on your store account. No renewal, nothing to cancel.',
+    plusStoreUnavailable:
+        'Purchases are only available in the store version of Zebra Guardian. This build cannot reach a store, so buying is disabled here; everything else works.',
+    plusProductsUnavailable:
+        'The store did not return the Plus products for this build yet, so buying is disabled until they are available.',
+    plusPurchaseFailed: 'The store could not start that purchase.',
+    plusRestoreChecking: 'Checking the store for past purchases.',
+    plusRestoreFailed: 'Restore could not reach the store.',
+    restorePurchases: 'Restore Purchases',
+    plusRestoreBody:
+        'Restore re-checks your store account on a new phone and turns Plus back on at no charge. Purchases are handled entirely by Google Play or the App Store; Zebra Guardian never sees or stores your payment details.',
+    allergyProfileTitle: 'Allergy profile',
+    plusCardBody:
+        'Every condition pack, plus FHIR, research CSV and data quality reports. Logging, scanning and the Doctor Report stay free.',
+    priceYearlyLabel: '\$29.99 a year',
+    priceLifetimeLabel: '\$99 lifetime',
+    conditionPacksTitle: 'Condition packs',
+    conditionPacksBody:
+        'The active pack sets the symptom and factor chips in the Log tab. Packs plug into the same tracker; your logs stay put when you switch.',
+    chipActiveLabel: 'Active',
+    chipPlusLabel: 'Plus',
+    demoModeTitle: 'Demo mode',
+    demoModeBody:
+        'Preview any condition pack on this device without buying Plus. Turn demo mode on, then switch on the packs you want to try, one or several at a time. Demo access is labeled DEMO, stays on this device, and never changes your purchases.',
+    demoModeSwitchLabel: 'Enable demo mode',
+    chipDemoLabel: 'DEMO',
+    demoClearAllLabel: 'Clear all demo packs',
+    demoDataBannerLabel: 'Demo data: changes here do not touch your real logs.',
+    demoTierTitle: 'Simulated purchase tier',
+    demoTierNoneLabel: 'None',
+    demoResetDataLabel: 'Reset demo data',
+    demoResetTitle: 'Reset demo data?',
+    demoResetBody:
+        'This replaces the demo dataset with the original modeled 90 days of logs. Anything added or changed while demo mode was on is cleared. Your real data is not touched.',
+    demoResetDoneSnack: 'Demo data reset to the original modeled dataset.',
+    plusDemoBannerBody:
+        'Demo mode is on. Every pack can be previewed free from the Demo mode section in Settings, and demo previews never charge anything. This page is the real store page: buying here is a real purchase.',
+    careDemoTierHint:
+        'Demo mode is on: a simulated Plus or Lifetime tier, set in the Demo mode section in Settings, also unlocks this export here.',
+    backupDemoNotice:
+        'Demo mode is on. A backup made now contains demo data only, and the file name and share message say so. Restoring a backup is turned off in demo mode, so a real backup can never land in the demo sandbox by mistake.',
+    backupShareSubjectDemo: 'Zebra Guardian DEMO backup',
+    backupShareTextDemo:
+        'Encrypted Zebra Guardian backup of the DEMO dataset: modeled data, not real logs. Keep the password safe; there is no recovery without it.',
+    appThemeTitle: 'App theme',
+    appThemeBody:
+        'The look of the whole app. Your choice is saved on this device and applies everywhere at once.',
+    themeInUse: 'In use',
+    themeTapToUse: 'Tap to preview and use',
+    doctorReportCardTitle: 'Doctor Report',
+    doctorReportCardBody: 'Free, always. Build and share it from the Care tab.',
+    backupCardTitle: 'Encrypted backup and restore',
+    backupCardBody:
+        'Password-protected export and restore live in the Care tab, under Backup and restore.',
+    histamineWatchlistTitle: 'Histamine trigger watchlist',
+    histamineWatchlistBody:
+        'Triggers people with MCAS commonly track. Turn on the ones you want to keep an eye on; watched triggers appear as one-tap factor chips in the Log tab. This list is general information only. It is not a finding about you, and it is not medical advice.',
+    watchAllergensTitle: 'Watch these allergens',
+    watchAllergensBody:
+        'The scanner checks label data against this list, and the meal log gives you a heads-up when a food you type matches. Label information only: the package is the source of truth.',
+    customEntriesTitle: 'Custom entries',
+    addAllergenLabel: 'Add an allergen or trigger',
+    addAllergenHint: 'e.g. malt, carrageenan',
+    profilePrivacyNote:
+        'Your profile is stored only in the encrypted store on this device. Barcode lookups send only the barcode digits.',
+    packPartOfPlusSnack: 'That condition pack is part of Plus.',
+    profileSavedSnack: 'Profile saved on this device.',
+    widgetScanLabel: 'Scan',
+    widgetScanSubtitle: 'Check a barcode before you eat it',
+    widgetLogLabel: 'Quick Log',
+    widgetLogSubtitle: 'Meal, symptom, or flare in one tap',
+    widgetPantrySubtitle: 'What is safe on your shelf',
+    widgetTodaySubtitle: 'Meds, streak & today at a glance',
+    widgetStreakNone: 'No slips logged',
+    widgetStreakToday: 'Slip logged today',
+    widgetStreakOneDay: 'Gluten-free: 1 day',
+    widgetNoMedsLeft: 'No meds left today',
   );
 
   static const AppStrings es = AppStrings(
@@ -1752,12 +2239,27 @@ class AppStrings {
     goodAfternoon: 'Buenas tardes',
     goodEvening: 'Buenas noches',
     months: [
-      'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
-      'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+      'enero',
+      'febrero',
+      'marzo',
+      'abril',
+      'mayo',
+      'junio',
+      'julio',
+      'agosto',
+      'septiembre',
+      'octubre',
+      'noviembre',
+      'diciembre',
     ],
     weekdays: [
-      'lunes', 'martes', 'miércoles', 'jueves', 'viernes',
-      'sábado', 'domingo',
+      'lunes',
+      'martes',
+      'miércoles',
+      'jueves',
+      'viernes',
+      'sábado',
+      'domingo',
     ],
     noSlipsLogged: 'Sin descuidos registrados',
     slipToday: 'Descuido hoy',
@@ -1788,6 +2290,13 @@ class AppStrings {
     onTrack: 'Al día',
     dueNow: 'Toca ahora',
     medicationsToday: 'Medicamentos de hoy',
+    zaraCompanion: 'Zara, tu compañera',
+    zaraCelebrating: 'Zara está contenta',
+    zaraCaution: 'Zara dice que revises con cuidado',
+    zaraResting: 'Zara descansa contigo',
+    zaraMedOnTime: 'Zara también tomó su medicina a tiempo',
+    zaraMedLate: 'Zara tomó su medicina tarde, y no pasa nada',
+    zaraMedMissed: 'Zara tampoco tomó su medicina. No estás solo',
     takenAction: 'Tomado',
     skipAction: 'Omitir',
     takenState: 'Tomado',
@@ -1871,8 +2380,7 @@ class AppStrings {
     saveAsFavorite: 'Guardar como favorito para registrar con un toque',
     logMealAction: 'Registrar comida',
     headsUpPrefix: 'Atención: esto coincide con tu perfil',
-    headsUpSuffix:
-        'Revisa la etiqueta; el envase es la fuente confiable.',
+    headsUpSuffix: 'Revisa la etiqueta; el envase es la fuente confiable.',
     logAMedication: 'Registrar un medicamento',
     medName: 'Nombre del medicamento',
     doseOptional: 'Dosis (opcional)',
@@ -1892,6 +2400,24 @@ class AppStrings {
     logVitalsAction: 'Registrar signos',
     enterVitalFirst:
         'Escribe al menos un valor: ritmo cardíaco o presión arterial.',
+    quickNoteTitle: 'Nota rápida',
+    quickNoteHint: 'Escribe o dicta una nota; una frase basta',
+    quickNoteUnderstood: 'Lo que se entendió',
+    quickNoteNothingUnderstood:
+        'Aún no se entendió nada; escribe o dicta una nota.',
+    quickNoteNeedsReview:
+        'Aún no puedo registrar nada de esto; tus palabras están '
+        'arriba y no se guardó nada.',
+    quickNoteSeverityHint: 'Toca un síntoma para cambiar su gravedad.',
+    quickNoteMedName: 'Nombre del medicamento',
+    quickNoteMedNameNeeded:
+        'Añade el nombre del medicamento para guardar ese.',
+    quickNoteSave: 'Guardar nota rápida',
+    quickNoteNothingToSave: 'Aún no hay nada que guardar.',
+    quickNoteWhen: 'Cuándo',
+    quickNoteMealType: 'Tipo de comida',
+    quickNoteMedLate: 'Tarde',
+    quickNoteMedHeld: 'Suspendido',
     mealTypes: ['Desayuno', 'Almuerzo', 'Cena', 'Merienda'],
     vitalsPositions: ['Acostado', 'Sentado', 'De pie'],
     guidedStepOf: 'de',
@@ -1958,11 +2484,54 @@ class AppStrings {
     oneLessTooltip: 'Uno menos',
     oneMoreTooltip: 'Uno más',
     runningLowTitle: 'Queda poco',
+    useFirstTitle: 'Usar primero',
+    useFirstBody:
+        'Primero lo que vence antes, para que nada caduque en silencio.',
+    expiringSoonLabel: 'Vence pronto',
+    shoppingListTitle: 'Lista de compras',
+    shoppingListBody:
+        'Se crea automáticamente con lo que queda poco. Marca los '
+        'artículos al comprarlos y se reponen en la despensa.',
+    shoppingListEmpty: 'Nada que comprar por ahora: no queda poco de nada.',
+    boughtAction: 'Comprado',
+    useAction: 'Usar',
+    sortByLabel: 'Ordenar por',
+    pantrySorts: ['Nombre', 'Vencimiento', 'Cantidad', 'Añadidos recientes'],
+    categoryLabel: 'Categoría',
+    allCategoriesLabel: 'Todas las categorías',
+    pantryCategories: [
+      'Otros',
+      'Granos y pasta',
+      'Enlatados',
+      'Repostería',
+      'Snacks',
+      'Bebidas',
+      'Congelados',
+      'Frutas y verduras',
+    ],
+    importReceiptTitle: 'Importar un recibo',
+    chooseReceiptPhotoAction: 'Elegir una foto del recibo',
+    importReceiptBody:
+        'Haz o elige una foto de un recibo de compra. Sus artículos '
+        'se leen en este dispositivo y se listan para tu revisión: '
+        'no se añade nada hasta que confirmes.',
+    receiptReviewBody:
+        'Revisa los artículos leídos del recibo. Edita nombres o '
+        'cantidades, desmarca lo que no quieras y añádelos a tu '
+        'despensa.',
+    receiptNoItems:
+        'No se encontraron artículos con precio en esa foto del '
+        'recibo. Prueba con una foto más plana y cercana.',
+    receiptConfirmAction: 'Añadir a la despensa',
+    includeLabel: 'Incluir',
+    ingredientStockTitle: 'Ingredientes en tu despensa',
+    notInPantryLabel: 'No está en la despensa',
     pillContains: 'Contiene',
     pillCaution: 'Precaución',
     pillLow: 'Poco',
     pillNoListed: 'Ninguno listado',
-    noLabelDataYet: 'Aún no hay datos de etiqueta guardados para este artículo.',
+    noLabelDataYet:
+        'Aún no hay datos de etiqueta guardados para este artículo.',
     safeListTitle: 'Con tu confianza',
     safeListBody:
         'Productos que marcaste como confiables en el escáner. '
@@ -2202,8 +2771,7 @@ class AppStrings {
     addScheduledMedAction: 'Añadir un medicamento con horario',
     doseExampleLabel: 'Dosis (ej. 10 mg)',
     glutenStatusLabel: 'Estado de gluten (tu registro)',
-    scheduleNeedsNameTime:
-        'Un horario necesita un nombre y al menos una hora.',
+    scheduleNeedsNameTime: 'Un horario necesita un nombre y al menos una hora.',
     removeScheduleTooltip: 'Quitar horario',
     importPharmacyPhotoAction: 'Importar de una foto de farmacia',
     whyThisVerdict: 'Por qué este veredicto',
@@ -2296,6 +2864,113 @@ class AppStrings {
     removePhotoAction: 'Quitar foto',
     photoReadFailed:
         'No se pudo leer esa foto. Aún puedes escribir los números.',
+    deleteVitalsEntry: 'Eliminar registro de signos vitales',
+    deleteSymptomEntry: 'Eliminar registro de síntoma',
+    deleteMealEntry: 'Eliminar registro de comida',
+    deleteMedicationEntry: 'Eliminar registro de medicamento',
+    trustAddedAnnounce: 'Producto marcado como confiable para ti',
+    trustRemovedAnnounce: 'Confianza eliminada para este producto',
+    itemNameRequiredError: 'Primero escribe un nombre para el artículo.',
+    passwordEmptyError: 'Escribe una contraseña.',
+    scheduleNameRequiredError: 'Escribe el nombre del medicamento.',
+    scheduleTimesRequiredError: 'Añade al menos una hora, como 08:00.',
+    plusTitle: 'Zebra Guardian Plus',
+    plusHeadline:
+        'Una suscripción. Todos los paquetes, todas las exportaciones avanzadas.',
+    plusFreeStaysFree:
+        'Lo gratis sigue gratis: el registro completo con historial ilimitado, detección de patrones en el dispositivo, escaneo de códigos de barras, lo básico de la despensa y el Informe para el médico básico. Nada de lo que puedes registrar hoy estará nunca tras un pago.',
+    plusAddsTitle: 'Plus añade:',
+    plusAddsPacks:
+        '- Todos los paquetes de condiciones (POTS, MCAS, CVID, EDS, mastocitosis, Marfan, Loeys-Dietz y los que vendrán)',
+    plusAddsFhir: '- Exportación FHIR R4 para equipos de atención y portales',
+    plusAddsReports: '- Informes CSV de investigación y de calidad de datos',
+    plusAddsSupport: '- Apoyo para los próximos paquetes y exportaciones',
+    plusYearlyTitle: 'Plus, anual',
+    plusYearlySubtitle:
+        'Suscripción con renovación automática. Cancela cuando quieras en la tienda; Plus sigue activo hasta el final del año pagado.',
+    plusLifetimeTitle: 'Plus, de por vida',
+    plusLifetimeSubtitle:
+        'Un solo pago, Plus para siempre en tu cuenta de la tienda. Sin renovación, nada que cancelar.',
+    plusStoreUnavailable:
+        'Las compras solo están disponibles en la versión de la tienda de Zebra Guardian. Esta versión no puede contactar una tienda, así que la compra está desactivada aquí; todo lo demás funciona.',
+    plusProductsUnavailable:
+        'La tienda aún no devolvió los productos Plus para esta versión, así que la compra está desactivada hasta que estén disponibles.',
+    plusPurchaseFailed: 'La tienda no pudo iniciar esa compra.',
+    plusRestoreChecking: 'Consultando la tienda por compras anteriores.',
+    plusRestoreFailed: 'La restauración no pudo contactar la tienda.',
+    restorePurchases: 'Restaurar compras',
+    plusRestoreBody:
+        'Restaurar vuelve a consultar tu cuenta de la tienda en un teléfono nuevo y activa Plus otra vez sin costo. Las compras las maneja por completo Google Play o la App Store; Zebra Guardian nunca ve ni guarda tus datos de pago.',
+    allergyProfileTitle: 'Perfil de alergias',
+    plusCardBody:
+        'Todos los paquetes de condiciones, más FHIR, CSV de investigación e informes de calidad de datos. Registrar, escanear y el Informe para el médico siguen gratis.',
+    priceYearlyLabel: '\$29.99 al año',
+    priceLifetimeLabel: '\$99 de por vida',
+    conditionPacksTitle: 'Paquetes de condiciones',
+    conditionPacksBody:
+        'El paquete activo define las fichas de síntomas y factores en la pestaña Registrar. Los paquetes se conectan al mismo registro; tus registros se quedan donde están cuando cambias.',
+    chipActiveLabel: 'Activo',
+    chipPlusLabel: 'Plus',
+    demoModeTitle: 'Modo de demostración',
+    demoModeBody:
+        'Prueba cualquier paquete de condiciones en este dispositivo sin comprar Plus. Activa el modo de demostración y luego activa los paquetes que quieras probar, uno o varios a la vez. El acceso de demostración lleva la marca DEMO, se queda en este dispositivo y nunca cambia tus compras.',
+    demoModeSwitchLabel: 'Activar el modo de demostración',
+    chipDemoLabel: 'DEMO',
+    demoClearAllLabel: 'Quitar todos los paquetes de demostración',
+    demoDataBannerLabel:
+        'Datos de demostración: los cambios aquí no tocan tus registros reales.',
+    demoTierTitle: 'Nivel de compra simulado',
+    demoTierNoneLabel: 'Ninguno',
+    demoResetDataLabel: 'Restablecer los datos de demostración',
+    demoResetTitle: '¿Restablecer los datos de demostración?',
+    demoResetBody:
+        'Esto reemplaza el conjunto de datos de demostración con los 90 días modelados originales. Todo lo agregado o cambiado con el modo de demostración activo se borra. Tus datos reales no se tocan.',
+    demoResetDoneSnack:
+        'Datos de demostración restablecidos al conjunto modelado original.',
+    plusDemoBannerBody:
+        'El modo de demostración está activo. Cada paquete se puede probar gratis desde la sección Modo de demostración en Ajustes, y las pruebas de demostración nunca cobran nada. Esta página es la página real de la tienda: comprar aquí es una compra real.',
+    careDemoTierHint:
+        'El modo de demostración está activo: un nivel Plus o de por vida simulado, elegido en la sección Modo de demostración en Ajustes, también desbloquea esta exportación aquí.',
+    backupDemoNotice:
+        'El modo de demostración está activo. Una copia hecha ahora contiene solo datos de demostración, y el nombre del archivo y el mensaje al compartirlo lo indican. Restaurar una copia está desactivado en el modo de demostración, para que una copia real nunca caiga en el espacio de demostración por error.',
+    backupShareSubjectDemo: 'Copia de DEMOSTRACIÓN de Zebra Guardian',
+    backupShareTextDemo:
+        'Copia cifrada de Zebra Guardian del conjunto de datos de DEMOSTRACIÓN: datos modelados, no registros reales. Guarda bien la contraseña; sin ella no hay recuperación.',
+    appThemeTitle: 'Tema de la app',
+    appThemeBody:
+        'El aspecto de toda la app. Tu elección se guarda en este dispositivo y se aplica en todas partes a la vez.',
+    themeInUse: 'En uso',
+    themeTapToUse: 'Toca para verlo y usarlo',
+    doctorReportCardTitle: 'Informe para el médico',
+    doctorReportCardBody:
+        'Gratis, siempre. Créalo y compártelo desde la pestaña Cuidado.',
+    backupCardTitle: 'Copia de seguridad cifrada y restauración',
+    backupCardBody:
+        'La exportación con contraseña y la restauración están en la pestaña Cuidado, en Copia de seguridad y restauración.',
+    histamineWatchlistTitle:
+        'Lista de seguimiento de desencadenantes de histamina',
+    histamineWatchlistBody:
+        'Desencadenantes que las personas con MCAS suelen seguir. Activa los que quieres vigilar; los desencadenantes vigilados aparecen como fichas de factor de un toque en la pestaña Registrar. Esta lista es solo información general. No es un hallazgo sobre ti ni un consejo médico.',
+    watchAllergensTitle: 'Vigila estos alérgenos',
+    watchAllergensBody:
+        'El escáner compara los datos de la etiqueta con esta lista, y el registro de comidas te avisa cuando una comida que escribes coincide. Solo información de la etiqueta: el paquete es la fuente de verdad.',
+    customEntriesTitle: 'Entradas personalizadas',
+    addAllergenLabel: 'Añade un alérgeno o desencadenante',
+    addAllergenHint: 'p. ej., malta, carragenina',
+    profilePrivacyNote:
+        'Tu perfil se guarda solo en el almacén cifrado de este dispositivo. Las consultas de códigos de barras envían solo los dígitos del código.',
+    packPartOfPlusSnack: 'Ese paquete de condiciones forma parte de Plus.',
+    profileSavedSnack: 'Perfil guardado en este dispositivo.',
+    widgetScanLabel: 'Escanear',
+    widgetScanSubtitle: 'Revisa un código de barras antes de comerlo',
+    widgetLogLabel: 'Registro rápido',
+    widgetLogSubtitle: 'Comida, síntoma o brote con un toque',
+    widgetPantrySubtitle: 'Lo seguro en tu estante',
+    widgetTodaySubtitle: 'Medicamentos, racha y el día de un vistazo',
+    widgetStreakNone: 'Sin descuidos registrados',
+    widgetStreakToday: 'Descuido registrado hoy',
+    widgetStreakOneDay: 'Sin gluten: 1 día',
+    widgetNoMedsLeft: 'No quedan medicamentos hoy',
   );
 
   static AppStrings of(AppLanguage language) =>
@@ -2317,14 +2992,12 @@ class AppStringsScope extends InheritedWidget {
   AppStrings get strings => AppStrings.of(language);
 
   static AppStrings of(BuildContext context) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<AppStringsScope>();
+    final scope = context.dependOnInheritedWidgetOfExactType<AppStringsScope>();
     return scope?.strings ?? AppStrings.en;
   }
 
   static AppLanguage languageOf(BuildContext context) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<AppStringsScope>();
+    final scope = context.dependOnInheritedWidgetOfExactType<AppStringsScope>();
     return scope?.language ?? AppLanguage.english;
   }
 

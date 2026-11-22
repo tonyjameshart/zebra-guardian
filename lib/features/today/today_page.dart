@@ -5,13 +5,13 @@ import '../../core/database/log_repository.dart';
 import '../../core/models/log_entries.dart';
 import '../../core/models/product.dart';
 import '../../core/patterns/pattern_detector.dart';
+import '../../core/photos/photo_thumb.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
-import '../../theme/zebra_mascot.dart';
-import '../../core/photos/photo_thumb.dart';
+import '../../theme/zara_alive.dart';
+import '../../theme/zara_mirror.dart';
 import '../demo/demo_config.dart';
 import '../import/dose_by_bottle_page.dart';
-import '../import/universal_import_page.dart';
 import '../medications/medication_schedule.dart';
 
 /// Today: the dashboard. A greeting, the streak, today's counts, one
@@ -62,6 +62,9 @@ class _TodayPageState extends State<TodayPage> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+    // SnackBars are easy to miss with TalkBack: speak the outcome
+    // too (accessibility pass 2026-11-09).
+    announceForScreenReader(context, message);
   }
 
   Future<void> _relogMeal({
@@ -78,8 +81,8 @@ class _TodayPageState extends State<TodayPage> {
     );
     if (mounted) setState(() => _allMeals = widget.repository.meals());
     if (!mounted) return;
+    // _snack announces as well as showing (2026-11-09).
     _snack(context.strings.loggedAgain(mealType));
-    announceForScreenReader(context, context.strings.loggedAgain(mealType));
   }
 
   Future<void> _relogFavorite(FavoriteItem favorite) async {
@@ -144,7 +147,7 @@ class _TodayPageState extends State<TodayPage> {
           return const Center(child: CircularProgressIndicator());
         }
         return ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, pageBottomInset(context, AppSpacing.lg)),
           children: [
             // Demo builds announce themselves at the top of Today,
             // so a demo can never be mistaken for the real app
@@ -162,14 +165,16 @@ class _TodayPageState extends State<TodayPage> {
                 child: Text(
                   DemoConfig.bannerText!,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.tokens.onTerracotta,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
             ],
+            const Center(child: ZaraShieldBadge()),
+            const SizedBox(height: AppSpacing.md),
             Text(
               _dateLine(),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -186,7 +191,12 @@ class _TodayPageState extends State<TodayPage> {
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                 ),
-                _streakPill(context, data),
+                // Flexible, not fixed (accessibility pass
+                // 2026-11-09): the pill sizes to its label, and
+                // at 200 percent text the label alone is wider
+                // than the row, which overflowed it. Capped, the
+                // label wraps inside the pill instead.
+                Flexible(child: _streakPill(context, data)),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -197,8 +207,6 @@ class _TodayPageState extends State<TodayPage> {
             _feelCard(context),
             const SizedBox(height: AppSpacing.md),
             _scanCard(context),
-            const SizedBox(height: AppSpacing.md),
-            _importCard(context),
             const SizedBox(height: AppSpacing.md),
             _countsRow(context, data),
             if (data.dueDoses.isNotEmpty) ...[
@@ -211,7 +219,7 @@ class _TodayPageState extends State<TodayPage> {
             _quickLogRow(context),
             if (data.dueDoses.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
-              _dueCard(context, data.dueDoses),
+              _dueCard(context, data),
             ],
             _yesterdayCard(context),
             if (DateTime.now().hour >= 17 && data.todaySymptoms.isEmpty) ...[
@@ -263,9 +271,10 @@ class _TodayPageState extends State<TodayPage> {
                     subtitle: Text(
                       '${_mealTypeDisplay(context, data.lastMeal!.mealType)}: '
                       '${data.lastMeal!.foods.isEmpty ? context.strings.noFoodsListed : data.lastMeal!.foods.join(', ')}',
-                      style: TextStyle(
-                        color: context.tokens.ink.withValues(alpha: 0.75),
-                      ),
+                      // Full ink, not the old 75 percent blend: on
+                      // mustard the blend fell under 4.5:1 in four
+                      // of six theme combinations (2026-11-09).
+                      style: TextStyle(color: context.tokens.ink),
                     ),
                     trailing: FilledButton(
                       onPressed: () => _relogMeal(
@@ -345,6 +354,7 @@ class _TodayPageState extends State<TodayPage> {
                                 IconButton(
                                   icon: const Icon(Icons.delete_outline),
                                   iconSize: 20,
+                                  tooltip: context.strings.deleteVitalsEntry,
                                   onPressed: () =>
                                       widget.repository.deleteVitals(v.id),
                                 ),
@@ -388,10 +398,10 @@ class _TodayPageState extends State<TodayPage> {
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.sentiment_neutral,
                   size: 40,
-                  color: Colors.white,
+                  color: context.tokens.onSage,
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -401,17 +411,17 @@ class _TodayPageState extends State<TodayPage> {
                       Text(
                         s.howDoYouFeel,
                         style: theme.textTheme.titleLarge?.copyWith(
-                          color: Colors.white,
+                          color: context.tokens.onSage,
                         ),
                       ),
                       Text(
                         s.howDoYouFeelBody,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: context.tokens.onSage),
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: Colors.white),
+                Icon(Icons.chevron_right, color: context.tokens.onSage),
               ],
             ),
           ),
@@ -531,7 +541,7 @@ class _TodayPageState extends State<TodayPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const ZebraMascot(size: 110),
+            const ZaraAlive(size: 110),
             const SizedBox(height: AppSpacing.sm),
             Text(
               context.strings.todayWelcomeTitle,
@@ -575,8 +585,8 @@ class _TodayPageState extends State<TodayPage> {
       ),
       child: Text(
         label,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: context.tokens.onSage,
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
@@ -671,7 +681,7 @@ class _TodayPageState extends State<TodayPage> {
           context.tokens.ink);
     } else {
       pill = _statusPill(context, s.onTrack, context.tokens.sage,
-          Colors.white);
+          context.tokens.onSage);
     }
     return Card(
       child: Padding(
@@ -731,9 +741,22 @@ class _TodayPageState extends State<TodayPage> {
     );
   }
 
-  Widget _dueCard(BuildContext context, List<DueDose> doses) {
+  Widget _dueCard(BuildContext context, TodayData data) {
     final theme = Theme.of(context);
     final s = context.strings;
+    final doses = data.dueDoses;
+    // Zara keeps the meds card company. A severity 3+ symptom today
+    // rests her (flare preempts, as everywhere); otherwise she reads
+    // the day's dose timing: sad with you while a dose is overdue,
+    // settled while all is taken. The dose list stays the record.
+    final zaraResting = data.todaySymptoms.any((e) => e.severity >= 3);
+    final zaraMedTiming = zaraResting
+        ? ZaraMedTiming.none
+        : zaraTodayMedTiming(
+            doses: doses,
+            medicationLogs: data.todayMedications,
+            now: DateTime.now(),
+          );
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -750,6 +773,12 @@ class _TodayPageState extends State<TodayPage> {
                 Text(
                   s.medicationsToday,
                   style: theme.textTheme.titleMedium,
+                ),
+                const Spacer(),
+                ZaraAlive(
+                  size: 54,
+                  mood: zaraResting ? ZaraMood.rest : ZaraMood.idle,
+                  medTiming: zaraMedTiming,
                 ),
               ],
             ),
@@ -825,7 +854,7 @@ class _TodayPageState extends State<TodayPage> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
+                  MaterialPageRoute<void>(
                     builder: (_) =>
                         DoseByBottlePage(repository: widget.repository),
                   ),
@@ -858,10 +887,10 @@ class _TodayPageState extends State<TodayPage> {
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.qr_code_scanner,
                   size: 40,
-                  color: Colors.white,
+                  color: context.tokens.onTerracotta,
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -871,52 +900,23 @@ class _TodayPageState extends State<TodayPage> {
                       Text(
                         s.scanAFood,
                         style: theme.textTheme.titleLarge?.copyWith(
-                          color: Colors.white,
+                          color: context.tokens.onTerracotta,
                         ),
                       ),
                       Text(
                         s.scanAFoodBody,
-                        style: const TextStyle(color: Colors.white),
+                        style:
+                            TextStyle(color: context.tokens.onTerracotta),
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: Colors.white),
+                Icon(Icons.chevron_right,
+                    color: context.tokens.onTerracotta),
               ],
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  /// One-tap MyChart import entry point (v16 change set 3): brings
-  /// in medications and care team from a MyChart printout PDF, with
-  /// the whole import on a single review screen.
-  Widget _importCard(BuildContext context) {
-    final s = context.strings;
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.upload_file),
-        title: Text(s.importFromMychart),
-        subtitle: Text(s.importCardBody),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () async {
-          final s = context.strings;
-          final result =
-              await Navigator.of(context).push<UniversalImportResult>(
-            MaterialPageRoute(
-              builder: (_) =>
-                  UniversalImportPage(repository: widget.repository),
-            ),
-          );
-          if (!mounted || result == null) return;
-          _snack(
-            result.careTeam > 0
-                ? s.importedSnack(result.medications, result.careTeam)
-                : s.importedMedicationsSnack(result.medications),
-          );
-        },
       ),
     );
   }
@@ -1045,6 +1045,7 @@ class _TodayPageState extends State<TodayPage> {
             subtitle: Text(_time(e.timestamp)),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
+              tooltip: s.deleteSymptomEntry,
               onPressed: () => widget.repository.deleteSymptom(e.id),
             ),
           ),
@@ -1064,6 +1065,7 @@ class _TodayPageState extends State<TodayPage> {
             ),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
+              tooltip: s.deleteMealEntry,
               onPressed: () => widget.repository.deleteMeal(e.id),
             ),
           ),
@@ -1078,6 +1080,7 @@ class _TodayPageState extends State<TodayPage> {
             ),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
+              tooltip: s.deleteMedicationEntry,
               onPressed: () => widget.repository.deleteMedication(e.id),
             ),
           ),

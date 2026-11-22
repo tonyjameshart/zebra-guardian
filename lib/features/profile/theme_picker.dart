@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
 
@@ -46,6 +47,8 @@ class _ThemePreviewCard extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final tokens = AppTheme.tokensFor(id, brightness);
     final scheme = AppTheme.data(id, brightness).colorScheme;
+    final s = context.strings;
+    final spanish = s.isSpanish;
     return Card(
       child: InkWell(
         onTap: onTap,
@@ -100,10 +103,10 @@ class _ThemePreviewCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      id.displayName,
+                      id.localizedName(spanish),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    Text(id.tagline),
+                    Text(id.localizedTagline(spanish)),
                     const SizedBox(height: AppSpacing.xs),
                     Row(
                       children: [
@@ -113,9 +116,14 @@ class _ThemePreviewCard extends StatelessWidget {
                           color: scheme.primary,
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          selected ? 'In use' : 'Tap to preview and use',
-                          style: Theme.of(context).textTheme.bodySmall,
+                        // Expanded so the state line wraps inside
+                        // the tile at 200 percent text instead of
+                        // overflowing the row (2026-11-09).
+                        Expanded(
+                          child: Text(
+                            selected ? s.themeInUse : s.themeTapToUse,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         ),
                       ],
                     ),

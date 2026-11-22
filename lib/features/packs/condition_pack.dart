@@ -1,3 +1,16 @@
+/// Picks the Spanish label at [index] when one is loaded, else the
+/// English one. Returns '' when [index] is out of range of both
+/// lists (a data bug) instead of throwing: these labels are display
+/// only, so a blank renders as nothing rather than crashing the UI,
+/// matching the empty-when-untranslated convention of
+/// [TriggerCategory.nameEs].
+String _labelEs(List<String> es, List<String> en, int index) =>
+    index >= 0 && index < es.length
+        ? es[index]
+        : index >= 0 && index < en.length
+            ? en[index]
+            : '';
+
 /// A condition pack: the preloaded symptoms, factors, and vocabulary that
 /// make the general tracker specific to one condition. Packs add depth;
 /// the core tracker works fully with no pack installed.
@@ -27,9 +40,10 @@ class ConditionPack {
   final List<String> symptomOptionsEs;
 
   /// The Spanish label for the symptom at [index], or the English one
-  /// when no translation is loaded.
+  /// when no translation is loaded. Returns '' when [index] is out of
+  /// range of both lists instead of throwing.
   String symptomLabelEs(int index) =>
-      index < symptomOptionsEs.length ? symptomOptionsEs[index] : symptomOptions[index];
+      _labelEs(symptomOptionsEs, symptomOptions, index);
 
   /// Spanish factor labels, parallel to [factorOptions] (v16).
   /// Display only: stored factor values stay canonical English,
@@ -37,9 +51,10 @@ class ConditionPack {
   final List<String> factorOptionsEs;
 
   /// The Spanish label for the factor at [index], or the English one
-  /// when no translation is loaded.
+  /// when no translation is loaded. Returns '' when [index] is out of
+  /// range of both lists instead of throwing.
   String factorLabelEs(int index) =>
-      index < factorOptionsEs.length ? factorOptionsEs[index] : factorOptions[index];
+      _labelEs(factorOptionsEs, factorOptions, index);
 
   /// The Spanish label for a canonical factor or trigger name from
   /// this pack, or the name itself when the pack carries no
@@ -57,8 +72,8 @@ class ConditionPack {
 
   /// Every trigger name across all categories, in display order.
   List<String> get allTriggers => [
-        for (final category in triggerCategories) ...category.triggers,
-      ];
+    for (final category in triggerCategories) ...category.triggers,
+  ];
 }
 
 /// A named group of triggers on a pack watchlist, e.g. foods or
@@ -87,9 +102,9 @@ class TriggerCategory {
   String get nameLabelEs => nameEs.isNotEmpty ? nameEs : name;
 
   /// The Spanish label for the trigger at [index], or the English
-  /// one when no translation is loaded.
-  String triggerLabelEs(int index) =>
-      index < triggersEs.length ? triggersEs[index] : triggers[index];
+  /// one when no translation is loaded. Returns '' when [index] is
+  /// out of range of both lists instead of throwing.
+  String triggerLabelEs(int index) => _labelEs(triggersEs, triggers, index);
 }
 
 /// The flagship pack. Celiac is where Zebra Guardians starts; POTS, MCAS,
@@ -653,6 +668,93 @@ const ConditionPack loeysDietzPack = ConditionPack(
   ],
 );
 
+/// Yao syndrome: episodic inflammation vocabulary from the Yao
+/// Stripe spec (periodic fever, dermatitis, arthritis, GI and
+/// sicca-like symptoms, distal swelling). Tracking support only;
+/// nothing here screens for or diagnoses anything.
+const ConditionPack yaoPack = ConditionPack(
+  id: 'yao',
+  name: 'Yao syndrome',
+  symptomOptions: [
+    'Fever',
+    'Chills',
+    'Night sweats',
+    'Fatigue',
+    'Erythematous rash',
+    'Rash itching or burning',
+    'Facial redness or flushing',
+    'Eyelid swelling',
+    'Mouth ulcers',
+    'Joint pain',
+    'Joint swelling',
+    'Muscle aches',
+    'Ankle or foot swelling',
+    'Hand swelling',
+    'Abdominal pain',
+    'Bloating',
+    'Diarrhea',
+    'Nausea or vomiting',
+    'Chest pain when breathing',
+    'Shortness of breath',
+    'Dry eyes',
+    'Dry mouth',
+    'Headache',
+    'Dizziness',
+    'Swollen lymph nodes',
+    'Unexplained weight loss',
+  ],
+  symptomOptionsEs: [
+    'Fiebre',
+    'Escalofríos',
+    'Sudores nocturnos',
+    'Fatiga',
+    'Erupción eritematosa',
+    'Erupción con picazón o ardor',
+    'Enrojecimiento facial o rubor',
+    'Hinchazón de párpados',
+    'Úlceras en la boca',
+    'Dolor en las articulaciones',
+    'Hinchazón en las articulaciones',
+    'Dolores musculares',
+    'Hinchazón de tobillo o pie',
+    'Hinchazón de manos',
+    'Dolor abdominal',
+    'Hinchazón',
+    'Diarrea',
+    'Náuseas o vómitos',
+    'Dolor en el pecho al respirar',
+    'Falta de aire',
+    'Ojos secos',
+    'Boca seca',
+    'Dolor de cabeza',
+    'Mareos',
+    'Ganglios inflamados',
+    'Pérdida de peso sin explicación',
+  ],
+  factorOptions: [
+    'Infection or illness',
+    'Vaccination',
+    'High stress',
+    'Poor sleep',
+    'Travel day',
+    'Season change',
+    'Medication change',
+    'Missed medication',
+    'Steroid course',
+  ],
+  factorOptionsEs: [
+    'Infección o enfermedad',
+    'Vacunación',
+    'Estrés alto',
+    'Dormí mal',
+    'Día de viaje',
+    'Cambio de estación',
+    'Cambio de medicamento',
+    'Medicamento omitido',
+    'Ciclo de esteroides',
+  ],
+);
+
 /// Every pack the app ships, in display order.
 const List<ConditionPack> allPacks = [
   celiacPack,
@@ -663,6 +765,7 @@ const List<ConditionPack> allPacks = [
   mastocytosisPack,
   marfanPack,
   loeysDietzPack,
+  yaoPack,
 ];
 
 /// The pack with [id], or the celiac flagship when the id is unknown

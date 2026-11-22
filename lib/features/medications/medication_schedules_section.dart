@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../core/time_utils.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../import/import_medications_photo_page.dart';
-import '../import/universal_import_page.dart';
 import 'medication_schedule.dart';
 
 /// Medication schedules manager (medication pack): the user's
@@ -54,7 +54,13 @@ class _MedicationSchedulesSectionState
     final doseController = TextEditingController();
     final timesController = TextEditingController();
     var glutenStatus = MedGlutenStatus.notChecked;
-    final saved = await showDialog<bool>(
+    // Validation happens inside the dialog now, with the error on
+    // the field at fault (accessibility pass 2026-11-09). The old
+    // shape closed the dialog first, reported by SnackBar, and
+    // silently dropped any time the regex did not like.
+    String? nameError;
+    String? timesError;
+    final draft = await showDialog<_ScheduleDraft>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
@@ -65,7 +71,15 @@ class _MedicationSchedulesSectionState
               TextField(
                 controller: nameController,
                 autofocus: true,
-                decoration: InputDecoration(labelText: s.medicationNameLabel),
+                decoration: InputDecoration(
+                  labelText: s.medicationNameLabel,
+                  errorText: nameError,
+                ),
+                onChanged: (_) {
+                  if (nameError != null) {
+                    setDialogState(() => nameError = null);
+                  }
+                },
               ),
               const SizedBox(height: AppSpacing.sm),
               TextField(
@@ -80,7 +94,13 @@ class _MedicationSchedulesSectionState
                 decoration: InputDecoration(
                   labelText: s.timesOfDayLabel,
                   hintText: '08:00, 20:00',
+                  errorText: timesError,
                 ),
+                onChanged: (_) {
+                  if (timesError != null) {
+                    setDialogState(() => timesError = null);
+                  }
+                },
               ),
               const SizedBox(height: AppSpacing.sm),
               DropdownButtonFormField<MedGlutenStatus>(
@@ -102,49 +122,73 @@ class _MedicationSchedulesSectionState
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
+              onPressed: () => Navigator.of(dialogContext).pop(),
               child: Text(s.cancelAction),
             ),
             FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
+              onPressed: () {
+                final name = nameController.text.trim();
+                final entries = timesController.text
+                    .split(',')
+                    .map((t) => t.trim())
+                    .where((t) => t.isNotEmpty)
+                    .toList();
+                // 24-hour clock only: hours 00-23, minutes 00-59.
+                // "25:99" and friends must fail here, at entry, with
+                // the field error — never reach storage.
+                final timePattern = RegExp(r'^([01]?\d|2[0-3]):[0-5]\d$');
+                final invalid = entries
+                    .where((t) => !timePattern.hasMatch(t))
+                    .toList();
+                if (name.isEmpty) {
+                  setDialogState(
+                    () => nameError = s.scheduleNameRequiredError,
+                  );
+                  return;
+                }
+                if (entries.isEmpty) {
+                  setDialogState(
+                    () => timesError = s.scheduleTimesRequiredError,
+                  );
+                  return;
+                }
+                if (invalid.isNotEmpty) {
+                  setDialogState(
+                    () => timesError =
+                        s.scheduleTimeInvalidError(invalid.first),
+                  );
+                  return;
+                }
+                final times = entries.map((t) {
+                  // Validated by the regex above, so this cannot be null.
+                  final parsed = parseHHMM(t)!;
+                  return '${parsed.hour.toString().padLeft(2, '0')}:'
+                      '${parsed.minute.toString().padLeft(2, '0')}';
+                }).toList();
+                Navigator.of(dialogContext).pop(
+                  _ScheduleDraft(
+                    name: name,
+                    dose: doseController.text.trim(),
+                    times: times,
+                    glutenStatus: glutenStatus,
+                  ),
+                );
+              },
               child: Text(s.saveAction),
             ),
           ],
         ),
       ),
     );
-    if (saved != true) {
-      nameController.dispose();
-      doseController.dispose();
-      timesController.dispose();
-      return;
-    }
-    final name = nameController.text.trim();
-    final dose = doseController.text.trim();
-    final times = timesController.text
-        .split(',')
-        .map((t) => t.trim())
-        .where((t) => RegExp(r'^\d{1,2}:\d{2}$').hasMatch(t))
-        .map((t) {
-          final parts = t.split(':');
-          return '${parts[0].padLeft(2, '0')}:${parts[1]}';
-        })
-        .toList();
     nameController.dispose();
     doseController.dispose();
     timesController.dispose();
-    if (name.isEmpty || times.isEmpty) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(s.scheduleNeedsNameTime)),
-      );
-      return;
-    }
+    if (draft == null) return;
     await widget.repository.addMedicationSchedule(
-      name: name,
-      dose: dose,
-      times: times,
-      glutenStatus: glutenStatus,
+      name: draft.name,
+      dose: draft.dose,
+      times: draft.times,
+      glutenStatus: draft.glutenStatus,
     );
   }
 
@@ -189,12 +233,6 @@ class _MedicationSchedulesSectionState
         ),
         const SizedBox(height: AppSpacing.sm),
         OutlinedButton.icon(
-          onPressed: _import,
-          icon: const Icon(Icons.upload_file),
-          label: Text(s.importFromMychart),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        OutlinedButton.icon(
           onPressed: _importPhoto,
           icon: const Icon(Icons.photo_camera),
           label: Text(s.importPharmacyPhotoAction),
@@ -218,23 +256,20 @@ class _MedicationSchedulesSectionState
     );
   }
 
-  Future<void> _import() async {
-    final result = await Navigator.of(context).push<UniversalImportResult>(
-      MaterialPageRoute(
-        builder: (_) => UniversalImportPage(repository: widget.repository),
-      ),
-    );
-    if (!mounted || result == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          result.careTeam > 0
-              ? context.strings
-                  .importedSnack(result.medications, result.careTeam)
-              : context.strings
-                  .importedMedicationsSnack(result.medications),
-        ),
-      ),
-    );
-  }
+}
+
+/// What the add-schedule dialog returns when its fields validate:
+/// the schedule to store, with times already normalized.
+class _ScheduleDraft {
+  const _ScheduleDraft({
+    required this.name,
+    required this.dose,
+    required this.times,
+    required this.glutenStatus,
+  });
+
+  final String name;
+  final String dose;
+  final List<String> times;
+  final MedGlutenStatus glutenStatus;
 }

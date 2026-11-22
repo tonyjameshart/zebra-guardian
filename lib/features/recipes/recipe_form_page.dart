@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../core/database/log_repository.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
+import '../import/recipe_text.dart';
+import '../pantry/pantry.dart';
 import '../voice/voice_text_field.dart';
 
 /// The values from the recipe form, handed back to whichever flow
@@ -36,6 +39,7 @@ class RecipeFormPage extends StatefulWidget {
     this.initialSteps = const [],
     this.initialNotes = '',
     this.intro,
+    this.repository,
   });
 
   final String heading;
@@ -48,6 +52,12 @@ class RecipeFormPage extends StatefulWidget {
   /// Optional explanatory text shown above the form (the photo
   /// import uses it to set expectations about the read).
   final String? intro;
+
+  /// When set (the photo-import review and the recipes page
+  /// pass it), the form shows how the ingredients stand against
+  /// the pantry under the ingredients field. Null keeps the
+  /// form storage-free, as before.
+  final LogRepository? repository;
 
   @override
   State<RecipeFormPage> createState() => _RecipeFormPageState();
@@ -90,6 +100,78 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
     );
   }
 
+  Widget _ingredientStockSection(BuildContext context) {
+    final lines = _linesOf(_ingredientsController.text);
+    if (lines.isEmpty) return const SizedBox.shrink();
+
+    final s = context.strings;
+    final theme = Theme.of(context);
+
+    return StreamBuilder<List<PantryItem>>(
+      stream: widget.repository!.watchPantryItems(),
+      builder: (context, snapshot) {
+        final items = snapshot.data ?? const <PantryItem>[];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s.ingredientStockTitle, style: theme.textTheme.titleSmall),
+            ...lines.map((line) {
+              final parse = parseIngredientLine(line);
+              final stock = ingredientStockFor(parse.name, items);
+
+              String qtyStr = '';
+              if (parse.quantity != null) {
+                final q = parse.quantity!;
+                qtyStr = q == q.toInt() ? q.toInt().toString() : q.toStringAsFixed(1);
+                if (parse.unit != null && parse.unit!.isNotEmpty) {
+                  qtyStr += ' ${parse.unit}';
+                }
+              }
+
+              String displayText;
+              if (parse.quantity != null) {
+                displayText = '$qtyStr · ${parse.name}';
+              } else {
+                displayText = parse.name;
+              }
+
+              Color statusColor;
+              String statusText;
+              switch (stock) {
+                case IngredientStock.inStock:
+                  statusColor = theme.colorScheme.primary;
+                  statusText = s.inPantryLabel;
+                  break;
+                case IngredientStock.low:
+                  statusColor = context.tokens.caution;
+                  statusText = s.pillLow;
+                  break;
+                case IngredientStock.missing:
+                  statusColor = theme.textTheme.bodyMedium?.color ?? Colors.grey;
+                  statusText = s.notInPantryLabel;
+                  break;
+              }
+
+              return Padding(
+                padding: const EdgeInsets.only(top: 4.0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Text(displayText, style: theme.textTheme.bodyMedium),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(statusText, style: theme.textTheme.bodyMedium?.copyWith(color: statusColor)),
+                  ],
+                ),
+              );
+            }),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -119,7 +201,12 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
               labelText: context.strings.recipeIngredientsLabel,
               alignLabelWithHint: true,
               maxLines: 8,
+              onChanged: (_) => setState(() {}),
             ),
+            if (widget.repository != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              _ingredientStockSection(context),
+            ],
             const SizedBox(height: AppSpacing.md),
             VoiceTextField(
               controller: _stepsController,

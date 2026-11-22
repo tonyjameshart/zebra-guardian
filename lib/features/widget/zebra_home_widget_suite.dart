@@ -5,6 +5,7 @@ import 'package:home_widget/home_widget.dart';
 
 import '../../core/database/log_repository.dart';
 import '../../features/medications/medication_schedule.dart';
+import '../../l10n/app_language.dart';
 import 'zebra_widget_data.dart';
 import 'zebra_widget_snapshot.dart';
 
@@ -17,9 +18,8 @@ import 'zebra_widget_snapshot.dart';
 ///   `zebraguardian/wear` channel; the native side forwards it to the
 ///   Wear Data Layer at `/zg/state` (see ../wear/).
 ///
-/// Supersedes the 2x2-only `ZebraHomeWidget.publish` in
-/// ../../widget-2x2/flutter/zebra_home_widget.dart: same streak and
-/// next-med computation, widened to the full snapshot.
+/// Supersedes the retired 2x2-only home widget publisher: same streak
+/// and next-med computation, widened to the full snapshot.
 abstract final class ZebraWidgetSuite {
   static const _channel = MethodChannel('zebraguardian/wear');
 
@@ -30,11 +30,21 @@ abstract final class ZebraWidgetSuite {
     'ZebraWidget4x2DashboardProvider',
   ];
 
-  static Future<ZebraWidgetSnapshot> compute(LogRepository repository) async {
+  static Future<ZebraWidgetSnapshot> compute(
+    LogRepository repository, {
+    LogRepository? settingsRepository,
+  }) async {
     final meals = await repository.meals();
     final today = await repository.watchTodayData().first;
     final pantry = await repository.pantryItems();
     final now = DateTime.now();
+    // The widget words follow the stored app language (2026-11-09).
+    // App settings live in the real store even while the data
+    // comes from the demo store, so the language is read from
+    // [settingsRepository] when one is given (2026-11-10).
+    final languageKey =
+        await (settingsRepository ?? repository).getSetting('app_language');
+    final strings = AppStrings.of(AppLanguage.fromStorage(languageKey));
 
     String? nextMed;
     var dueCount = 0;
@@ -59,13 +69,20 @@ abstract final class ZebraWidgetSuite {
         pantry.map((item) => item.expiryDate),
         now,
       ),
+      strings: strings,
     );
   }
 
   /// Publish everywhere. Call after the store opens, and again after
   /// any log, med, or pantry change (the same moments the 2x2 used).
-  static Future<void> publish(LogRepository repository) async {
-    final snapshot = await compute(repository);
+  static Future<void> publish(
+    LogRepository repository, {
+    LogRepository? settingsRepository,
+  }) async {
+    final snapshot = await compute(
+      repository,
+      settingsRepository: settingsRepository,
+    );
     final storage = snapshot.toWidgetStorage();
 
     for (final entry in storage.entries) {

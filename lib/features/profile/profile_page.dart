@@ -8,9 +8,11 @@ import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../billing/entitlement.dart';
 import '../billing/plus_page.dart';
-import '../voice/voice_text_field.dart';
 import '../care/backup_section.dart';
+import '../demo/pack_demo_data.dart';
+import '../import/universal_import_page.dart';
 import '../packs/condition_pack.dart';
+import '../voice/voice_text_field.dart';
 import 'privacy_page.dart';
 import 'theme_picker.dart';
 import 'watchlist_section.dart';
@@ -27,9 +29,26 @@ class ProfilePage extends StatefulWidget {
     required this.onThemeChanged,
     this.language = AppLanguage.english,
     this.onLanguageChanged,
+    this.settingsRepository,
+    this.demoDataActive = false,
   });
 
   final LogRepository repository;
+
+  /// The real store's repository, passed when [repository] is
+  /// the sandboxed demo-data store: settings, entitlement, and
+  /// billing always live in the real store, even while demo
+  /// data is on screen. Null when the page runs on the real
+  /// store (and in tests), where [repository] serves both.
+  final LogRepository? settingsRepository;
+
+  /// True while the shell is running on the sandboxed demo
+  /// dataset, which makes [repository] the demo store; gates
+  /// the Reset demo data action below (2026-11-10). It is a
+  /// shell-supplied fact, never inferred from settings, so
+  /// the reset can only be offered when this page's data
+  /// really is the demo sandbox.
+  final bool demoDataActive;
 
   /// The active app theme and the way to change it (Settings).
   final AppThemeId themeId;
@@ -45,6 +64,10 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  /// Settings, entitlement, and billing read and write the
+  /// real store even when this page is showing demo data.
+  LogRepository get _settings => widget.settingsRepository ?? widget.repository;
+
   AllergyProfile? _profile;
   StreamSubscription<AllergyProfile>? _sub;
   StreamSubscription<String?>? _tierSub;
@@ -53,44 +76,94 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _saving = false;
   bool _guidedMode = false;
   Entitlement _entitlement = const Entitlement();
+  bool _demoEnabled = false;
+  Set<String> _demoPackIds = const {};
+  DemoTier _demoTier = DemoTier.none;
+  StreamSubscription<String?>? _demoEnabledSub;
+  StreamSubscription<String?>? _demoPacksSub;
+  StreamSubscription<String?>? _demoTierSub;
+
+  PackDemoState get _demoState => PackDemoState(
+    enabled: _demoEnabled,
+    activePackIds: _demoPackIds,
+    tier: _demoTier,
+  );
+
+  String _demoTierLabel(AppStrings s, DemoTier tier) => switch (tier) {
+    DemoTier.none => s.demoTierNoneLabel,
+    DemoTier.plus => const Entitlement(
+      tier: EntitlementTier.plus,
+    ).labelFor(s.isSpanish),
+    DemoTier.lifetime => const Entitlement(
+      tier: EntitlementTier.lifetime,
+    ).labelFor(s.isSpanish),
+  };
 
   @override
   void initState() {
     super.initState();
-    _guidedSub = widget.repository.watchSetting('guided_mode').listen((v) {
+    _guidedSub = _settings.watchSetting('guided_mode').listen((v) {
       if (mounted) setState(() => _guidedMode = v == 'true');
     });
     _sub = widget.repository.watchProfile().listen((p) {
       if (mounted) setState(() => _profile = p);
     });
-    _tierSub = widget.repository.watchSetting(kEntitlementTierKey).listen((tier) {
+    _tierSub = _settings.watchSetting(kEntitlementTierKey).listen((tier) {
       if (mounted) {
         setState(() {
           _entitlement = Entitlement(tier: EntitlementTier.fromStorage(tier));
         });
       }
     });
+    _demoEnabledSub = _settings.watchSetting(kDemoModeEnabledKey).listen((v) {
+      if (mounted) setState(() => _demoEnabled = v == 'true');
+    });
+    _demoPacksSub = _settings.watchSetting(kDemoActivePackIdsKey).listen((v) {
+      if (mounted) setState(() => _demoPackIds = decodeDemoPackIds(v));
+    });
+    _demoTierSub = _settings.watchSetting(kDemoTierKey).listen((v) {
+      if (mounted) setState(() => _demoTier = DemoTier.fromStorage(v));
+    });
   }
 
-  Future<void> _openPlus() async {
-    await Navigator.of(context).push(
+  Future<void> _openPlus() =>
+      PlusPage.open(context, settings: _settings, demoState: _demoState);
+
+  /// The universal import, opened from the Import records tile
+  /// below: portal PDFs, pill bottles, pharmacy sheets, and care
+  /// documents, all landing on the import's own review screen.
+  /// Same open-and-report pattern as the Care tab's entry point.
+  Future<void> _openImport() async {
+    final result = await Navigator.of(context).push<UniversalImportResult>(
       MaterialPageRoute(
-        builder: (_) => PlusPage(repository: widget.repository),
+        builder: (_) => UniversalImportPage(repository: widget.repository),
+      ),
+    );
+    if (!mounted || result == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.careTeam > 0
+              ? context.strings.importedSnack(
+                  result.medications,
+                  result.careTeam,
+                )
+              : context.strings.importedMedicationsSnack(result.medications),
+        ),
       ),
     );
   }
 
   void _onPackTap(AllergyProfile profile, ConditionPack pack) {
     if (_saving || pack.id == profile.packId) return;
-    if (!canUsePack(
+    if (!canUsePackWithDemo(
       _entitlement,
       packId: pack.id,
       activePackId: profile.packId,
+      demo: _demoState,
     )) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('That condition pack is part of Plus.'),
-        ),
+        SnackBar(content: Text(context.strings.packPartOfPlusSnack)),
       );
       _openPlus();
       return;
@@ -102,6 +175,9 @@ class _ProfilePageState extends State<ProfilePage> {
   void dispose() {
     _sub?.cancel();
     _tierSub?.cancel();
+    _demoEnabledSub?.cancel();
+    _demoPacksSub?.cancel();
+    _demoTierSub?.cancel();
     _guidedSub?.cancel();
     _customController.dispose();
     super.dispose();
@@ -109,10 +185,65 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _setGuidedMode(bool value) async {
     setState(() => _guidedMode = value);
-    await widget.repository.setSetting(
-      'guided_mode',
-      value ? 'true' : 'false',
+    await _settings.setSetting('guided_mode', value ? 'true' : 'false');
+  }
+
+  Future<void> _setDemoEnabled(bool value) async {
+    setState(() => _demoEnabled = value);
+    await _settings.setSetting(kDemoModeEnabledKey, value ? 'true' : 'false');
+  }
+
+  Future<void> _toggleDemoPack(String packId, bool on) async {
+    final next = _demoState.withPackToggled(packId, on).activePackIds;
+    setState(() => _demoPackIds = next);
+    await _settings.setSetting(kDemoActivePackIdsKey, encodeDemoPackIds(next));
+  }
+
+  Future<void> _clearDemoPacks() async {
+    setState(() => _demoPackIds = const {});
+    await _settings.setSetting(kDemoActivePackIdsKey, '');
+  }
+
+  /// Reset demo data: replace the demo store's contents with
+  /// a fresh copy of the modeled dataset. Offered only while
+  /// the shell is actually running on the demo store (see
+  /// [demoDataActive]), and guarded by the demo seed marker,
+  /// so it can never run against the real store: a store
+  /// without the marker is not a demo store.
+  Future<void> _resetDemoData() async {
+    final s = context.strings;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(s.demoResetTitle),
+        content: Text(s.demoResetBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(s.cancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(s.demoResetDataLabel),
+          ),
+        ],
+      ),
     );
+    if (confirmed != true || !mounted) return;
+    if (await widget.repository.getSetting(PackDemoData.markerKey) !=
+        'true') {
+      return;
+    }
+    await PackDemoData.resetToSeed(widget.repository);
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(s.demoResetDoneSnack)));
+  }
+
+  Future<void> _setDemoTier(DemoTier tier) async {
+    setState(() => _demoTier = tier);
+    await _settings.setSetting(kDemoTierKey, tier.storageKey);
   }
 
   Future<void> _save(AllergyProfile profile) async {
@@ -123,25 +254,31 @@ class _ProfilePageState extends State<ProfilePage> {
     await widget.repository.saveProfile(profile);
     if (!mounted) return;
     setState(() => _saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Profile saved on this device.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.strings.profileSavedSnack)));
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = context.strings;
     final profile = _profile;
     if (profile == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Allergy profile')),
+        appBar: AppBar(title: Text(s.allergyProfileTitle)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Allergy profile')),
+      appBar: AppBar(title: Text(s.allergyProfileTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.lg,
+          pageBottomInset(context, AppSpacing.lg),
+        ),
         children: [
           // Allergy profile summary (design): the active pack and
           // what the scanner is watching, from the real profile. The
@@ -149,12 +286,11 @@ class _ProfilePageState extends State<ProfilePage> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.shield_outlined),
-              title: const Text('Allergy profile'),
+              title: Text(s.allergyProfileTitle),
               subtitle: Text(
-                '${packById(profile.packId).name} pack active. '
-                'Watching: '
-                '${profile.activeDefs.map((d) => d.label).join(', ')}'
-                '${profile.customAllergens.isEmpty ? '' : ', plus ${profile.customAllergens.length} custom'}',
+                '${s.profilePackActive(packById(profile.packId).name)} '
+                '${s.profileWatching(profile.activeDefs.map((d) => d.labelFor(s.isSpanish)).join(', '))}'
+                '${profile.customAllergens.isEmpty ? '' : s.profilePlusCustom(profile.customAllergens.length)}',
               ),
             ),
           ),
@@ -167,8 +303,7 @@ class _ProfilePageState extends State<ProfilePage> {
             color: context.tokens.terracotta,
             child: InkWell(
               onTap: _openPlus,
-              borderRadius:
-                  BorderRadius.circular(context.tokens.cardRadius),
+              borderRadius: BorderRadius.circular(context.tokens.cardRadius),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(
@@ -176,15 +311,20 @@ class _ProfilePageState extends State<ProfilePage> {
                   children: [
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.workspace_premium_outlined,
-                          color: Colors.white,
+                          color: context.tokens.onTerracotta,
                         ),
                         const SizedBox(width: AppSpacing.sm),
-                        Text(
-                          'Zebra Guardian Plus',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: Colors.white,
+                        // Expanded so the title wraps inside the
+                        // card at 200 percent text instead of
+                        // overflowing the row (2026-11-09).
+                        Expanded(
+                          child: Text(
+                            s.plusTitle,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: context.tokens.onTerracotta,
+                            ),
                           ),
                         ),
                       ],
@@ -192,19 +332,22 @@ class _ProfilePageState extends State<ProfilePage> {
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       _entitlement.isPlus
-                          ? 'Plus active: ${_entitlement.label}. Thank you.'
-                          : 'Every condition pack, plus FHIR, research '
-                              'CSV and data quality reports. Logging, '
-                              'scanning and the Doctor Report stay free.',
-                      style: const TextStyle(color: Colors.white),
+                          ? s.plusCardActive(_entitlement.labelFor(s.isSpanish))
+                          : s.plusCardBody,
+                      style: TextStyle(color: context.tokens.onTerracotta),
                     ),
                     if (!_entitlement.isPlus) ...[
                       const SizedBox(height: AppSpacing.md),
-                      Row(
+                      // A Wrap, not a Row (accessibility pass
+                      // 2026-11-09): the two intrinsic-width pills
+                      // overflowed the card at 200 percent text.
+                      // Same pills, allowed to stack.
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
                         children: [
-                          _pricePill(context, '\$29.99 a year'),
-                          const SizedBox(width: AppSpacing.sm),
-                          _pricePill(context, '\$99 lifetime'),
+                          _pricePill(context, s.priceYearlyLabel),
+                          _pricePill(context, s.priceLifetimeLabel),
                         ],
                       ),
                     ],
@@ -216,65 +359,105 @@ class _ProfilePageState extends State<ProfilePage> {
           Center(
             child: TextButton(
               onPressed: _openPlus,
-              child: const Text('Restore Purchases'),
+              child: Text(s.restorePurchases),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Text('Condition packs', style: theme.textTheme.titleMedium),
+          Text(s.conditionPacksTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
-          const Text(
-            'The active pack sets the symptom and factor chips in the '
-            'Log tab. Packs plug into the same tracker; your logs stay '
-            'put when you switch.',
-          ),
+          Text(s.conditionPacksBody),
           const SizedBox(height: AppSpacing.sm),
           Card(
             child: Column(
               children: [
                 for (final pack in allPacks)
-                  ListTile(
-                    leading: const Icon(Icons.shield_outlined),
-                    title: Text(pack.name),
-                    subtitle: Text(
-                      '${pack.symptomOptions.length} symptoms, '
-                      '${pack.factorOptions.length} factors preloaded.'
-                      '${packRequiresPlus(pack.id) ? ' Plus.' : ''}',
-                    ),
-                    trailing: pack.id == profile.packId
-                        ? Chip(
-                            label: const Text('Active'),
-                            backgroundColor: context.tokens.sage,
-                            labelStyle: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            side: BorderSide.none,
-                          )
-                        : packRequiresPlus(pack.id) && !_entitlement.isPlus
-                            ? Chip(
-                                label: const Text('Plus'),
-                                backgroundColor: context.tokens.mustard,
-                                labelStyle: TextStyle(
-                                  color: context.tokens.ink,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                side: BorderSide.none,
-                              )
-                            : null,
-                    onTap: pack.id == profile.packId
-                        ? null
-                        : () => _onPackTap(profile, pack),
-                  ),
+                  _packTile(context, s, profile, pack),
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Text('App theme', style: theme.textTheme.titleMedium),
+          // Demo mode (2026-11-09): preview packs on this device
+          // without buying Plus. Each pack is a toggle; picking a
+          // second pack adds it. The entitlement overlay lives in
+          // entitlement.dart and never writes a purchase record,
+          // and while demo mode is on the app runs on the
+          // sandboxed modeled dataset, not the real logs.
+          Text(s.demoModeTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
-          const Text(
-            'The look of the whole app. Your choice is saved on this '
-            'device and applies everywhere at once.',
+          Text(s.demoModeBody),
+          const SizedBox(height: AppSpacing.sm),
+          SwitchListTile(
+            title: Text(s.demoModeSwitchLabel),
+            subtitle: _demoEnabled
+                ? Text(s.demoActiveCountLine(_demoPackIds.length))
+                : null,
+            value: _demoEnabled,
+            onChanged: _setDemoEnabled,
+            contentPadding: EdgeInsets.zero,
           ),
+          if (_demoEnabled)
+            Card(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.xs,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        s.demoTierTitle,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ),
+                  ),
+                  for (final tier in DemoTier.values)
+                    ListTile(
+                      leading: Icon(
+                        _demoTier == tier
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                      ),
+                      title: Text(_demoTierLabel(s, tier)),
+                      selected: _demoTier == tier,
+                      onTap: () => _setDemoTier(tier),
+                    ),
+                  const Divider(height: 1),
+                  for (final pack in allPacks)
+                    SwitchListTile(
+                      title: Text(pack.name),
+                      subtitle: _demoPackIds.contains(pack.id)
+                          ? Text(s.chipDemoLabel)
+                          : null,
+                      value: _demoPackIds.contains(pack.id),
+                      onChanged: (on) => _toggleDemoPack(pack.id, on),
+                    ),
+                  if (_demoPackIds.isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _clearDemoPacks,
+                        child: Text(s.demoClearAllLabel),
+                      ),
+                    ),
+                  if (widget.demoDataActive)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _resetDemoData,
+                        child: Text(s.demoResetDataLabel),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(s.appThemeTitle, style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
+          Text(s.appThemeBody),
           const SizedBox(height: AppSpacing.sm),
           Card(
             child: Padding(
@@ -294,7 +477,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   const SizedBox(width: AppSpacing.sm),
                   Text(
-                    'Current: ${widget.themeId.displayName}',
+                    s.currentThemeLine(
+                      widget.themeId.localizedName(s.isSpanish),
+                    ),
                     style: theme.textTheme.titleMedium,
                   ),
                 ],
@@ -319,21 +504,13 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: AppSpacing.sm),
           SegmentedButton<AppLanguage>(
             segments: const [
-              ButtonSegment(
-                value: AppLanguage.english,
-                label: Text('English'),
-              ),
-              ButtonSegment(
-                value: AppLanguage.spanish,
-                label: Text('Español'),
-              ),
+              ButtonSegment(value: AppLanguage.english, label: Text('English')),
+              ButtonSegment(value: AppLanguage.spanish, label: Text('Español')),
             ],
             selected: {widget.language},
             onSelectionChanged: (selection) =>
                 widget.onLanguageChanged?.call(selection.first),
-            style: SegmentedButton.styleFrom(
-              minimumSize: const Size(0, 48),
-            ),
+            style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
           ),
           const SizedBox(height: AppSpacing.lg),
           // Accessibility: guided mode lives here after onboarding,
@@ -353,24 +530,33 @@ class _ProfilePageState extends State<ProfilePage> {
             contentPadding: EdgeInsets.zero,
           ),
           const SizedBox(height: AppSpacing.lg),
+          // Import & export live here in Settings (field report
+          // 2026-11-07: the import card came off Today): records
+          // come in through the universal import; the Doctor Report
+          // and the encrypted backup are the way out.
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.upload_file),
+              title: Text(context.strings.importFromMychart),
+              subtitle: Text(context.strings.importCardBody),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _openImport,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
           Card(
             child: ListTile(
               leading: const Icon(Icons.description_outlined),
-              title: const Text('Doctor Report'),
-              subtitle: const Text(
-                'Free, always. Build and share it from the Care tab.',
-              ),
+              title: Text(s.doctorReportCardTitle),
+              subtitle: Text(s.doctorReportCardBody),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
           Card(
             child: ListTile(
               leading: const Icon(Icons.backup_outlined),
-              title: const Text('Encrypted backup and restore'),
-              subtitle: const Text(
-                'Password-protected export and restore live in the '
-                'Care tab, under Backup and restore.',
-              ),
+              title: Text(s.backupCardTitle),
+              subtitle: Text(s.backupCardBody),
             ),
           ),
           Padding(
@@ -390,7 +576,7 @@ class _ProfilePageState extends State<ProfilePage> {
               subtitle: Text(context.strings.privacySectionBody),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
+                MaterialPageRoute<void>(
                   builder: (_) => PrivacyPage(repository: widget.repository),
                 ),
               ),
@@ -399,18 +585,9 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: AppSpacing.lg),
           if (packById(profile.packId).triggerCategories.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Histamine trigger watchlist',
-              style: theme.textTheme.titleMedium,
-            ),
+            Text(s.histamineWatchlistTitle, style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
-            const Text(
-              'Triggers people with MCAS commonly track. Turn on the '
-              'ones you want to keep an eye on; watched triggers appear '
-              'as one-tap factor chips in the Log tab. This list is '
-              'general information only. It is not a finding about you, '
-              'and it is not medical advice.',
-            ),
+            Text(s.histamineWatchlistBody),
             const SizedBox(height: AppSpacing.sm),
             WatchlistSection(
               repository: widget.repository,
@@ -418,20 +595,16 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
-          Text('Watch these allergens', style: theme.textTheme.titleMedium),
+          Text(s.watchAllergensTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
-          const Text(
-            'The scanner checks label data against this list, and the '
-            'meal log gives you a heads-up when a food you type matches. '
-            'Label information only: the package is the source of truth.',
-          ),
+          Text(s.watchAllergensBody),
           const SizedBox(height: AppSpacing.sm),
           Card(
             child: Column(
               children: [
                 for (final def in allergenCatalog)
                   CheckboxListTile(
-                    title: Text(def.label),
+                    title: Text(def.labelFor(s.isSpanish)),
                     value: profile.allergenKeys.contains(def.key),
                     onChanged: _saving
                         ? null
@@ -449,7 +622,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Text('Custom entries', style: theme.textTheme.titleMedium),
+          Text(s.customEntriesTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: AppSpacing.sm,
@@ -477,25 +650,80 @@ class _ProfilePageState extends State<ProfilePage> {
               Expanded(
                 child: VoiceTextField(
                   controller: _customController,
-                  labelText: 'Add an allergen or trigger',
-                  hintText: 'e.g. malt, carrageenan',
+                  labelText: s.addAllergenLabel,
+                  hintText: s.addAllergenHint,
                   onSubmitted: (_) => _addCustom(profile),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               FilledButton(
                 onPressed: _saving ? null : () => _addCustom(profile),
-                child: const Text('Add'),
+                child: Text(s.addAction),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          const Text(
-            'Your profile is stored only in the encrypted store on this '
-            'device. Barcode lookups send only the barcode digits.',
-          ),
+          Text(s.profilePrivacyNote),
         ],
       ),
+    );
+  }
+
+  /// One row of the Condition packs card. A pack that demo mode is
+  /// previewing is marked DEMO: as the trailing chip in place of
+  /// the Plus chip, and as a label in the contents line when the
+  /// pack is also the active one (where the Active chip already
+  /// holds the trailing slot).
+  Widget _packTile(
+    BuildContext context,
+    AppStrings s,
+    AllergyProfile profile,
+    ConditionPack pack,
+  ) {
+    final demoMarked =
+        _demoState.grantsAccessTo(pack.id) &&
+        packRequiresPlus(pack.id) &&
+        !_entitlement.isPlus;
+    final isActive = pack.id == profile.packId;
+    return ListTile(
+      leading: const Icon(Icons.shield_outlined),
+      title: Text(pack.name),
+      subtitle: Text(
+        '${s.packContentsLine(pack.symptomOptions.length, pack.factorOptions.length, packRequiresPlus(pack.id))}'
+        '${demoMarked && isActive ? ' ${s.chipDemoLabel}' : ''}',
+      ),
+      trailing: isActive
+          ? Chip(
+              label: Text(s.chipActiveLabel),
+              backgroundColor: context.tokens.sage,
+              labelStyle: TextStyle(
+                color: context.tokens.onSage,
+                fontWeight: FontWeight.w600,
+              ),
+              side: BorderSide.none,
+            )
+          : demoMarked
+          ? Chip(
+              label: Text(s.chipDemoLabel),
+              backgroundColor: context.tokens.terracotta,
+              labelStyle: TextStyle(
+                color: context.tokens.onTerracotta,
+                fontWeight: FontWeight.w600,
+              ),
+              side: BorderSide.none,
+            )
+          : packRequiresPlus(pack.id) && !_entitlement.isPlus
+          ? Chip(
+              label: Text(s.chipPlusLabel),
+              backgroundColor: context.tokens.mustard,
+              labelStyle: TextStyle(
+                color: context.tokens.ink,
+                fontWeight: FontWeight.w600,
+              ),
+              side: BorderSide.none,
+            )
+          : null,
+      onTap: isActive ? null : () => _onPackTap(profile, pack),
     );
   }
 
@@ -512,7 +740,9 @@ class _ProfilePageState extends State<ProfilePage> {
       child: Text(
         label,
         style: TextStyle(
-          color: context.tokens.terracotta,
+          // accentText: the terracotta token itself fell under
+          // 4.5:1 on this surface in four of six combinations.
+          color: context.tokens.accentText,
           fontWeight: FontWeight.w600,
         ),
       ),

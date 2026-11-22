@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:drift/drift.dart';
 
@@ -9,6 +8,7 @@ import '../../features/medications/medication_schedule.dart';
 import '../../features/pantry/pantry.dart';
 import '../../features/recipes/recipe.dart';
 import '../../features/scan/trusted_product.dart';
+import '../ids.dart';
 import '../models/allergy_profile.dart';
 import '../models/log_entries.dart';
 import '../models/product.dart';
@@ -16,7 +16,9 @@ import '../models/stored_photo.dart';
 import '../patterns/digest.dart';
 import '../patterns/pattern_detector.dart';
 import '../patterns/streak.dart';
+import '../time_utils.dart';
 import 'app_database.dart';
+import 'watch_combiner.dart';
 
 class TodayData {
   const TodayData({
@@ -109,11 +111,6 @@ class LogRepository {
   LogRepository(this._db);
 
   final AppDatabase _db;
-  final Random _random = Random.secure();
-
-  String _newId() =>
-      '${DateTime.now().toUtc().microsecondsSinceEpoch}-'
-      '${_random.nextInt(1 << 32)}';
 
   // Symptoms ---------------------------------------------------------------
 
@@ -125,7 +122,7 @@ class LogRepository {
     DateTime? at,
   }) async {
     final entry = SymptomEntry(
-      id: _newId(),
+      id: newId(),
       timestamp: at ?? DateTime.now(),
       symptom: symptom,
       severity: severity,
@@ -180,7 +177,7 @@ class LogRepository {
     DateTime? at,
   }) async {
     final entry = MealEntry(
-      id: _newId(),
+      id: newId(),
       timestamp: at ?? DateTime.now(),
       mealType: mealType,
       foods: foods,
@@ -240,7 +237,7 @@ class LogRepository {
     DateTime? at,
   }) async {
     final entry = MedicationEntry(
-      id: _newId(),
+      id: newId(),
       timestamp: at ?? DateTime.now(),
       name: name,
       dose: dose,
@@ -298,7 +295,7 @@ class LogRepository {
     DateTime? at,
   }) async {
     final entry = VitalsEntry(
-      id: _newId(),
+      id: newId(),
       timestamp: at ?? DateTime.now(),
       position: position,
       heartRate: heartRate,
@@ -307,7 +304,9 @@ class LogRepository {
       notes: notes,
       photoId: photoId,
     );
-    await _db.into(_db.vitalLogs).insert(
+    await _db
+        .into(_db.vitalLogs)
+        .insert(
           VitalLogsCompanion.insert(
             id: entry.id,
             timestamp: entry.timestamp,
@@ -333,22 +332,21 @@ class LogRepository {
       (_db.delete(_db.vitalLogs)..where((t) => t.id.equals(id))).go();
 
   VitalsEntry _vitalsFromRow(VitalLog row) => VitalsEntry(
-        id: row.id,
-        timestamp: row.timestamp,
-        position: row.position,
-        heartRate: row.heartRate,
-        systolic: row.systolic,
-        diastolic: row.diastolic,
-        notes: row.notes,
-        photoId: row.photoId,
-      );
+    id: row.id,
+    timestamp: row.timestamp,
+    position: row.position,
+    heartRate: row.heartRate,
+    systolic: row.systolic,
+    diastolic: row.diastolic,
+    notes: row.notes,
+    photoId: row.photoId,
+  );
 
   Stream<List<VitalsEntry>> watchVitals() {
-    return (_db.select(
-      _db.vitalLogs,
-    )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).watch().map(
-          (rows) => rows.map(_vitalsFromRow).toList(),
-        );
+    return (_db.select(_db.vitalLogs)
+          ..orderBy([(t) => OrderingTerm.desc(t.timestamp)]))
+        .watch()
+        .map((rows) => rows.map(_vitalsFromRow).toList());
   }
 
   // Watched triggers (MCAS watchlist) ----------------------------------------
@@ -375,7 +373,9 @@ class LogRepository {
     required bool watched,
   }) async {
     if (watched) {
-      await _db.into(_db.watchedTriggerRows).insertOnConflictUpdate(
+      await _db
+          .into(_db.watchedTriggerRows)
+          .insertOnConflictUpdate(
             WatchedTriggerRowsCompanion.insert(
               name: name,
               category: Value(category),
@@ -383,9 +383,9 @@ class LogRepository {
             ),
           );
     } else {
-      await (_db.delete(_db.watchedTriggerRows)
-            ..where((t) => t.name.equals(name)))
-          .go();
+      await (_db.delete(
+        _db.watchedTriggerRows,
+      )..where((t) => t.name.equals(name))).go();
     }
   }
 
@@ -393,16 +393,16 @@ class LogRepository {
     return (_db.select(
       _db.watchedTriggerRows,
     )..orderBy([(t) => OrderingTerm.asc(t.name)])).watch().map(
-          (rows) => rows
-              .map(
-                (r) => WatchedTrigger(
-                  name: r.name,
-                  category: r.category,
-                  watchedAt: r.watchedAt,
-                ),
-              )
-              .toList(),
-        );
+      (rows) => rows
+          .map(
+            (r) => WatchedTrigger(
+              name: r.name,
+              category: r.category,
+              watchedAt: r.watchedAt,
+            ),
+          )
+          .toList(),
+    );
   }
 
   // Allergy profile ----------------------------------------------------------
@@ -480,17 +480,17 @@ class LogRepository {
   // Trusted products (my-safe-foods, v16) -------------------------------------
 
   TrustedProduct _trustedFromRow(TrustedProductRow row) => TrustedProduct(
-        barcode: row.barcode,
-        name: row.name,
-        markedAt: row.markedAt,
-        verdictLevel: row.verdictLevel,
-        fingerprint: row.fingerprint,
-      );
+    barcode: row.barcode,
+    name: row.name,
+    markedAt: row.markedAt,
+    verdictLevel: row.verdictLevel,
+    fingerprint: row.fingerprint,
+  );
 
   Future<TrustedProduct?> trustedProduct(String barcode) async {
-    final row = await (_db.select(_db.trustedProductRows)
-          ..where((t) => t.barcode.equals(barcode)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.trustedProductRows,
+    )..where((t) => t.barcode.equals(barcode))).getSingleOrNull();
     return row == null ? null : _trustedFromRow(row);
   }
 
@@ -508,7 +508,9 @@ class LogRepository {
       verdictLevel: verdictLevel,
       fingerprint: labelDataFingerprint(product.label),
     );
-    await _db.into(_db.trustedProductRows).insertOnConflictUpdate(
+    await _db
+        .into(_db.trustedProductRows)
+        .insertOnConflictUpdate(
           TrustedProductRowsCompanion.insert(
             barcode: trusted.barcode,
             name: Value(trusted.name),
@@ -520,15 +522,14 @@ class LogRepository {
     return trusted;
   }
 
-  Future<void> untrustProduct(String barcode) =>
-      (_db.delete(_db.trustedProductRows)
-            ..where((t) => t.barcode.equals(barcode)))
-          .go();
+  Future<void> untrustProduct(String barcode) => (_db.delete(
+    _db.trustedProductRows,
+  )..where((t) => t.barcode.equals(barcode))).go();
 
   Future<List<TrustedProduct>> trustedProducts() async {
-    final rows = await (_db.select(_db.trustedProductRows)
-          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
-        .get();
+    final rows = await (_db.select(
+      _db.trustedProductRows,
+    )..orderBy([(t) => OrderingTerm.asc(t.name)])).get();
     return rows.map(_trustedFromRow).toList();
   }
 
@@ -542,12 +543,12 @@ class LogRepository {
   // Care team (v16 change set 3) -----------------------------------------------
 
   CareTeamMember _careTeamFromRow(CareTeamRow row) => CareTeamMember(
-        id: row.id,
-        name: row.name,
-        role: row.role,
-        contact: row.contact,
-        createdAt: row.createdAt,
-      );
+    id: row.id,
+    name: row.name,
+    role: row.role,
+    contact: row.contact,
+    createdAt: row.createdAt,
+  );
 
   Future<CareTeamMember> addCareTeamMember({
     required String name,
@@ -555,13 +556,15 @@ class LogRepository {
     String contact = '',
   }) async {
     final member = CareTeamMember(
-      id: _newId(),
+      id: newId(),
       name: name,
       role: role,
       contact: contact,
       createdAt: DateTime.now(),
     );
-    await _db.into(_db.careTeamRows).insert(
+    await _db
+        .into(_db.careTeamRows)
+        .insert(
           CareTeamRowsCompanion.insert(
             id: member.id,
             name: member.name,
@@ -574,9 +577,9 @@ class LogRepository {
   }
 
   Future<List<CareTeamMember>> careTeamMembers() async {
-    final rows = await (_db.select(_db.careTeamRows)
-          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
-        .get();
+    final rows = await (_db.select(
+      _db.careTeamRows,
+    )..orderBy([(t) => OrderingTerm.asc(t.name)])).get();
     return rows.map(_careTeamFromRow).toList();
   }
 
@@ -598,7 +601,7 @@ class LogRepository {
     required Map<String, dynamic> payload,
   }) async {
     final item = FavoriteItem(
-      id: _newId(),
+      id: newId(),
       kind: kind,
       label: label,
       payload: payload,
@@ -641,13 +644,14 @@ class LogRepository {
   // Pantry -------------------------------------------------------------------
 
   PantryItem _pantryFromRow(PantryItemRow row) => PantryItem(
-        id: row.id,
-        name: row.name,
-        quantity: row.quantity,
-        barcode: row.barcode,
-        expiryDate: row.expiryDate,
-        addedAt: row.addedAt,
-      );
+    id: row.id,
+    name: row.name,
+    quantity: row.quantity,
+    barcode: row.barcode,
+    expiryDate: row.expiryDate,
+    addedAt: row.addedAt,
+    category: row.category,
+  );
 
   Future<PantryItem> addPantryItem({
     required String name,
@@ -655,16 +659,20 @@ class LogRepository {
     String? barcode,
     DateTime? expiryDate,
     DateTime? at,
+    String category = 'Other',
   }) async {
     final item = PantryItem(
-      id: _newId(),
+      id: newId(),
       name: name,
       quantity: quantity,
       barcode: barcode,
       expiryDate: expiryDate,
       addedAt: at ?? DateTime.now(),
+      category: category,
     );
-    await _db.into(_db.pantryItemRows).insert(
+    await _db
+        .into(_db.pantryItemRows)
+        .insert(
           PantryItemRowsCompanion.insert(
             id: item.id,
             name: item.name,
@@ -672,6 +680,7 @@ class LogRepository {
             barcode: Value(item.barcode),
             expiryDate: Value(item.expiryDate),
             addedAt: item.addedAt,
+            category: Value(item.category),
           ),
         );
     return item;
@@ -680,24 +689,68 @@ class LogRepository {
   /// Adds [delta] to an item's quantity (may go negative in the call;
   /// the stored quantity never drops below zero).
   Future<void> adjustPantryQuantity(String id, double delta) async {
-    final row = await (_db.select(_db.pantryItemRows)
-          ..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.pantryItemRows,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
     if (row == null) return;
     final next = (row.quantity + delta).clamp(0, 1e9).toDouble();
+    await (_db.update(_db.pantryItemRows)..where((t) => t.id.equals(id))).write(
+      PantryItemRowsCompanion(quantity: Value(next)),
+    );
+  }
+
+  /// One-tap Use: one unit of the item was used. The floor is the
+  /// adjustPantryQuantity clamp, so using the last unit lands on
+  /// zero, which puts the item on the (derived) shopping list.
+  Future<void> usePantryItem(String id) => adjustPantryQuantity(id, -1);
+
+  /// Marks a low-stock item bought from the shopping list: its
+  /// quantity goes back above the low-stock threshold, so the
+  /// derived shopping list drops it on the next read. Items already
+  /// above the threshold, and unknown ids, are left alone.
+  Future<void> restockPantryItem(String id) async {
+    final row = await (_db.select(
+      _db.pantryItemRows,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null || row.quantity > kPantryLowStockThreshold) return;
     await (_db.update(_db.pantryItemRows)..where((t) => t.id.equals(id)))
-        .write(PantryItemRowsCompanion(quantity: Value(next)));
+        .write(
+          PantryItemRowsCompanion(
+            quantity: Value(kPantryLowStockThreshold + 1),
+          ),
+        );
+  }
+
+  /// Files one confirmed receipt line into the pantry: an item
+  /// whose name matches (trimmed, case-insensitive) gains the
+  /// bought quantity — which also clears it from the derived
+  /// shopping list — and a new name is added as a new item.
+  Future<void> addReceiptLineToPantry({
+    required String name,
+    required double quantity,
+  }) async {
+    final wanted = name.trim().toLowerCase();
+    if (wanted.isEmpty) return;
+    final rows = await _db.select(_db.pantryItemRows).get();
+    for (final row in rows) {
+      if (row.name.trim().toLowerCase() == wanted) {
+        await adjustPantryQuantity(row.id, quantity);
+        return;
+      }
+    }
+    await addPantryItem(name: name.trim(), quantity: quantity);
   }
 
   Future<void> updatePantryItem(PantryItem item) async {
-    await (_db.update(_db.pantryItemRows)
-          ..where((t) => t.id.equals(item.id)))
-        .write(
+    await (_db.update(
+      _db.pantryItemRows,
+    )..where((t) => t.id.equals(item.id))).write(
       PantryItemRowsCompanion(
         name: Value(item.name),
         quantity: Value(item.quantity),
         barcode: Value(item.barcode),
         expiryDate: Value(item.expiryDate),
+        category: Value(item.category),
       ),
     );
   }
@@ -706,10 +759,21 @@ class LogRepository {
       (_db.delete(_db.pantryItemRows)..where((t) => t.id.equals(id))).go();
 
   Future<List<PantryItem>> pantryItems() async {
-    final rows = await (_db.select(_db.pantryItemRows)
-          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
-        .get();
+    final rows = await (_db.select(
+      _db.pantryItemRows,
+    )..orderBy([(t) => OrderingTerm.asc(t.name)])).get();
     return rows.map(_pantryFromRow).toList();
+  }
+
+  /// Whether any pantry item carries [barcode]: the scan
+  /// path's membership question, answered with a targeted
+  /// select in the cachedProduct/trustedProduct pattern
+  /// instead of loading the whole pantry (F5, 2026-11-10).
+  Future<bool> pantryContainsBarcode(String barcode) async {
+    final row = await (_db.select(
+      _db.pantryItemRows,
+    )..where((t) => t.barcode.equals(barcode))).getSingleOrNull();
+    return row != null;
   }
 
   Stream<List<PantryItem>> watchPantryItems() {
@@ -722,21 +786,22 @@ class LogRepository {
   // App settings ---------------------------------------------------------------
 
   Future<String?> getSetting(String key) async {
-    final row = await (_db.select(_db.appSettingsRows)
-          ..where((t) => t.key.equals(key)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.appSettingsRows,
+    )..where((t) => t.key.equals(key))).getSingleOrNull();
     return row?.value;
   }
 
   Future<void> setSetting(String key, String value) async {
-    await _db.into(_db.appSettingsRows).insertOnConflictUpdate(
+    await _db
+        .into(_db.appSettingsRows)
+        .insertOnConflictUpdate(
           AppSettingsRowsCompanion.insert(key: key, value: Value(value)),
         );
   }
 
   Stream<String?> watchSetting(String key) {
-    return (_db.select(_db.appSettingsRows)
-          ..where((t) => t.key.equals(key)))
+    return (_db.select(_db.appSettingsRows)..where((t) => t.key.equals(key)))
         .watchSingleOrNull()
         .map((row) => row?.value);
   }
@@ -748,14 +813,16 @@ class LogRepository {
   // the same records.
 
   StoredPhoto _photoFromRow(PhotoRow row) => StoredPhoto(
-        id: row.id,
-        fileName: row.fileName,
-        byteSize: row.byteSize,
-        createdAt: row.createdAt,
-      );
+    id: row.id,
+    fileName: row.fileName,
+    byteSize: row.byteSize,
+    createdAt: row.createdAt,
+  );
 
   Future<void> addPhotoRow(StoredPhoto photo) async {
-    await _db.into(_db.photoRows).insertOnConflictUpdate(
+    await _db
+        .into(_db.photoRows)
+        .insertOnConflictUpdate(
           PhotoRowsCompanion.insert(
             id: photo.id,
             fileName: photo.fileName,
@@ -766,16 +833,16 @@ class LogRepository {
   }
 
   Future<StoredPhoto?> photoRow(String id) async {
-    final row = await (_db.select(_db.photoRows)
-          ..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.photoRows,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
     return row == null ? null : _photoFromRow(row);
   }
 
   Future<List<StoredPhoto>> photoRows() async {
-    final rows = await (_db.select(_db.photoRows)
-          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
-        .get();
+    final rows = await (_db.select(
+      _db.photoRows,
+    )..orderBy([(t) => OrderingTerm.asc(t.createdAt)])).get();
     return rows.map(_photoFromRow).toList();
   }
 
@@ -795,9 +862,11 @@ class LogRepository {
     int? responseBytes,
     DateTime? at,
   }) async {
-    await _db.into(_db.networkCallRows).insert(
+    await _db
+        .into(_db.networkCallRows)
+        .insert(
           NetworkCallRowsCompanion.insert(
-            id: _newId(),
+            id: newId(),
             at: at ?? DateTime.now(),
             endpointClass: endpointClass,
             detail: Value(detail),
@@ -808,15 +877,15 @@ class LogRepository {
   }
 
   Future<List<NetworkCallRow>> networkCalls() async {
-    return (_db.select(_db.networkCallRows)
-          ..orderBy([(t) => OrderingTerm.desc(t.at)]))
-        .get();
+    return (_db.select(
+      _db.networkCallRows,
+    )..orderBy([(t) => OrderingTerm.desc(t.at)])).get();
   }
 
   Stream<List<NetworkCallRow>> watchNetworkCalls() {
-    return (_db.select(_db.networkCallRows)
-          ..orderBy([(t) => OrderingTerm.desc(t.at)]))
-        .watch();
+    return (_db.select(
+      _db.networkCallRows,
+    )..orderBy([(t) => OrderingTerm.desc(t.at)])).watch();
   }
 
   // Backup dump and restore --------------------------------------------------
@@ -827,15 +896,50 @@ class LogRepository {
   // the model fields.
 
   Future<Map<String, dynamic>> dumpAllData() async {
+    // All reads are independent; run them in parallel for a fast backup
+    // export. The profile row is fetched first because its shape affects
+    // the dump format; the remaining reads share two typed record waits.
     final profileRow = await (_db.select(
       _db.allergyProfileRows,
     )..where((t) => t.id.equals(1))).getSingleOrNull();
-    final cacheRows = await _db.select(_db.productCacheRows).get();
+
+    final batchA = (
+      symptoms(),
+      meals(),
+      medications(),
+      vitals(),
+      // Raw rows, no model mapping.
+      _db.select(_db.productCacheRows).get(),
+      favorites(),
+      watchedTriggers(),
+      pantryItems(),
+      medicationSchedules(),
+    );
+    final batchB = (
+      recipes(),
+      trustedProducts(),
+      careTeamMembers(),
+      photoRows(),
+    );
+    final (
+      symptomList,
+      mealList,
+      medList,
+      vitalList,
+      cacheRows,
+      favoriteList,
+      triggerList,
+      pantryList,
+      scheduleList,
+    ) = await batchA.wait;
+    final (recipeList, trustedList, careTeamList, photoList) =
+        await batchB.wait;
+
     return {
-      'symptoms': [for (final e in await symptoms()) e.toJson()],
-      'meals': [for (final e in await meals()) e.toJson()],
-      'medications': [for (final e in await medications()) e.toJson()],
-      'vitals': [for (final e in await vitals()) e.toJson()],
+      'symptoms': [for (final e in symptomList) e.toJson()],
+      'meals': [for (final e in mealList) e.toJson()],
+      'medications': [for (final e in medList) e.toJson()],
+      'vitals': [for (final e in vitalList) e.toJson()],
       'profile': profileRow == null
           ? null
           : {
@@ -854,17 +958,19 @@ class LogRepository {
             brands: row.brands,
             label: LabelData(
               ingredientsText: row.ingredientsText,
-              allergenKeys:
-                  (jsonDecode(row.allergenKeys) as List).cast<String>().toSet(),
-              traceKeys:
-                  (jsonDecode(row.traceKeys) as List).cast<String>().toSet(),
+              allergenKeys: (jsonDecode(row.allergenKeys) as List)
+                  .cast<String>()
+                  .toSet(),
+              traceKeys: (jsonDecode(row.traceKeys) as List)
+                  .cast<String>()
+                  .toSet(),
               hasAllergenData: row.hasAllergenData,
             ),
             fetchedAt: row.fetchedAt,
           ).toJson(),
       ],
       'favorites': [
-        for (final f in await favorites())
+        for (final f in favoriteList)
           {
             'id': f.id,
             'kind': f.kind,
@@ -874,23 +980,19 @@ class LogRepository {
           },
       ],
       'watchedTriggers': [
-        for (final w in await watchedTriggers())
+        for (final w in triggerList)
           {
             'name': w.name,
             'category': w.category,
             'watchedAt': w.watchedAt.toUtc().toIso8601String(),
           },
       ],
-      'pantryItems': [for (final item in await pantryItems()) item.toJson()],
-      'medicationSchedules': [
-        for (final s in await medicationSchedules()) s.toJson(),
-      ],
-      'recipes': [for (final r in await recipes()) r.toJson()],
-      'trustedProducts': [
-        for (final t in await trustedProducts()) t.toJson(),
-      ],
-      'careTeam': [for (final m in await careTeamMembers()) m.toJson()],
-      'photos': [for (final p in await photoRows()) p.toJson()],
+      'pantryItems': [for (final item in pantryList) item.toJson()],
+      'medicationSchedules': [for (final s in scheduleList) s.toJson()],
+      'recipes': [for (final r in recipeList) r.toJson()],
+      'trustedProducts': [for (final t in trustedList) t.toJson()],
+      'careTeam': [for (final m in careTeamList) m.toJson()],
+      'photos': [for (final p in photoList) p.toJson()],
     };
   }
 
@@ -900,9 +1002,9 @@ class LogRepository {
   /// this; nothing here prompts or confirms.
   Future<void> restoreAllData(Map<String, dynamic> data) async {
     List<Map<String, dynamic>> rows(String key) => [
-          for (final raw in (data[key] as List?) ?? const [])
-            (raw as Map).cast<String, dynamic>(),
-        ];
+      for (final raw in (data[key] as List?) ?? const [])
+        (raw as Map).cast<String, dynamic>(),
+    ];
     await _db.transaction(() async {
       await _db.delete(_db.symptomLogs).go();
       await _db.delete(_db.mealLogs).go();
@@ -921,7 +1023,9 @@ class LogRepository {
 
       for (final json in rows('symptoms')) {
         final e = SymptomEntry.fromJson(json);
-        await _db.into(_db.symptomLogs).insert(
+        await _db
+            .into(_db.symptomLogs)
+            .insert(
               SymptomLogsCompanion.insert(
                 id: e.id,
                 timestamp: e.timestamp,
@@ -934,7 +1038,9 @@ class LogRepository {
       }
       for (final json in rows('meals')) {
         final e = MealEntry.fromJson(json);
-        await _db.into(_db.mealLogs).insert(
+        await _db
+            .into(_db.mealLogs)
+            .insert(
               MealLogsCompanion.insert(
                 id: e.id,
                 timestamp: e.timestamp,
@@ -949,7 +1055,9 @@ class LogRepository {
       }
       for (final json in rows('medications')) {
         final e = MedicationEntry.fromJson(json);
-        await _db.into(_db.medicationLogs).insert(
+        await _db
+            .into(_db.medicationLogs)
+            .insert(
               MedicationLogsCompanion.insert(
                 id: e.id,
                 timestamp: e.timestamp,
@@ -963,7 +1071,9 @@ class LogRepository {
       }
       for (final json in rows('vitals')) {
         final e = VitalsEntry.fromJson(json);
-        await _db.into(_db.vitalLogs).insert(
+        await _db
+            .into(_db.vitalLogs)
+            .insert(
               VitalLogsCompanion.insert(
                 id: e.id,
                 timestamp: e.timestamp,
@@ -978,9 +1088,12 @@ class LogRepository {
       }
       final profileJson = data['profile'];
       if (profileJson is Map) {
-        final profile =
-            AllergyProfile.fromJson(profileJson.cast<String, dynamic>());
-        await _db.into(_db.allergyProfileRows).insert(
+        final profile = AllergyProfile.fromJson(
+          profileJson.cast<String, dynamic>(),
+        );
+        await _db
+            .into(_db.allergyProfileRows)
+            .insert(
               AllergyProfileRowsCompanion.insert(
                 id: const Value(1),
                 packId: Value(profile.packId),
@@ -994,7 +1107,9 @@ class LogRepository {
         await cacheProduct(CachedProduct.fromJson(json));
       }
       for (final json in rows('favorites')) {
-        await _db.into(_db.favoriteRows).insert(
+        await _db
+            .into(_db.favoriteRows)
+            .insert(
               FavoriteRowsCompanion.insert(
                 id: json['id'] as String,
                 kind: json['kind'] as String,
@@ -1007,7 +1122,9 @@ class LogRepository {
             );
       }
       for (final json in rows('watchedTriggers')) {
-        await _db.into(_db.watchedTriggerRows).insert(
+        await _db
+            .into(_db.watchedTriggerRows)
+            .insert(
               WatchedTriggerRowsCompanion.insert(
                 name: json['name'] as String,
                 category: Value((json['category'] as String?) ?? ''),
@@ -1017,7 +1134,9 @@ class LogRepository {
       }
       for (final json in rows('pantryItems')) {
         final item = PantryItem.fromJson(json);
-        await _db.into(_db.pantryItemRows).insert(
+        await _db
+            .into(_db.pantryItemRows)
+            .insert(
               PantryItemRowsCompanion.insert(
                 id: item.id,
                 name: item.name,
@@ -1025,12 +1144,15 @@ class LogRepository {
                 barcode: Value(item.barcode),
                 expiryDate: Value(item.expiryDate),
                 addedAt: item.addedAt,
+                category: Value(item.category),
               ),
             );
       }
       for (final json in rows('medicationSchedules')) {
         final schedule = MedicationSchedule.fromJson(json);
-        await _db.into(_db.medicationScheduleRows).insert(
+        await _db
+            .into(_db.medicationScheduleRows)
+            .insert(
               MedicationScheduleRowsCompanion.insert(
                 id: schedule.id,
                 name: schedule.name,
@@ -1045,7 +1167,9 @@ class LogRepository {
       }
       for (final json in rows('photos')) {
         final photo = StoredPhoto.fromJson(json);
-        await _db.into(_db.photoRows).insert(
+        await _db
+            .into(_db.photoRows)
+            .insert(
               PhotoRowsCompanion.insert(
                 id: photo.id,
                 fileName: photo.fileName,
@@ -1056,7 +1180,9 @@ class LogRepository {
       }
       for (final json in rows('recipes')) {
         final recipe = Recipe.fromJson(json);
-        await _db.into(_db.recipeRows).insert(
+        await _db
+            .into(_db.recipeRows)
+            .insert(
               RecipeRowsCompanion.insert(
                 id: recipe.id,
                 title: recipe.title,
@@ -1070,7 +1196,9 @@ class LogRepository {
       }
       for (final json in rows('trustedProducts')) {
         final trusted = TrustedProduct.fromJson(json);
-        await _db.into(_db.trustedProductRows).insert(
+        await _db
+            .into(_db.trustedProductRows)
+            .insert(
               TrustedProductRowsCompanion.insert(
                 barcode: trusted.barcode,
                 name: Value(trusted.name),
@@ -1082,7 +1210,9 @@ class LogRepository {
       }
       for (final json in rows('careTeam')) {
         final member = CareTeamMember.fromJson(json);
-        await _db.into(_db.careTeamRows).insert(
+        await _db
+            .into(_db.careTeamRows)
+            .insert(
               CareTeamRowsCompanion.insert(
                 id: member.id,
                 name: member.name,
@@ -1179,7 +1309,7 @@ class LogRepository {
     String? photoId,
   }) async {
     final schedule = MedicationSchedule(
-      id: _newId(),
+      id: newId(),
       name: name,
       dose: dose,
       times: [...times]..sort(),
@@ -1188,7 +1318,9 @@ class LogRepository {
       createdAt: DateTime.now(),
       photoId: photoId,
     );
-    await _db.into(_db.medicationScheduleRows).insert(
+    await _db
+        .into(_db.medicationScheduleRows)
+        .insert(
           MedicationScheduleRowsCompanion.insert(
             id: schedule.id,
             name: schedule.name,
@@ -1204,16 +1336,15 @@ class LogRepository {
   }
 
   Future<List<MedicationSchedule>> medicationSchedules() async {
-    final rows = await (_db.select(_db.medicationScheduleRows)
-          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
-        .get();
+    final rows = await (_db.select(
+      _db.medicationScheduleRows,
+    )..orderBy([(t) => OrderingTerm.asc(t.name)])).get();
     return rows.map(_scheduleFromRow).toList();
   }
 
-  Future<void> deleteMedicationSchedule(String id) =>
-      (_db.delete(_db.medicationScheduleRows)
-            ..where((t) => t.id.equals(id)))
-          .go();
+  Future<void> deleteMedicationSchedule(String id) => (_db.delete(
+    _db.medicationScheduleRows,
+  )..where((t) => t.id.equals(id))).go();
 
   Stream<List<MedicationSchedule>> watchMedicationSchedules() {
     return (_db.select(_db.medicationScheduleRows)
@@ -1225,24 +1356,24 @@ class LogRepository {
   // Recipes ---------------------------------------------------------------
 
   Recipe _recipeFromRow(RecipeRow row) => Recipe(
-        id: row.id,
-        title: row.title,
-        source: row.source,
-        ingredients: _linesOf(row.ingredients),
-        steps: _linesOf(row.steps),
-        notes: row.notes,
-        createdAt: row.createdAt,
-      );
+    id: row.id,
+    title: row.title,
+    source: row.source,
+    ingredients: _linesOf(row.ingredients),
+    steps: _linesOf(row.steps),
+    notes: row.notes,
+    createdAt: row.createdAt,
+  );
 
   static List<String> _linesOf(String stored) => [
-        for (final line in stored.split('\n'))
-          if (line.trim().isNotEmpty) line.trim(),
-      ];
+    for (final line in stored.split('\n'))
+      if (line.trim().isNotEmpty) line.trim(),
+  ];
 
   static String _storeLines(List<String> lines) => [
-        for (final line in lines)
-          if (line.trim().isNotEmpty) line.trim(),
-      ].join('\n');
+    for (final line in lines)
+      if (line.trim().isNotEmpty) line.trim(),
+  ].join('\n');
 
   Future<Recipe> addRecipe({
     required String title,
@@ -1253,7 +1384,7 @@ class LogRepository {
     DateTime? at,
   }) async {
     final recipe = Recipe(
-      id: _newId(),
+      id: newId(),
       title: title,
       source: source,
       ingredients: ingredients,
@@ -1261,7 +1392,9 @@ class LogRepository {
       notes: notes,
       createdAt: at ?? DateTime.now(),
     );
-    await _db.into(_db.recipeRows).insert(
+    await _db
+        .into(_db.recipeRows)
+        .insert(
           RecipeRowsCompanion.insert(
             id: recipe.id,
             title: recipe.title,
@@ -1276,8 +1409,9 @@ class LogRepository {
   }
 
   Future<void> updateRecipe(Recipe recipe) async {
-    await (_db.update(_db.recipeRows)..where((t) => t.id.equals(recipe.id)))
-        .write(
+    await (_db.update(
+      _db.recipeRows,
+    )..where((t) => t.id.equals(recipe.id))).write(
       RecipeRowsCompanion(
         title: Value(recipe.title),
         source: Value(recipe.source),
@@ -1289,9 +1423,9 @@ class LogRepository {
   }
 
   Future<List<Recipe>> recipes() async {
-    final rows = await (_db.select(_db.recipeRows)
-          ..orderBy([(t) => OrderingTerm.asc(t.title)]))
-        .get();
+    final rows = await (_db.select(
+      _db.recipeRows,
+    )..orderBy([(t) => OrderingTerm.asc(t.title)])).get();
     return rows.map(_recipeFromRow).toList();
   }
 
@@ -1340,177 +1474,88 @@ class LogRepository {
   }
 
   Stream<TodayData> watchTodayData() {
-    late StreamController<TodayData> controller;
-    List<SymptomEntry>? symptoms;
-    List<MealEntry>? meals;
-    List<MedicationEntry>? medications;
-    List<FavoriteItem>? favorites;
-    List<VitalsEntry>? vitals;
-    List<MedicationSchedule>? schedules;
-
-    void emitIfReady() {
-      if (symptoms != null &&
-          meals != null &&
-          medications != null &&
-          favorites != null &&
-          vitals != null &&
-          schedules != null &&
-          !controller.isClosed) {
+    return combineWatch6(
+      watchSymptoms(),
+      watchMeals(),
+      watchMedications(),
+      watchFavorites(),
+      watchVitals(),
+      watchMedicationSchedules(),
+      (symptoms, meals, medications, favorites, vitals, schedules) {
         final now = DateTime.now();
-        bool isToday(DateTime t) =>
-            t.year == now.year && t.month == now.month && t.day == now.day;
+        bool isToday(DateTime t) => dayOf(t) == dayOf(now);
         final allTimes = [
-          for (final e in symptoms!) e.timestamp,
-          for (final e in meals!) e.timestamp,
-          for (final e in medications!) e.timestamp,
-          for (final e in vitals!) e.timestamp,
+          for (final e in symptoms) e.timestamp,
+          for (final e in meals) e.timestamp,
+          for (final e in medications) e.timestamp,
+          for (final e in vitals) e.timestamp,
         ];
         final findings = PatternDetector().detect(
-          symptoms: symptoms!,
-          meals: meals!,
+          symptoms: symptoms,
+          meals: meals,
         );
-        controller.add(
-          TodayData(
-            todaySymptoms: symptoms!
-                .where((e) => isToday(e.timestamp))
-                .toList(),
-            todayMeals: meals!.where((e) => isToday(e.timestamp)).toList(),
-            todayMedications: medications!
-                .where((e) => isToday(e.timestamp))
-                .toList(),
-            lastSymptom: symptoms!.isEmpty ? null : symptoms!.first,
-            lastMeal: meals!.isEmpty ? null : meals!.first,
-            streak: StreakCalculator.currentStreak(allTimes, now: now),
+        return TodayData(
+          todaySymptoms:
+              symptoms.where((e) => isToday(e.timestamp)).toList(),
+          todayMeals: meals.where((e) => isToday(e.timestamp)).toList(),
+          todayMedications:
+              medications.where((e) => isToday(e.timestamp)).toList(),
+          lastSymptom: symptoms.isEmpty ? null : symptoms.first,
+          lastMeal: meals.isEmpty ? null : meals.first,
+          streak: StreakCalculator.currentStreak(allTimes, now: now),
+          findings: findings,
+          digest: buildWeeklyDigest(
+            symptoms: symptoms,
+            meals: meals,
             findings: findings,
-            digest: buildWeeklyDigest(
-              symptoms: symptoms!,
-              meals: meals!,
-              findings: findings,
-              now: now,
-            ),
-            favorites: favorites!,
-            hasHistory: allTimes.isNotEmpty,
-            recentVitals: vitals!.take(5).toList(),
-            dueDoses: computeDueList(
-              schedules: schedules!,
-              medicationLogs: medications!,
-              now: now,
-            ),
-            glutenFreeDays: StreakCalculator.daysSinceLastGlutenSlip(
-              meals!
-                  .where((m) => !m.glutenFree)
-                  .map((m) => m.timestamp),
-              now: now,
-            ),
+            now: now,
+          ),
+          favorites: favorites,
+          hasHistory: allTimes.isNotEmpty,
+          recentVitals: vitals.take(5).toList(),
+          dueDoses: computeDueList(
+            schedules: schedules,
+            medicationLogs: medications,
+            now: now,
+          ),
+          glutenFreeDays: StreakCalculator.daysSinceLastGlutenSlip(
+            meals.where((m) => !m.glutenFree).map((m) => m.timestamp),
+            now: now,
           ),
         );
-      }
-    }
-
-    StreamSubscription? sub1, sub2, sub3, sub4, sub5, sub6;
-
-    controller = StreamController<TodayData>(
-      onListen: () {
-        sub1 = watchSymptoms().listen((s) {
-          symptoms = s;
-          emitIfReady();
-        }, onError: controller.addError);
-        sub2 = watchMeals().listen((m) {
-          meals = m;
-          emitIfReady();
-        }, onError: controller.addError);
-        sub3 = watchMedications().listen((med) {
-          medications = med;
-          emitIfReady();
-        }, onError: controller.addError);
-        sub4 = watchFavorites().listen((f) {
-          favorites = f;
-          emitIfReady();
-        }, onError: controller.addError);
-        sub5 = watchVitals().listen((v) {
-          vitals = v;
-          emitIfReady();
-        }, onError: controller.addError);
-        sub6 = watchMedicationSchedules().listen((s) {
-          schedules = s;
-          emitIfReady();
-        }, onError: controller.addError);
-      },
-      onCancel: () {
-        sub1?.cancel();
-        sub2?.cancel();
-        sub3?.cancel();
-        sub4?.cancel();
-        sub5?.cancel();
-        sub6?.cancel();
       },
     );
-
-    return controller.stream;
   }
 
   Stream<InsightsData> watchInsightsData() {
-    late StreamController<InsightsData> controller;
-    List<SymptomEntry>? symptoms;
-    List<MealEntry>? meals;
-    List<MedicationEntry>? medications;
-
-    void emitIfReady() {
-      if (symptoms != null &&
-          meals != null &&
-          medications != null &&
-          !controller.isClosed) {
+    return combineWatch3(
+      watchSymptoms(),
+      watchMeals(),
+      watchMedications(),
+      (symptoms, meals, medications) {
         final findings = PatternDetector().detect(
-          symptoms: symptoms!,
-          meals: meals!,
+          symptoms: symptoms,
+          meals: meals,
         );
-        final episodes = symptoms!
+        final episodes = symptoms
             .where((s) => s.severity >= PatternDetector.minSeverity)
             .length;
         final allTimes = [
-          for (final e in symptoms!) e.timestamp,
-          for (final e in meals!) e.timestamp,
-          for (final e in medications!) e.timestamp,
+          for (final e in symptoms) e.timestamp,
+          for (final e in meals) e.timestamp,
+          for (final e in medications) e.timestamp,
         ];
-        controller.add(
-          InsightsData(
-            findings: findings,
-            symptomCount: symptoms!.length,
-            mealCount: meals!.length,
-            episodeCount: episodes,
-            weekCounts: StreakCalculator.countsPerDay(allTimes, days: 7),
-            symptoms: symptoms!,
-            meals: meals!,
-            medications: medications!,
-          ),
+        return InsightsData(
+          findings: findings,
+          symptomCount: symptoms.length,
+          mealCount: meals.length,
+          episodeCount: episodes,
+          weekCounts: StreakCalculator.countsPerDay(allTimes, days: 7),
+          symptoms: symptoms,
+          meals: meals,
+          medications: medications,
         );
-      }
-    }
-
-    StreamSubscription? sub1, sub2, sub3;
-
-    controller = StreamController<InsightsData>(
-      onListen: () {
-        sub1 = watchSymptoms().listen((s) {
-          symptoms = s;
-          emitIfReady();
-        }, onError: controller.addError);
-        sub2 = watchMeals().listen((m) {
-          meals = m;
-          emitIfReady();
-        }, onError: controller.addError);
-        sub3 = watchMedications().listen((med) {
-          medications = med;
-          emitIfReady();
-        }, onError: controller.addError);
-      },
-      onCancel: () {
-        sub1?.cancel();
-        sub2?.cancel();
-        sub3?.cancel();
       },
     );
-
-    return controller.stream;
   }
 }

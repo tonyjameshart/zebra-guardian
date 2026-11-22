@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -16,9 +18,7 @@ import '../evidence/doctor_report_pdf.dart';
 import '../evidence/fhir_export_service.dart';
 import '../evidence/report_language.dart';
 import '../evidence/research_export_service.dart';
-import '../import/document_import.dart';
 import '../import/mychart_care_team.dart';
-import '../import/universal_import_page.dart';
 import 'backup_section.dart';
 import 'care_team.dart';
 import 'doctor_report_pdf_page.dart';
@@ -40,9 +40,28 @@ EvidenceExportKind _kindFor(_ExportFormat format) => switch (format) {
 /// both, defaulting to the app language); the MyChart import entry
 /// point lives here next to the saved care team list.
 class CarePage extends StatefulWidget {
-  const CarePage({super.key, required this.repository});
+  const CarePage({
+    super.key,
+    required this.repository,
+    this.settingsRepository,
+    this.demoDataActive = false,
+  });
 
   final LogRepository repository;
+
+  /// The real store's repository, passed when [repository] is
+  /// the sandboxed demo-data store: entitlement and billing
+  /// always live in the real store, even while demo data is on
+  /// screen (2026-11-10). Before this, the Care tab read its
+  /// entitlement from the data store, so in demo mode a real
+  /// Plus user read as Free here, and the Plus page opened from
+  /// this tab would have recorded a real purchase's entitlement
+  /// into the demo store instead of the real one.
+  final LogRepository? settingsRepository;
+
+  /// True while the shell is showing the sandboxed demo
+  /// dataset; exports built here are stamped as demo data.
+  final bool demoDataActive;
 
   @override
   State<CarePage> createState() => _CarePageState();
@@ -62,18 +81,51 @@ class _CarePageState extends State<CarePage> {
   /// preview matches the text export it came from.
   ReportLanguage _builtReportLanguage = ReportLanguage.english;
 
+  /// Settings, entitlement, and billing read and write the
+  /// real store even when this page is showing demo data.
+  LogRepository get _settings => widget.settingsRepository ?? widget.repository;
+
+  StreamSubscription<String?>? _tierSub;
+  StreamSubscription<String?>? _demoEnabledSub;
+  StreamSubscription<String?>? _demoTierSub;
+  PackDemoState _demoState = const PackDemoState();
+
   @override
   void initState() {
     super.initState();
-    widget.repository.getSetting(kEntitlementTierKey).then((tier) {
+    _tierSub = _settings.watchSetting(kEntitlementTierKey).listen((tier) {
       if (!mounted) return;
       setState(() {
         _entitlement = Entitlement(tier: EntitlementTier.fromStorage(tier));
       });
     });
+    _demoEnabledSub = _settings.watchSetting(kDemoModeEnabledKey).listen((v) {
+      if (!mounted) return;
+      setState(() {
+        _demoState = _demoState.copyWith(enabled: v == 'true');
+      });
+    });
+    _demoTierSub = _settings.watchSetting(kDemoTierKey).listen((v) {
+      if (!mounted) return;
+      setState(() {
+        _demoState = _demoState.copyWith(tier: DemoTier.fromStorage(v));
+      });
+    });
   }
 
-  bool get _formatLocked => !canUseExport(_entitlement, _kindFor(_format));
+  @override
+  void dispose() {
+    _tierSub?.cancel();
+    _demoEnabledSub?.cancel();
+    _demoTierSub?.cancel();
+    super.dispose();
+  }
+
+  bool get _formatLocked => !canUseExportWithDemo(
+    _entitlement,
+    _kindFor(_format),
+    demo: _demoState,
+  );
 
   ReportLanguage get _effectiveReportLanguage =>
       _reportLanguage ??
@@ -81,18 +133,10 @@ class _CarePageState extends State<CarePage> {
           ? ReportLanguage.spanish
           : ReportLanguage.english);
 
-  Future<void> _openPlus() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => PlusPage(repository: widget.repository),
-      ),
-    );
-    final tier = await widget.repository.getSetting(kEntitlementTierKey);
-    if (!mounted) return;
-    setState(() {
-      _entitlement = Entitlement(tier: EntitlementTier.fromStorage(tier));
-    });
-  }
+  // The entitlement watcher in initState picks up any purchase made on
+  // the Plus page; nothing to re-read here.
+  Future<void> _openPlus() =>
+      PlusPage.open(context, settings: _settings, demoState: _demoState);
 
   List<SymptomEntry> _lastSymptoms = const [];
   List<MealEntry> _lastMeals = const [];
@@ -138,6 +182,7 @@ class _CarePageState extends State<CarePage> {
             findings: findings,
             now: now,
           ),
+          demoData: widget.demoDataActive,
         );
       case _ExportFormat.fhirJson:
         result = const FhirExportService().buildBundleJson(
@@ -147,6 +192,7 @@ class _CarePageState extends State<CarePage> {
           vitals: vitals,
           findings: findings,
           generatedAt: now,
+          demoData: widget.demoDataActive,
         );
       case _ExportFormat.researchCsv:
         result = const ResearchExportService().buildResearchCsv(
@@ -179,6 +225,7 @@ class _CarePageState extends State<CarePage> {
           findingsCount: findings.length,
           fhirResourceCounts: counts,
           generatedAt: now,
+          demoData: widget.demoDataActive,
         );
     }
 
@@ -204,11 +251,12 @@ class _CarePageState extends State<CarePage> {
         meals: _lastMeals,
         findings: _lastFindings,
       ),
+      demoData: widget.demoDataActive,
     );
     final bytes = await buildDoctorReportPdf(model);
     if (!mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => DoctorReportPdfPage(bytes: bytes)),
+      MaterialPageRoute<void>(builder: (_) => DoctorReportPdfPage(bytes: bytes)),
     );
   }
 
@@ -219,25 +267,6 @@ class _CarePageState extends State<CarePage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(context.strings.copiedSnack(_formatLabel(context.strings))),
-      ),
-    );
-  }
-
-  Future<void> _openImport() async {
-    final result = await Navigator.of(context).push<UniversalImportResult>(
-      MaterialPageRoute(
-        builder: (_) => UniversalImportPage(repository: widget.repository),
-      ),
-    );
-    if (!mounted || result == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          result.careTeam > 0
-              ? context.strings
-                  .importedSnack(result.medications, result.careTeam)
-              : context.strings.importedMedicationsSnack(result.medications),
-        ),
       ),
     );
   }
@@ -257,21 +286,11 @@ class _CarePageState extends State<CarePage> {
     final theme = Theme.of(context);
     final s = context.strings;
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, pageBottomInset(context, AppSpacing.lg)),
       children: [
         Text(s.careTitle, style: theme.textTheme.headlineSmall),
         const SizedBox(height: AppSpacing.sm),
         Text(s.careBody),
-        const SizedBox(height: AppSpacing.md),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.upload_file),
-            title: Text(s.importFromMychart),
-            subtitle: Text(s.importCardBody),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _openImport,
-          ),
-        ),
         // Demo builds only: the seeded celiac resources directory
         // (Book 1, Appendix B), bundled with the demo flavors and
         // readable fully offline (demo-build-spec.md section 7).
@@ -287,7 +306,7 @@ class _CarePageState extends State<CarePage> {
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
+                MaterialPageRoute<void>(
                   builder: (_) => const CeliacResourcesPage(),
                 ),
               ),
@@ -365,6 +384,10 @@ class _CarePageState extends State<CarePage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(s.plusLockedBody),
+                  if (_demoState.enabled) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(s.careDemoTierHint),
+                  ],
                   const SizedBox(height: AppSpacing.sm),
                   FilledButton.icon(
                     onPressed: _openPlus,
@@ -421,7 +444,10 @@ class _CarePageState extends State<CarePage> {
         const Divider(height: 48),
         _careTeamSection(context),
         const Divider(height: 48),
-        BackupSection(repository: widget.repository),
+        BackupSection(
+          repository: widget.repository,
+          demoDataActive: widget.demoDataActive,
+        ),
       ],
     );
   }

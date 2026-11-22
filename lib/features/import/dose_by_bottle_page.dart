@@ -100,7 +100,7 @@ class _DoseByBottlePageState extends State<DoseByBottlePage> {
 
   void _reviewAsImport() {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => UniversalImportPage(
           repository: widget.repository,
           initialSource: ImportSource.pillBottle,

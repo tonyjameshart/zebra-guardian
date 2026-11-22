@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/database/log_repository.dart';
+import '../../core/time_utils.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 
@@ -26,11 +27,6 @@ class PrivacyPage extends StatelessWidget {
         _ => s.privacyOutcomeFailed,
       };
 
-  static String _when(DateTime t) =>
-      '${t.year}-${t.month.toString().padLeft(2, '0')}-'
-      '${t.day.toString().padLeft(2, '0')} '
-      '${t.hour.toString().padLeft(2, '0')}:'
-      '${t.minute.toString().padLeft(2, '0')}';
 
   Future<void> _export(BuildContext context, List<NetworkCallRow> calls) async {
     final s = context.strings;
@@ -38,7 +34,7 @@ class PrivacyPage extends StatelessWidget {
       s.privacyTitle,
       '',
       for (final call in calls)
-        '${_when(call.at)}  ${call.detail}  '
+        '${formatDateTimeYmdHm(call.at)}  ${call.detail}  '
             '${_outcomeLabel(s, call.outcome)}'
             '${call.responseBytes == null ? '' : '  ${s.privacyResponseBytes(call.responseBytes!)}'}',
     ];
@@ -71,7 +67,7 @@ class PrivacyPage extends StatelessWidget {
           final allBarcode =
               calls.every((c) => c.endpointClass == 'barcode_lookup');
           return ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, pageBottomInset(context, AppSpacing.lg)),
             children: [
               Text(s.privacyBody),
               const SizedBox(height: AppSpacing.sm),
@@ -98,7 +94,7 @@ class PrivacyPage extends StatelessWidget {
                     leading: const Icon(Icons.barcode_reader),
                     title: Text(call.detail),
                     subtitle: Text(
-                      '${_when(call.at)} · ${_outcomeLabel(s, call.outcome)}'
+                      '${formatDateTimeYmdHm(call.at)} · ${_outcomeLabel(s, call.outcome)}'
                       '${call.responseBytes == null ? '' : ' · ${s.privacyResponseBytes(call.responseBytes!)}'}',
                     ),
                   ),

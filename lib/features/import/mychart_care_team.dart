@@ -16,7 +16,8 @@
 ///
 /// Pure function over lines, fixture-testable like the medications
 /// parser. Roles assigned here are canonical data values
-/// ([pcpRole], [prescriberRole], or the specialty text as printed).
+/// ([pcpRole], [prescriberRole], [pharmacyRole], or the specialty text
+/// as printed).
 library;
 
 /// Canonical role for the provider named as PCP in the print header.
@@ -25,6 +26,9 @@ const String pcpRole = 'Primary care provider';
 /// Canonical role for a provider known only as a medication's
 /// prescriber.
 const String prescriberRole = 'Prescriber';
+
+/// Canonical role for a dispensing pharmacy (v17).
+const String pharmacyRole = 'Pharmacy';
 
 class ParsedCareTeamMember {
   const ParsedCareTeamMember({

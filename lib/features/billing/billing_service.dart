@@ -155,6 +155,16 @@ class BillingService {
       productId: product,
       updatedAt: updated == null ? null : DateTime.tryParse(updated),
     );
+    // Owner override (see kForceLifetimeEntitlement): upgrade
+    // the in-memory entitlement to Lifetime at read time. The
+    // persisted record is left exactly as it was.
+    if (kForceLifetimeEntitlement) {
+      _entitlement = Entitlement(
+        tier: EntitlementTier.lifetime,
+        productId: kLifetimeProductId,
+        updatedAt: _entitlement.updatedAt,
+      );
+    }
     _sub ??= gateway.purchaseUpdates.listen(_onPurchases);
     return _entitlement;
   }

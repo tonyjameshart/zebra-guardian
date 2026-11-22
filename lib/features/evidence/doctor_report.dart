@@ -5,8 +5,7 @@ import 'package:zebra_guardian/core/patterns/pattern_detector.dart';
 import 'report_language.dart';
 
 /// Builds the Doctor Report as markdown: a plain-language summary of what
-/// was logged and the candidate patterns detected, ready to print or to
-/// feed the FHIR R4 exporter (evidence layer).
+/// was logged and the candidate patterns detected, ready to print.
 ///
 /// The report presents patterns for the care team to consider. It never
 /// diagnoses and never recommends treatment.
@@ -23,6 +22,7 @@ String buildDoctorReport({
   required DateTime generatedAt,
   ReportLanguage language = ReportLanguage.english,
   WeeklyDigest? digest,
+  bool demoData = false,
 }) {
   return language.parts
       .map(
@@ -34,6 +34,7 @@ String buildDoctorReport({
           findings: findings,
           generatedAt: generatedAt,
           digest: digest,
+          demoData: demoData,
         ),
       )
       .join('\n---\n\n');
@@ -47,6 +48,7 @@ String _buildOne(
   required List<PatternFinding> findings,
   required DateTime generatedAt,
   WeeklyDigest? digest,
+  bool demoData = false,
 }) {
   final episodes =
       symptoms.where((e) => e.severity >= PatternDetector.minSeverity).length;
@@ -62,6 +64,11 @@ String _buildOne(
     ..writeln('- ${s.episodesLine(episodes)}')
     ..writeln('- ${s.mealsLogged(meals.length)}')
     ..writeln();
+  if (demoData) {
+    buffer
+      ..writeln('**${s.demoDataBanner}**')
+      ..writeln();
+  }
   if (digest != null) {
     buffer
       ..writeln('## ${s.digestTitle}')

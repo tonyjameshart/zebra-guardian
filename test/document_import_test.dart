@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zebra_guardian/features/import/document_import.dart';
+import 'package:zebra_guardian/features/import/mychart_care_team.dart';
 
 /// Generic document import (v17 change set 1): the classifier, the
 /// summary medication-section path, the loose care-team pass, and

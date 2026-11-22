@@ -57,17 +57,31 @@ const _lifetimeProduct = StoreProduct(
 );
 
 void main() {
+  // While kForceLifetimeEntitlement is on (owner override,
+  // 2026-11-12), resolution returns Lifetime for every input;
+  // the store-truth expectations revive when it flips off.
   group('entitlement resolution', () {
     test('no purchases is free', () {
-      expect(resolveEntitlement(const []).tier, EntitlementTier.free);
-      expect(resolveEntitlement(const []).isPlus, isFalse);
+      final e = resolveEntitlement(const []);
+      if (kForceLifetimeEntitlement) {
+        expect(e.tier, EntitlementTier.lifetime);
+        expect(e.isPlus, isTrue);
+      } else {
+        expect(e.tier, EntitlementTier.free);
+        expect(e.isPlus, isFalse);
+      }
     });
 
     test('yearly subscription is Plus', () {
       final e = resolveEntitlement(const [kPlusYearlyProductId]);
-      expect(e.tier, EntitlementTier.plus);
-      expect(e.isPlus, isTrue);
-      expect(e.isLifetime, isFalse);
+      if (kForceLifetimeEntitlement) {
+        expect(e.tier, EntitlementTier.lifetime);
+        expect(e.isLifetime, isTrue);
+      } else {
+        expect(e.tier, EntitlementTier.plus);
+        expect(e.isPlus, isTrue);
+        expect(e.isLifetime, isFalse);
+      }
     });
 
     test('lifetime wins over yearly', () {
@@ -81,7 +95,9 @@ void main() {
     test('unknown products do not unlock anything', () {
       expect(
         resolveEntitlement(const ['something_else']).tier,
-        EntitlementTier.free,
+        kForceLifetimeEntitlement
+            ? EntitlementTier.lifetime
+            : EntitlementTier.free,
       );
     });
   });
@@ -128,25 +144,42 @@ void main() {
     final gateway = FakeGateway(products: const [_plusProduct]);
     final service = BillingService(repository: repository, gateway: gateway);
     await service.start();
-    expect(service.entitlement.tier, EntitlementTier.free);
+    expect(
+      service.entitlement.tier,
+      kForceLifetimeEntitlement
+          ? EntitlementTier.lifetime
+          : EntitlementTier.free,
+    );
 
     await gateway.buy(_plusProduct);
     // Let the purchase stream deliver.
     await Future<void>.delayed(const Duration(milliseconds: 50));
-    expect(service.entitlement.tier, EntitlementTier.plus);
+    expect(
+      service.entitlement.tier,
+      kForceLifetimeEntitlement
+          ? EntitlementTier.lifetime
+          : EntitlementTier.plus,
+    );
     expect(
       await repository.getSetting(kEntitlementTierKey),
-      'plus',
+      kForceLifetimeEntitlement ? 'lifetime' : 'plus',
     );
     expect(
       await repository.getSetting(kEntitlementProductKey),
-      kPlusYearlyProductId,
+      kForceLifetimeEntitlement
+          ? kLifetimeProductId
+          : kPlusYearlyProductId,
     );
 
     // A fresh service (a new app launch) reloads the entitlement.
     final reloaded = BillingService(repository: repository, gateway: gateway);
     await reloaded.start();
-    expect(reloaded.entitlement.tier, EntitlementTier.plus);
+    expect(
+      reloaded.entitlement.tier,
+      kForceLifetimeEntitlement
+          ? EntitlementTier.lifetime
+          : EntitlementTier.plus,
+    );
     await service.dispose();
     await reloaded.dispose();
     await db.close();
@@ -169,10 +202,17 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Restore Purchases'), findsOneWidget);
-    expect(find.text('Buy Plus, yearly'), findsOneWidget);
-    expect(find.text('Buy Plus, lifetime'), findsOneWidget);
+    if (kForceLifetimeEntitlement) {
+      // Owner override: the page renders its owned state and
+      // offers no purchase cards at all.
+      expect(find.text('Buy Plus, yearly'), findsNothing);
+      expect(find.text('Buy Plus, lifetime'), findsNothing);
+    } else {
+      expect(find.text('Buy Plus, yearly'), findsOneWidget);
+      expect(find.text('Buy Plus, lifetime'), findsOneWidget);
     expect(find.text('\$29.99'), findsOneWidget);
     expect(find.text('\$99.00'), findsOneWidget);
+    }
     await db.close();
   });
 
@@ -194,10 +234,18 @@ void main() {
       find.textContaining('Purchases are only available in the store version'),
       findsOneWidget,
     );
-    final buyButton = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Buy Plus, yearly'),
-    );
-    expect(buyButton.onPressed, isNull);
+    if (kForceLifetimeEntitlement) {
+      // Owned state: no buy button exists to be disabled.
+      expect(
+        find.widgetWithText(FilledButton, 'Buy Plus, yearly'),
+        findsNothing,
+      );
+    } else {
+      final buyButton = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Buy Plus, yearly'),
+      );
+      expect(buyButton.onPressed, isNull);
+    }
     await db.close();
   });
 }

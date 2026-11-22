@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zebra_guardian/core/database/app_database.dart';
 import 'package:zebra_guardian/core/database/log_repository.dart';
 import 'package:zebra_guardian/core/models/log_entries.dart';
+import 'package:zebra_guardian/core/time_utils.dart';
 import 'package:zebra_guardian/features/medications/medication_schedule.dart';
 
 void main() {
@@ -123,6 +124,63 @@ void main() {
       );
       expect(doses, hasLength(1));
       expect(doses.single.state, DoseState.skipped);
+    });
+
+    test('invalid times are skipped, never silently normalised', () {
+      // "25:99" used to wrap forward into a real (wrong) dose time
+      // via DateTime overflow; it must now produce no dose at all.
+      final doses = computeDueList(
+        schedules: [
+          schedule('Midodrine', ['25:99', '08:00']),
+          schedule('Other', ['24:00', '12:60', '99:99']),
+        ],
+        medicationLogs: const [],
+        now: now,
+      );
+      expect(doses, hasLength(1));
+      expect(doses.single.schedule.name, 'Midodrine');
+      expect(doses.single.scheduledAt, DateTime(2026, 11, 1, 8, 0));
+      expect(doses.single.state, DoseState.due);
+    });
+
+    test('a schedule with only invalid times yields no doses', () {
+      final doses = computeDueList(
+        schedules: [schedule('Bad', ['25:99'])],
+        medicationLogs: const [],
+        now: now,
+      );
+      expect(doses, isEmpty);
+    });
+
+    test('boundary times 00:00 and 23:59 still work', () {
+      final doses = computeDueList(
+        schedules: [schedule('Midodrine', ['00:00', '23:59'])],
+        medicationLogs: const [],
+        now: now,
+      );
+      expect(doses.map((d) => d.scheduledAt), [
+        DateTime(2026, 11, 1, 0, 0),
+        DateTime(2026, 11, 1, 23, 59),
+      ]);
+      expect(doses.map((d) => d.state), [
+        DoseState.due,
+        DoseState.upcoming,
+      ]);
+    });
+  });
+
+  group('medication time validation', () {
+    test('parseHHMM rejects out-of-range times', () {
+      for (final bad in ['25:99', '24:00', '12:60', '99:99']) {
+        expect(parseHHMM(bad), isNull, reason: bad);
+      }
+    });
+
+    test('parseHHMM keeps valid times, including boundaries', () {
+      expect(parseHHMM('00:00'), (hour: 0, minute: 0));
+      expect(parseHHMM('8:00'), (hour: 8, minute: 0));
+      expect(parseHHMM('08:00'), (hour: 8, minute: 0));
+      expect(parseHHMM('23:59'), (hour: 23, minute: 59));
     });
   });
 }

@@ -14,7 +14,12 @@ android {
         applicationId = "com.zebraguardians.zebra_guardian"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
+        // 16 (2026-11-12): the tile is Zara's face, the voice-log
+        // button (tile tap auto-starts recording); Retry/Discard
+        // row moved inside the round safe area.
+        // 15: voice log as the first screen + round-aware
+        // scrolling quick-log list. Was 14 when first sideloaded.
+        versionCode = 16
         versionName = "1.1.0"
     }
 
@@ -56,8 +61,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
@@ -68,6 +76,10 @@ dependencies {
     implementation(
         "androidx.wear.watchface:watchface-complications-data-source-ktx:1.2.1"
     )
+    // WearableRecyclerView + WearableLinearLayoutManager: the
+    // round-aware scrolling list (edge centering + rotary input)
+    // behind the Quick-Log scroll-select fix, 2026-11-12.
+    implementation("androidx.wear:wear:1.3.0")
     implementation("com.google.android.gms:play-services-wearable:18.1.0")
     implementation("com.google.guava:guava:32.1.2-android")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")

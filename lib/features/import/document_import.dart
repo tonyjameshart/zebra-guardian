@@ -179,9 +179,6 @@ ParsedCareTeamMember? pharmacyContactFromLines(List<String> rawLines) {
   return null;
 }
 
-/// Canonical care-team role for a dispensing pharmacy (v17).
-const String pharmacyRole = 'Pharmacy';
-
 /// Runs the right parsers for a generic document and returns what
 /// they found, in the shared shapes the review screen consumes.
 ({List<ParsedMedication> medications, List<ParsedCareTeamMember> careTeam})

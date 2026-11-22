@@ -1,4 +1,5 @@
 import '../models/log_entries.dart';
+import '../time_utils.dart';
 import 'pattern_detector.dart';
 
 /// The weekly plain-language digest (v17): a small, fixed-shape
@@ -45,7 +46,7 @@ WeeklyDigest buildWeeklyDigest({
   int days = 7,
 }) {
   final today = now ?? DateTime.now();
-  final startOfToday = DateTime(today.year, today.month, today.day);
+  final startOfToday = dayOf(today);
   final start = startOfToday.subtract(Duration(days: days - 1));
   bool inWindow(DateTime t) =>
       !t.isBefore(start) && t.isBefore(startOfToday.add(const Duration(days: 1)));
@@ -53,7 +54,9 @@ WeeklyDigest buildWeeklyDigest({
   return WeeklyDigest(
     days: days,
     symptomCount: windowSymptoms.length,
-    flareCount: windowSymptoms.where((s) => s.severity >= 3).length,
+    flareCount: windowSymptoms
+        .where((s) => s.severity >= PatternDetector.minSeverity)
+        .length,
     mealCount: meals.where((m) => inWindow(m.timestamp)).length,
     topFinding: findings.isEmpty ? null : findings.first,
   );

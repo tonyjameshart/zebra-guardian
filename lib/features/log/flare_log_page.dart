@@ -11,9 +11,14 @@
 /// 4. Tell me what happened: a voice field (typing equally welcome).
 /// 5. When: Now, or Earlier today. Then one 56dp Save.
 ///
-/// Saving with no symptom picked logs the feeling itself as the
-/// symptom (canonical values 'Feeling okay' / 'Feeling not great' /
-/// 'Feeling bad'), so a check-in is never blocked by vocabulary.
+/// Symptoms are multi-select (2026-11-07): a flare rarely travels
+/// alone. Saving logs ONE entry per picked symptom — same moment,
+/// severity, notes and photo — so storage, patterns, digests and
+/// reports keep their one-symptom-per-entry shape and simply see
+/// each symptom. Saving with no symptom picked logs the feeling
+/// itself as the symptom (canonical values 'Feeling okay' /
+/// 'Feeling not great' / 'Feeling bad'), so a check-in is never
+/// blocked by vocabulary.
 library;
 
 import 'dart:async';
@@ -27,6 +32,7 @@ import '../../core/models/allergy_profile.dart';
 import '../../core/photos/photo_store.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
+import '../../theme/zara_alive.dart';
 import '../packs/condition_pack.dart';
 import '../voice/voice_text_field.dart';
 import 'photo_attach_field.dart';
@@ -45,7 +51,10 @@ class _FlareLogPageState extends State<FlareLogPage> {
   /// open this page because something is wrong.
   int _feeling = 1;
   int _severity = 3;
-  String? _symptom; // canonical English, as stored
+
+  /// Picked symptoms, canonical English as stored. A set, not a
+  /// single value: the user can pick every symptom that applies.
+  final Set<String> _symptoms = {};
   bool _earlierToday = false;
 
   /// An optional photo for the check-in (v17 change set 2): attach
@@ -97,7 +106,15 @@ class _FlareLogPageState extends State<FlareLogPage> {
       [s.feelingOkay, s.feelingNotGreat, s.feelingBad];
 
   Future<void> _save(AppStrings s) async {
-    final symptom = _symptom ?? _feelingSymptoms[_feeling];
+    // One entry per picked symptom, in the pack's display order so
+    // simultaneous entries read consistently everywhere they list.
+    final pack = packById(_profile.packId);
+    final picked = [
+      for (final option in pack.symptomOptions)
+        if (_symptoms.contains(option)) option,
+    ];
+    final symptomsToLog =
+        picked.isEmpty ? [_feelingSymptoms[_feeling]] : picked;
     final feelingLabel = _feelingLabels(s)[_feeling];
     final extra = _notesController.text.trim();
     final notes = [
@@ -113,15 +130,18 @@ class _FlareLogPageState extends State<FlareLogPage> {
       final stored = await PhotoStore(widget.repository).savePhoto(bytes);
       photoId = stored?.id;
     }
-    await widget.repository.logSymptom(
-      symptom: symptom,
-      severity: _severity,
-      notes: notes,
-      photoId: photoId,
-      at: _earlierToday
-          ? DateTime(now.year, now.month, now.day, 9)
-          : now,
-    );
+    final at = _earlierToday
+        ? DateTime(now.year, now.month, now.day, 9)
+        : now;
+    for (final symptom in symptomsToLog) {
+      await widget.repository.logSymptom(
+        symptom: symptom,
+        severity: _severity,
+        notes: notes,
+        photoId: photoId,
+        at: at,
+      );
+    }
     if (!mounted) return;
     announceForScreenReader(context, s.checkInSaved(feelingLabel));
     ScaffoldMessenger.of(context).showSnackBar(
@@ -139,7 +159,7 @@ class _FlareLogPageState extends State<FlareLogPage> {
     return Scaffold(
       appBar: AppBar(title: Text(s.flareTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, pageBottomInset(context, AppSpacing.lg)),
         children: [
           Text(s.howDoYouFeel, style: theme.textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.md),
@@ -177,13 +197,36 @@ class _FlareLogPageState extends State<FlareLogPage> {
                   label: Text(
                     spanish ? pack.symptomLabelEs(i) : pack.symptomOptions[i],
                   ),
-                  selected: _symptom == pack.symptomOptions[i],
-                  onSelected: (selected) => setState(
-                    () => _symptom =
-                        selected ? pack.symptomOptions[i] : null,
-                  ),
+                  selected: _symptoms.contains(pack.symptomOptions[i]),
+                  onSelected: (selected) => setState(() {
+                    if (selected) {
+                      _symptoms.add(pack.symptomOptions[i]);
+                    } else {
+                      _symptoms.remove(pack.symptomOptions[i]);
+                    }
+                  }),
                 ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          // Zara mirrors the check-in as it is tapped together:
+          // every picked symptom shows on her, at the strength
+          // picked below. She feels it with you; the chips remain
+          // the record.
+          Center(
+            child: ZaraAlive(
+              size: 120,
+              symptoms: _symptoms,
+              symptomLabels: [
+                for (final picked in _symptoms)
+                  if (pack.symptomOptions.contains(picked))
+                    spanish
+                        ? pack.symptomLabelEs(
+                            pack.symptomOptions.indexOf(picked))
+                        : picked,
+              ],
+              severity: _severity,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Text(s.flareSeverity, style: theme.textTheme.titleMedium),
@@ -283,7 +326,7 @@ class _FlareLogPageState extends State<FlareLogPage> {
               Icon(
                 icon,
                 size: 32,
-                color: selected ? Colors.white : scheme.onSurface,
+                color: selected ? tokens.onTerracotta : scheme.onSurface,
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
@@ -291,7 +334,7 @@ class _FlareLogPageState extends State<FlareLogPage> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : scheme.onSurface,
+                  color: selected ? tokens.onTerracotta : scheme.onSurface,
                 ),
               ),
             ],

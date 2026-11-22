@@ -5,6 +5,7 @@
 library;
 
 import '../../core/models/log_entries.dart';
+import '../../core/time_utils.dart';
 
 /// What the label check on a medication says, as recorded by the user.
 /// This is the user's own record of what they verified with the
@@ -127,12 +128,13 @@ List<DueDose> computeDueList({
   for (final schedule in schedules) {
     if (!schedule.active) continue;
     for (final time in schedule.times) {
-      final parts = time.split(':');
-      if (parts.length != 2) continue;
-      final hour = int.tryParse(parts[0]);
-      final minute = int.tryParse(parts[1]);
-      if (hour == null || minute == null) continue;
-      final scheduledAt = DateTime(now.year, now.month, now.day, hour, minute);
+      final parsed = parseHHMM(time);
+      // Out-of-range times ("25:99") parse to null and are skipped
+      // here: they never reach the DateTime below, which would
+      // silently wrap the overflow into a real (wrong) time.
+      if (parsed == null) continue;
+      final scheduledAt =
+          DateTime(now.year, now.month, now.day, parsed.hour, parsed.minute);
 
       final matching = medicationLogs
           .where(

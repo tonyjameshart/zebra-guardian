@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
 import '../../l10n/app_language.dart';
-import '../../theme.dart';
 import '../recipes/recipe_form_page.dart';
 import 'photo_capture.dart';
 import 'photo_text.dart';
@@ -101,6 +100,7 @@ class _ImportRecipePhotoPageState extends State<ImportRecipePhotoPage> {
       final formResult = await Navigator.of(context).push<RecipeFormResult>(
         MaterialPageRoute(
           builder: (_) => RecipeFormPage(
+            repository: widget.repository,
             heading: context.strings.reviewRecipeHeading,
             intro: context.strings.reviewRecipeIntro,
             initialTitle: draft.title,
@@ -135,38 +135,13 @@ class _ImportRecipePhotoPageState extends State<ImportRecipePhotoPage> {
     return Scaffold(
       appBar: AppBar(title: Text(context.strings.importRecipePhotoTitle)),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(context.strings.importRecipePhotoBody),
-              const SizedBox(height: AppSpacing.lg),
-              if (_busy)
-                const Center(child: CircularProgressIndicator())
-              else ...[
-                FilledButton.icon(
-                  onPressed: _pickCamera,
-                  icon: const Icon(Icons.photo_camera),
-                  label: Text(context.strings.takePhotoAction),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                OutlinedButton.icon(
-                  onPressed: _pick,
-                  icon: const Icon(Icons.photo_library_outlined),
-                  label: Text(context.strings.choosePagePhotoAction),
-                ),
-              ],
-              if (_error != null) ...[
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  _error!,
-                  style:
-                      TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-            ],
-          ),
+        child: PhotoImportStartView(
+          body: context.strings.importRecipePhotoBody,
+          busy: _busy,
+          error: _error,
+          chooseLabel: context.strings.choosePagePhotoAction,
+          onTakePhoto: _pickCamera,
+          onChoosePhoto: _pick,
         ),
       ),
     );

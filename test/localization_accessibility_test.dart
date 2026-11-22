@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zebra_guardian/core/database/app_database.dart';
 import 'package:zebra_guardian/core/database/log_repository.dart';
 import 'package:zebra_guardian/features/log/flare_log_page.dart';
-import 'package:zebra_guardian/features/log/log_page.dart';
+import 'package:zebra_guardian/features/log/log_hub_page.dart';
+import 'package:zebra_guardian/features/log/symptom_log_page.dart';
 import 'package:zebra_guardian/features/packs/condition_pack.dart';
 import 'package:zebra_guardian/features/pantry/pantry_page.dart';
 import 'package:zebra_guardian/l10n/app_language.dart';
@@ -134,13 +135,15 @@ void main() {
       MaterialApp(
         home: AppStringsScope(
           language: AppLanguage.spanish,
-          child: Scaffold(body: LogPage(repository: repository)),
+          child: SymptomLogPage(repository: repository),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Registrar un síntoma'), findsOneWidget);
+    // The AppBar title and the section headline both carry it now
+    // that the symptom form is its own page.
+    expect(find.text('Registrar un síntoma'), findsWidgets);
     // The celiac pack's first symptom, displayed in Spanish.
     expect(find.text('Hinchazón'), findsOneWidget);
     await tester.tap(find.text('Hinchazón'));
@@ -159,7 +162,7 @@ void main() {
     // Canonical English in the store, whichever language logged it.
     expect(symptoms.single.symptom, 'Bloating');
 
-    // Unmount inside the test: LogPage.dispose cancels its drift
+    // Unmount inside the test: page dispose cancels its drift
     // stream subscriptions, and drift schedules a zero-length
     // cleanup timer at cancel time. Unmounting here lets that
     // timer fire inside the test instead of tripping the binding's
@@ -226,7 +229,7 @@ void main() {
       MaterialApp(
         home: AppStringsScope(
           language: AppLanguage.spanish,
-          child: Scaffold(body: LogPage(repository: repository)),
+          child: SymptomLogPage(repository: repository),
         ),
       ),
     );
@@ -239,9 +242,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    // The factor chip (and the meal section's own ate-out chip,
-    // which uses the same translated string) show Spanish; the
-    // canonical English factor text appears nowhere.
+    // The factor chip shows Spanish; the canonical English factor
+    // text appears nowhere on the symptom page.
     expect(find.text('Comí fuera'), findsWidgets);
     expect(find.text('Ate out'), findsNothing);
 
@@ -280,25 +282,82 @@ void main() {
     expect(symptoms.single.notes, contains('Check-in: Feeling bad'));
   });
 
-  testWidgets('guided mode shows one section at a time', (tester) async {
+  testWidgets('flare check-in logs one entry per picked symptom',
+      (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repository = LogRepository(db);
+    addTearDown(db.close);
+
+    // Phone-tall surface so every symptom chip is on screen at once.
+    tester.view.physicalSize = const Size(1080, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: FlareLogPage(repository: repository)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Multi-select: pick three symptoms, then change your mind on one.
+    await tester.tap(find.text('Bloating'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abdominal pain'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Headache'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Headache')); // toggles back off
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Save check-in'));
+    await tester.pumpAndSettle();
+
+    final symptoms = await repository.symptoms();
+    // One entry per remaining symptom (order between simultaneous
+    // entries is not a contract), each carrying the check-in's
+    // severity and note.
+    expect(symptoms, hasLength(2));
+    expect(
+      symptoms.map((e) => e.symptom).toSet(),
+      {'Bloating', 'Abdominal pain'},
+    );
+    expect(symptoms.every((e) => e.severity == 3), isTrue);
+    expect(
+      symptoms.every((e) => e.notes.contains('Check-in:')),
+      isTrue,
+    );
+  });
+
+  testWidgets('guided mode walks the log types one page at a time',
+      (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);
     await repository.setSetting('guided_mode', 'true');
 
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: LogPage(repository: repository))),
+      MaterialApp(home: Scaffold(body: LogHubPage(repository: repository))),
     );
     await tester.pumpAndSettle();
 
+    // The hub lists the four types numbered in guided order.
+    expect(find.text('1. Log a symptom'), findsOneWidget);
+    expect(find.text('2. Log a meal'), findsOneWidget);
+    expect(find.text('3. Log a medication'), findsOneWidget);
+    expect(find.text('4. Log vitals'), findsOneWidget);
+
+    // Step 1: only the symptom page, with its step header.
+    await tester.tap(find.text('1. Log a symptom'));
+    await tester.pumpAndSettle();
     expect(find.text('Step 1 of 4'), findsOneWidget);
     expect(find.text('Log a symptom'), findsWidgets);
-    // The meal form is a later step, not on screen yet. (The step
-    // chip reads "2. Log a meal", so the bare headline is absent.)
+    // The meal form is a later step, not on this page.
     expect(find.text('Log a meal'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Log meal'), findsNothing);
 
-    // Back / Next sit at the end of the guided list, below the
-    // active section: scroll Next into view before tapping it.
+    // Next sits below the active form: scroll it into view, then
+    // it replaces the page with step 2.
     await tester.scrollUntilVisible(
       find.text('Next'),
       200,
@@ -307,17 +366,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    // The step header sits at the top of the guided list while
-    // Next is at its end: jump back up before asserting on it.
-    final scrollableState =
-        tester.state<ScrollableState>(find.byType(Scrollable).first);
-    scrollableState.position.jumpTo(0);
-    await tester.pumpAndSettle();
     expect(find.text('Step 2 of 4'), findsOneWidget);
-    expect(find.text('Log a meal'), findsOneWidget);
+    expect(find.text('Log a meal'), findsWidgets);
+    expect(find.widgetWithText(FilledButton, 'Log meal'), findsOneWidget);
 
-    // Unmount inside the test: LogPage.dispose cancels its drift
-    // stream subscriptions, and drift schedules a zero-length
+    // Unmount inside the test: the log pages' dispose cancels their
+    // drift stream subscriptions, and drift schedules a zero-length
     // cleanup timer at cancel time. Unmounting here lets that
     // timer fire inside the test instead of tripping the binding's
     // pending-timer check after it.

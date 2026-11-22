@@ -39,9 +39,6 @@ class Verdict {
   /// Human-readable reasons to double-check the physical label.
   final List<String> cautions;
 
-  bool containsAny(Set<String> labels) =>
-      matches.any((m) => labels.contains(m.allergenLabel));
-
   String get headline {
     switch (level) {
       case VerdictLevel.contains:
@@ -66,11 +63,6 @@ class Verdict {
 ///   means caution. Absent data never produces the clean verdict.
 class VerdictEngine {
   const VerdictEngine();
-
-  static const String disclaimer =
-      'This is label information only, from the data source shown. '
-      'Label data can be incomplete or out of date, and recipes change. '
-      'Always check the physical package before you eat.';
 
   Verdict evaluate(LabelData label, AllergyProfile profile) {
     final matches = <AllergenMatch>[];

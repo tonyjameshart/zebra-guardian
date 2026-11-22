@@ -10,6 +10,7 @@
 /// symptoms, no food verdicts on any glanceable surface.
 library;
 
+import '../../l10n/app_language.dart';
 import 'zebra_widget_data.dart';
 
 /// Count of pantry items expiring within [withinDays] days from [now],
@@ -42,6 +43,7 @@ class ZebraWidgetSnapshot {
     required this.symptomsToday,
     required this.pantryCount,
     required this.pantryExpiring,
+    this.strings,
   });
 
   /// Days since the last logged gluten slip; null = none ever logged.
@@ -60,8 +62,15 @@ class ZebraWidgetSnapshot {
   /// Pantry items expiring within 7 days (see [pantryExpiringSoon]).
   final int pantryExpiring;
 
-  ZebraWidgetData get _base =>
-      ZebraWidgetData(streakDays: streakDays, nextMedTime: nextMedTime);
+  /// The app language for the streak and next-med labels (the
+  /// audited widget data layer surface). Null reads as English.
+  final AppStrings? strings;
+
+  ZebraWidgetData get _base => ZebraWidgetData(
+        streakDays: streakDays,
+        nextMedTime: nextMedTime,
+        strings: strings,
+      );
 
   String get streakLabel => _base.streakLabel;
 

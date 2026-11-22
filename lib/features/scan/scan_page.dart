@@ -9,6 +9,8 @@ import '../../core/models/allergy_profile.dart';
 import '../../core/models/product.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
+import '../../theme/zara_alive.dart';
+import '../../theme/zara_mirror.dart';
 import '../voice/voice_text_field.dart';
 import 'open_food_facts.dart';
 import 'trusted_product.dart';
@@ -30,11 +32,13 @@ class ScanPage extends StatefulWidget {
   final LogRepository repository;
   final String? initialBarcode;
 
-  /// When set (the Pantry scan-to-pantry flow), the result card offers
-  /// "Add to pantry" with the scanned product and its verdict, and the
-  /// page closes after the add.
+  /// When set (the Pantry scan-to-pantry flow), the result card's
+  /// "Add to pantry" runs this callback with the scanned product and
+  /// its verdict, and the page closes after the add. When null (the
+  /// plain scanner), the same action adds through the repository
+  /// directly and the page stays on the result.
   final Future<void> Function(CachedProduct product, Verdict verdict)?
-      onAddToPantry;
+  onAddToPantry;
 
   @override
   State<ScanPage> createState() => _ScanPageState();
@@ -69,6 +73,11 @@ class _ScanPageState extends State<ScanPage> {
   /// (my-safe-foods). Shown alongside the verdict, never instead of
   /// it; staleness is computed from the label fingerprint.
   TrustedProduct? _trusted;
+
+  /// Whether the scanned barcode is already in the pantry, checked
+  /// when the result loads and flipped when the user adds it from
+  /// here, so the Add to pantry action shows its state.
+  bool _inPantry = false;
 
   @override
   void initState() {
@@ -115,10 +124,15 @@ class _ScanPageState extends State<ScanPage> {
       if (!mounted) return;
       if (product == null) {
         setState(() => _phase = _Phase.notFound);
+        // The outcome card is plain text with no live region: say
+        // it, so a screen-reader user who waited on the spinner
+        // hears the result (accessibility pass 2026-11-09).
+        announceForScreenReader(context, context.strings.scanNotFoundTitle);
         return;
       }
       final profile = await widget.repository.profile();
       final trusted = await widget.repository.trustedProduct(barcode);
+      final inPantry = await widget.repository.pantryContainsBarcode(barcode);
       if (!mounted) return;
       final verdict = _engine.evaluate(product.label, profile);
       setState(() {
@@ -127,6 +141,7 @@ class _ScanPageState extends State<ScanPage> {
         _trusted = trusted;
         _profile = profile;
         _fromCache = wasCached;
+        _inPantry = inPantry;
         _phase = _Phase.result;
       });
       if (wasCached) {
@@ -141,7 +156,7 @@ class _ScanPageState extends State<ScanPage> {
       // low-vision user hears it without hunting for the card.
       announceForScreenReader(
         context,
-        _localizedHeadline(context.strings, verdict),
+        localizedVerdictHeadline(context.strings, verdict),
       );
     } catch (e) {
       if (!mounted) return;
@@ -149,24 +164,7 @@ class _ScanPageState extends State<ScanPage> {
         _error = '$e';
         _phase = _Phase.failed;
       });
-    }
-  }
-
-  /// The verdict headline in the app language. The engine's own
-  /// headline stays canonical English and is what gets written into
-  /// stored meal notes; the screen and the screen reader speak the
-  /// patient's language. Level and wording rules are the engine's:
-  /// missing data is Caution here too, never the clean verdict.
-  String _localizedHeadline(AppStrings s, Verdict verdict) {
-    switch (verdict.level) {
-      case VerdictLevel.contains:
-        return s.verdictContains(
-          verdict.matches.map((m) => m.allergenLabel).join(', '),
-        );
-      case VerdictLevel.caution:
-        return s.verdictCaution;
-      case VerdictLevel.noListedFound:
-        return s.verdictNoneFound;
+      announceForScreenReader(context, context.strings.scanFailedTitle);
     }
   }
 
@@ -189,21 +187,42 @@ class _ScanPageState extends State<ScanPage> {
       if (fresh == null) {
         if (!silent) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(context.strings.scanNotFoundBody(barcode)),
-            ),
+            SnackBar(content: Text(context.strings.scanNotFoundBody(barcode))),
           );
         }
         return;
       }
       final trusted = await widget.repository.trustedProduct(barcode);
       if (!mounted || _barcode != barcode) return;
+      // Remember what was on screen: if the fresh data changes the
+      // verdict or makes a trust go stale, that change is spoken,
+      // not just repainted (accessibility pass 2026-11-09). The
+      // live region covers the headline text only; trust state and
+      // changed detail lines sit outside it.
+      final previousHeadline = _verdict == null
+          ? null
+          : localizedVerdictHeadline(context.strings, _verdict!);
+      final wasStale =
+          _trusted != null &&
+          _product != null &&
+          trustStateFor(_trusted, _product!.label) == TrustState.stale;
+      final newVerdict = _engine.evaluate(fresh.label, profile);
       setState(() {
         _product = fresh;
-        _verdict = _engine.evaluate(fresh.label, profile);
+        _verdict = newVerdict;
         _trusted = trusted;
         _fromCache = false;
       });
+      final newHeadline = localizedVerdictHeadline(context.strings, newVerdict);
+      if (newHeadline != previousHeadline) {
+        announceForScreenReader(context, newHeadline);
+      }
+      final isStale =
+          trusted != null &&
+          trustStateFor(trusted, fresh.label) == TrustState.stale;
+      if (isStale && !wasStale) {
+        announceForScreenReader(context, context.strings.trustStaleTitle);
+      }
       if (!silent) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.strings.dataRefreshedSnack)),
@@ -212,9 +231,9 @@ class _ScanPageState extends State<ScanPage> {
     } catch (_) {
       // A failed refresh never takes the current result away.
       if (!silent && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.strings.scanFailedBody)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.strings.scanFailedBody)));
       }
     } finally {
       if (mounted) setState(() => _refreshing = false);
@@ -229,6 +248,7 @@ class _ScanPageState extends State<ScanPage> {
       _trusted = null;
       _profile = null;
       _barcode = null;
+      _inPantry = false;
     });
     try {
       await _controller.start();
@@ -255,9 +275,9 @@ class _ScanPageState extends State<ScanPage> {
           'Source: Open Food Facts${_fromCache ? ' (saved on device)' : ''}.',
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.strings.loggedAsMealSnack)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.strings.loggedAsMealSnack)));
     Navigator.of(context).pop();
   }
 
@@ -276,6 +296,52 @@ class _ScanPageState extends State<ScanPage> {
     Navigator.of(context).pop();
   }
 
+  /// Adds the scanned product to the pantry from the plain scanner
+  /// (no pantry-flow callback): the same repository call the
+  /// scan-to-pantry flow makes. The item stores the product name
+  /// and barcode; its verdict is read back from the cached label
+  /// data by barcode, exactly as the pantry list shows it. Unlike
+  /// the pantry flow the page stays open, so the user can still
+  /// log the meal or trust the product afterwards.
+  Future<void> _addToPantryFromResult() async {
+    final product = _product;
+    if (product == null || _inPantry) return;
+    await widget.repository.addPantryItem(
+      name: product.displayName,
+      barcode: product.barcode,
+    );
+    if (!mounted) return;
+    setState(() => _inPantry = true);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(context.strings.addedToPantry(product.displayName)),
+      ),
+    );
+  }
+
+  /// The Add to pantry button for the plain scanner: an action
+  /// until the product is in, then a disabled state marker.
+  Widget _pantryActionButton(BuildContext context) {
+    if (_inPantry) {
+      return FilledButton.icon(
+        onPressed: null,
+        icon: const Icon(Icons.check),
+        label: Text(context.strings.inPantryLabel),
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+      );
+    }
+    return FilledButton.icon(
+      onPressed: _addToPantryFromResult,
+      icon: const Icon(Icons.kitchen_outlined),
+      label: Text(context.strings.addToPantry),
+      style: FilledButton.styleFrom(
+        backgroundColor: context.tokens.sage,
+        foregroundColor: context.tokens.onSage,
+        minimumSize: const Size(0, 48),
+      ),
+    );
+  }
+
   /// Marks the scanned product as trusted by the user, bound to the
   /// label data behind the current (Caution) verdict.
   Future<void> _trust() async {
@@ -288,6 +354,9 @@ class _ScanPageState extends State<ScanPage> {
     );
     if (!mounted) return;
     setState(() => _trusted = trusted);
+    // The trust block repaints in place and the button that had
+    // focus is replaced: speak the outcome (2026-11-09).
+    announceForScreenReader(context, context.strings.trustAddedAnnounce);
   }
 
   Future<void> _removeTrust() async {
@@ -296,29 +365,16 @@ class _ScanPageState extends State<ScanPage> {
     await widget.repository.untrustProduct(product.barcode);
     if (!mounted) return;
     setState(() => _trusted = null);
+    announceForScreenReader(context, context.strings.trustRemovedAnnounce);
   }
 
   /// Spanish display for a catalog allergen label. The engine's
-  /// labels are canonical English display data; a small map covers
-  /// the catalog, and anything else (custom allergens, in the
-  /// patient's own words) displays as stored.
-  static const Map<String, String> _allergenLabelsEs = {
-    'Gluten': 'Gluten',
-    'Wheat': 'Trigo',
-    'Milk': 'Leche',
-    'Egg': 'Huevo',
-    'Eggs': 'Huevo',
-    'Peanut': 'Maní',
-    'Peanuts': 'Maní',
-    'Tree nuts': 'Frutos secos',
-    'Soy': 'Soja',
-    'Fish': 'Pescado',
-    'Shellfish': 'Mariscos',
-    'Sesame': 'Sésamo',
-  };
-
+  /// labels are canonical English display data; the shared map in
+  /// allergy_profile.dart covers the catalog (and plural forms),
+  /// and anything else (custom allergens, in the patient's own
+  /// words) displays as stored.
   String _allergenDisplay(AppStrings s, String label) =>
-      s.isSpanish ? (_allergenLabelsEs[label] ?? label) : label;
+      s.isSpanish ? spanishAllergenLabel(label) : label;
 
   /// A caution line in the app language. The engine's cautions are
   /// canonical English (they are also what older stored data used);
@@ -337,7 +393,7 @@ class _ScanPageState extends State<ScanPage> {
     ).firstMatch(caution);
     if (traces != null) {
       final lower = traces.group(1)!;
-      final label = _allergenLabelsEs.keys.firstWhere(
+      final label = allergenLabelsEs.keys.firstWhere(
         (k) => k.toLowerCase() == lower,
         orElse: () => lower,
       );
@@ -355,9 +411,9 @@ class _ScanPageState extends State<ScanPage> {
       payload: {'barcode': product.barcode, 'name': product.displayName},
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.strings.savedToFavorites)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.strings.savedToFavorites)));
   }
 
   @override
@@ -366,10 +422,21 @@ class _ScanPageState extends State<ScanPage> {
     return Scaffold(
       appBar: AppBar(title: Text(s.scanTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.lg,
+          pageBottomInset(context, AppSpacing.lg),
+        ),
         children: [
-          _cameraCard(context),
-          const SizedBox(height: AppSpacing.md),
+          // In the result phase the camera card goes away: the
+          // verdict is the point of the scan and must be visible
+          // without scrolling (field report 2026-11-07). Scan
+          // another brings the camera back.
+          if (_phase != _Phase.result) ...[
+            _cameraCard(context),
+            const SizedBox(height: AppSpacing.md),
+          ],
           _manualEntry(context),
           const SizedBox(height: AppSpacing.lg),
           switch (_phase) {
@@ -392,7 +459,7 @@ class _ScanPageState extends State<ScanPage> {
               Icons.wifi_off,
               s.scanFailedTitle,
               '${s.scanFailedBody}'
-                  '${_error == null ? '' : '\n\nDetail: $_error'}',
+              '${_error == null ? '' : '\n\nDetail: $_error'}',
             ),
           },
         ],
@@ -578,9 +645,7 @@ class _ScanPageState extends State<ScanPage> {
             const SizedBox(height: AppSpacing.md),
             OutlinedButton(
               onPressed: _scanAnother,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 48),
-              ),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
               child: Text(context.strings.tryAnother),
             ),
           ],
@@ -594,19 +659,24 @@ class _ScanPageState extends State<ScanPage> {
     final product = _product!;
     final verdict = _verdict!;
     // Verdict styling from the FigCraft design: one solid accent
-    // card. Contains is terracotta with white text; Caution is
-    // mustard and no-listed is sage, both with dark ink text so the
-    // words stay readable. The engine's levels and wording are
-    // unchanged; missing data still lands on Caution, never here on
-    // the sage card.
+    // card. Contains is terracotta, Caution is mustard and
+    // no-listed is sage. The foreground is the token paired with
+    // each surface for AA text contrast (onTerracotta, ink on
+    // mustard, onSage): every line on the card, headline, matches,
+    // cautions and disclaimer alike, clears 4.5:1 in all six theme
+    // and brightness combinations (test/theme_contrast_test.dart).
+    // The engine's levels and wording are unchanged; missing data
+    // still lands on Caution, never here on the sage card.
     final verdictBackground = switch (verdict.level) {
       VerdictLevel.contains => context.tokens.terracotta,
       VerdictLevel.caution => context.tokens.mustard,
       VerdictLevel.noListedFound => context.tokens.sage,
     };
-    final verdictForeground = verdict.level == VerdictLevel.contains
-        ? Colors.white
-        : context.tokens.ink;
+    final verdictForeground = switch (verdict.level) {
+      VerdictLevel.contains => context.tokens.onTerracotta,
+      VerdictLevel.caution => context.tokens.ink,
+      VerdictLevel.noListedFound => context.tokens.onSage,
+    };
     final verdictIcon = switch (verdict.level) {
       VerdictLevel.contains => Icons.block,
       VerdictLevel.caution => Icons.warning_amber,
@@ -615,10 +685,12 @@ class _ScanPageState extends State<ScanPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // What was scanned (the design's product card).
+        // What was scanned (the design's product card). Compact:
+        // it now sits directly above the verdict in the first
+        // screenful, so it gives back its padding to the verdict.
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.all(AppSpacing.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -631,16 +703,21 @@ class _ScanPageState extends State<ScanPage> {
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                Row(
+                // A Wrap, not a Row (accessibility pass
+                // 2026-11-09): at 200 percent text the refresh
+                // button's label no longer fits beside the age
+                // line, crushed the line to zero width and
+                // overflowed the row. Same content; the button
+                // drops below the line when space runs out.
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
-                      child: Text(
-                        dataAgeText(
-                          context.strings,
-                          DateTime.now().difference(product.fetchedAt),
-                        ),
-                        style: theme.textTheme.bodySmall,
+                    Text(
+                      dataAgeText(
+                        context.strings,
+                        DateTime.now().difference(product.fetchedAt),
                       ),
+                      style: theme.textTheme.bodySmall,
                     ),
                     if (_refreshing)
                       const SizedBox(
@@ -679,12 +756,24 @@ class _ScanPageState extends State<ScanPage> {
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
-                          _localizedHeadline(context.strings, verdict),
+                          localizedVerdictHeadline(context.strings, verdict),
                           style: theme.textTheme.titleLarge?.copyWith(
                             color: verdictForeground,
                           ),
                         ),
                       ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    // Zara reacts to the verdict: a small hop for the
+                    // clean result, a careful head tilt for caution
+                    // and for contains alike (she never celebrates a
+                    // contains). The headline text stays the verdict
+                    // of record; she is a companion, not the signal.
+                    ZaraAlive(
+                      size: 56,
+                      mood: verdict.level == VerdictLevel.noListedFound
+                          ? ZaraMood.celebrate
+                          : ZaraMood.caution,
                     ),
                   ],
                 ),
@@ -734,6 +823,57 @@ class _ScanPageState extends State<ScanPage> {
         ),
         ..._trustSection(context),
         const SizedBox(height: AppSpacing.md),
+        // Actions sit with the verdict, not below the ingredients:
+        // Add to pantry alongside the trust action above it (field
+        // report 2026-11-07). The pantry flow keeps its sage add
+        // button (it closes the page after the add); the plain
+        // scanner adds in place and flips to an In pantry state.
+        if (widget.onAddToPantry != null)
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _addToPantry,
+                  icon: const Icon(Icons.kitchen_outlined),
+                  label: Text(context.strings.addToPantry),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: context.tokens.sage,
+                    foregroundColor: context.tokens.onSage,
+                    minimumSize: const Size(0, 48),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _logAsMeal,
+                  icon: const Icon(Icons.restaurant),
+                  label: Text(context.strings.logAsMeal),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                ),
+              ),
+            ],
+          )
+        else
+          Row(
+            children: [
+              Expanded(child: _pantryActionButton(context)),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _logAsMeal,
+                  icon: const Icon(Icons.restaurant),
+                  label: Text(context.strings.logAsMeal),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        const SizedBox(height: AppSpacing.md),
         // Why this verdict (v17 change set 4): the shown work behind
         // the verdict card, one plain fact per line, computed from
         // the same inputs the engine used.
@@ -751,33 +891,16 @@ class _ScanPageState extends State<ScanPage> {
                 AppSpacing.lg,
               ),
               children: [
-                for (final fact in buildProvenanceFacts(
+                ...provenanceFactRows(
+                  context.strings,
                   verdict: verdict,
                   label: product.label,
                   profile: _profile!,
                   fetchedAt: product.fetchedAt,
-                ))
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xs),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('• '),
-                        Expanded(
-                          child: Text(
-                            provenanceFactText(
-                              context.strings,
-                              fact,
-                              allergenDisplay: (label) => _allergenDisplay(
-                                context.strings,
-                                label,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  rowPadding: const EdgeInsets.only(top: AppSpacing.xs),
+                  allergenDisplay: (label) =>
+                      _allergenDisplay(context.strings, label),
+                ),
               ],
             ),
           ),
@@ -806,46 +929,6 @@ class _ScanPageState extends State<ScanPage> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        // The design's action row in the scan-to-pantry flow; the
-        // plain scanner keeps Log as meal as its primary action.
-        if (widget.onAddToPantry != null)
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: _addToPantry,
-                  icon: const Icon(Icons.kitchen_outlined),
-                  label: Text(context.strings.addToPantry),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: context.tokens.sage,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 48),
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _logAsMeal,
-                  icon: const Icon(Icons.restaurant),
-                  label: Text(context.strings.logAsMeal),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                  ),
-                ),
-              ),
-            ],
-          )
-        else
-          FilledButton.icon(
-            onPressed: _logAsMeal,
-            icon: const Icon(Icons.restaurant),
-            label: Text(context.strings.logAsMeal),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 48),
-            ),
-          ),
-        const SizedBox(height: AppSpacing.sm),
         OutlinedButton.icon(
           onPressed: _saveFavorite,
           icon: const Icon(Icons.star_outline),
@@ -912,17 +995,12 @@ class _ScanPageState extends State<ScanPage> {
                   onPressed: _removeTrust,
                   icon: const Icon(Icons.remove_circle_outline),
                   label: Text(s.removeTrustAction),
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                  ),
+                  style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
                 ),
               ] else if (state == TrustState.stale) ...[
                 Row(
                   children: [
-                    Icon(
-                      Icons.update_outlined,
-                      color: context.tokens.caution,
-                    ),
+                    Icon(Icons.update_outlined, color: context.tokens.caution),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
@@ -964,9 +1042,7 @@ class _ScanPageState extends State<ScanPage> {
                   onPressed: _trust,
                   icon: const Icon(Icons.verified_user_outlined),
                   label: Text(s.trustThisProduct),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                  ),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                 ),
               ],
             ],

@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/a11y.dart';
 import '../../core/backup/backup_service.dart';
 import '../../core/database/log_repository.dart';
 import '../../core/photos/photo_store.dart';
+import '../../core/time_utils.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 
@@ -68,9 +70,24 @@ class LastBackupLine extends StatelessWidget {
 /// password is never stored. Import replaces everything currently in
 /// the app, and says so plainly before it happens.
 class BackupSection extends StatefulWidget {
-  const BackupSection({super.key, required this.repository});
+  const BackupSection({
+    super.key,
+    required this.repository,
+    this.demoDataActive = false,
+  });
 
   final LogRepository repository;
+
+  /// True while the app is running on the sandboxed demo
+  /// dataset (2026-11-10). Exports then contain demo data
+  /// only (the section's repository IS the demo store) and
+  /// are labeled as demo in the file name and the share
+  /// message, so a demo backup can never be mistaken for a
+  /// real one. Restore is disabled in demo: restoring would
+  /// land the backup in the demo sandbox instead of the real
+  /// store, and a user could believe their real data had been
+  /// replaced when it had not (or the reverse).
+  final bool demoDataActive;
 
   @override
   State<BackupSection> createState() => _BackupSectionState();
@@ -78,6 +95,12 @@ class BackupSection extends StatefulWidget {
 
 class _BackupSectionState extends State<BackupSection> {
   static const BackupService _service = BackupService();
+
+  /// Bytes per megabyte, and the photo-library size that earns a
+  /// warning before an import replaces everything.
+  static const _bytesPerMb = 1024 * 1024;
+  static const _photoWarningBytes = 10 * _bytesPerMb;
+
   bool _busy = false;
 
   void _snack(String message) {
@@ -85,66 +108,105 @@ class _BackupSectionState extends State<BackupSection> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+    // Speak the outcome too (accessibility pass 2026-11-09).
+    announceForScreenReader(context, message);
   }
 
   Future<String?> _askPassword({required bool confirmField}) async {
     final s = context.strings;
     final passwordController = TextEditingController();
     final confirmController = TextEditingController();
+    // Errors live on the fields at fault, in text, and the dialog
+    // stays open to fix them (accessibility pass 2026-11-09). The
+    // old shape silently did nothing on an empty password and put
+    // a mismatch in a transient SnackBar.
+    String? passwordError;
+    String? confirmError;
     final result = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          confirmField ? s.setBackupPasswordTitle : s.backupPasswordTitle,
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: passwordController,
-              obscureText: true,
-              autofocus: true,
-              decoration: InputDecoration(labelText: s.passwordLabel),
-            ),
-            if (confirmField) ...[
-              const SizedBox(height: AppSpacing.sm),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(
+            confirmField ? s.setBackupPasswordTitle : s.backupPasswordTitle,
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               TextField(
-                controller: confirmController,
+                controller: passwordController,
                 obscureText: true,
+                autofocus: true,
                 decoration: InputDecoration(
-                  labelText: s.typeAgainLabel,
+                  labelText: s.passwordLabel,
+                  errorText: passwordError,
                 ),
+                onChanged: (_) {
+                  if (passwordError != null) {
+                    setDialogState(() => passwordError = null);
+                  }
+                },
               ),
+              if (confirmField) ...[
+                const SizedBox(height: AppSpacing.sm),
+                TextField(
+                  controller: confirmController,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: s.typeAgainLabel,
+                    errorText: confirmError,
+                  ),
+                  onChanged: (_) {
+                    if (confirmError != null) {
+                      setDialogState(() => confirmError = null);
+                    }
+                  },
+                ),
+              ],
+              const SizedBox(height: AppSpacing.sm),
+              Text(s.passwordNoRecovery),
             ],
-            const SizedBox(height: AppSpacing.sm),
-            Text(s.passwordNoRecovery),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(s.cancelAction),
+            ),
+            FilledButton(
+              onPressed: () {
+                final password = passwordController.text;
+                if (password.isEmpty) {
+                  setDialogState(
+                    () => passwordError = s.passwordEmptyError,
+                  );
+                  return;
+                }
+                if (confirmField && password != confirmController.text) {
+                  setDialogState(
+                    () => confirmError = s.passwordsDontMatch,
+                  );
+                  return;
+                }
+                Navigator.of(dialogContext).pop(password);
+              },
+              child: Text(s.continueAction),
+            ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(s.cancelAction),
-          ),
-          FilledButton(
-            onPressed: () {
-              final password = passwordController.text;
-              if (password.isEmpty) return;
-              if (confirmField && password != confirmController.text) {
-                ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  SnackBar(content: Text(s.passwordsDontMatch)),
-                );
-                return;
-              }
-              Navigator.of(dialogContext).pop(password);
-            },
-            child: Text(s.continueAction),
-          ),
-        ],
       ),
     );
     passwordController.dispose();
     confirmController.dispose();
     return result;
+  }
+
+  /// Resets the busy flag and shows the failure: a [BackupException]
+  /// carries its own message; anything else gets the caller's generic
+  /// failure text. Returns false when the widget is already gone.
+  bool _fail(Object e, String Function(Object e) genericMessage) {
+    if (!mounted) return false;
+    setState(() => _busy = false);
+    _snack(e is BackupException ? e.message : genericMessage(e));
+    return true;
   }
 
   Future<void> _export() async {
@@ -163,11 +225,9 @@ class _BackupSectionState extends State<BackupSection> {
         DateTime.now().toIso8601String(),
       );
       final folder = await getApplicationDocumentsDirectory();
-      final now = DateTime.now();
-      final stamp =
-          '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+      final stamp = formatDateStampYmd(DateTime.now());
       final file = File(
-        '${folder.path}/zebra-guardian-backup-$stamp.zgbak',
+        '${folder.path}/zebra-guardian-${widget.demoDataActive ? 'demo-' : ''}backup-$stamp.zgbak',
       );
       await file.writeAsBytes(bytes, flush: true);
       if (!mounted) return;
@@ -175,18 +235,16 @@ class _BackupSectionState extends State<BackupSection> {
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path)],
-          subject: context.strings.backupShareSubject,
-          text: context.strings.backupShareText,
+          subject: widget.demoDataActive
+              ? context.strings.backupShareSubjectDemo
+              : context.strings.backupShareSubject,
+          text: widget.demoDataActive
+              ? context.strings.backupShareTextDemo
+              : context.strings.backupShareText,
         ),
       );
-    } on BackupException catch (e) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      _snack(e.message);
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      _snack(context.strings.backupFailed('$e'));
+      _fail(e, (e) => context.strings.backupFailed('$e'));
     }
   }
 
@@ -211,22 +269,15 @@ class _BackupSectionState extends State<BackupSection> {
     final BackupInspection inspection;
     try {
       inspection = await _service.inspectBackup(bytes, password);
-    } on BackupException catch (e) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      _snack(e.message);
-      return;
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      _snack(context.strings.backupImportFailed('$e'));
+      _fail(e, (e) => context.strings.backupImportFailed('$e'));
       return;
     }
     if (!mounted) return;
     setState(() => _busy = false);
 
     final photoMb =
-        (inspection.photoTotalBytes / (1024 * 1024)).ceil();
+        (inspection.photoTotalBytes / _bytesPerMb).ceil();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -236,7 +287,7 @@ class _BackupSectionState extends State<BackupSection> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(context.strings.replaceEverythingBody),
-            if (inspection.photoTotalBytes > 10 * 1024 * 1024) ...[
+            if (inspection.photoTotalBytes > _photoWarningBytes) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(context.strings.backupPhotosWarning(photoMb)),
             ],
@@ -266,14 +317,8 @@ class _BackupSectionState extends State<BackupSection> {
       if (!mounted) return;
       setState(() => _busy = false);
       _snack(context.strings.backupRestored);
-    } on BackupException catch (e) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      _snack(e.message);
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      _snack(context.strings.backupImportFailed('$e'));
+      _fail(e, (e) => context.strings.backupImportFailed('$e'));
     }
   }
 
@@ -289,6 +334,15 @@ class _BackupSectionState extends State<BackupSection> {
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(context.strings.backupBody),
+        if (widget.demoDataActive) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            context.strings.backupDemoNotice,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.md),
         Row(
           children: [
@@ -302,7 +356,7 @@ class _BackupSectionState extends State<BackupSection> {
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _busy ? null : _import,
+                onPressed: _busy || widget.demoDataActive ? null : _import,
                 icon: const Icon(Icons.download_outlined),
                 label: Text(context.strings.importBackupAction),
               ),

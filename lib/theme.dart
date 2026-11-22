@@ -17,18 +17,41 @@ import 'package:flutter/material.dart';
 /// * Clinical Clean: an original clean clinical look. White surfaces,
 ///   medical blue, crisp type, subtle shadows.
 enum AppThemeId {
-  cuteSoft('cute_soft', 'Cute and Soft',
-      'Warm storybook paper, sage and terracotta, gentle and rounded.'),
-  retroFantasy('retro_fantasy', 'Retro Fantasy',
-      'Pixel quest windows, dungeon dark, quest gold and parchment.'),
-  clinicalClean('clinical_clean', 'Clinical Clean',
-      'Clean white surfaces, medical blue, crisp and calm.');
+  cuteSoft(
+      'cute_soft',
+      'Cute and Soft',
+      'Warm storybook paper, sage and terracotta, gentle and rounded.',
+      'Dulce y suave',
+      'Papel cálido de cuento, salvia y terracota, suave y redondeado.'),
+  retroFantasy(
+      'retro_fantasy',
+      'Retro Fantasy',
+      'Pixel quest windows, dungeon dark, quest gold and parchment.',
+      'Fantasía retro',
+      'Ventanas de misión pixelada, mazmorra oscura, oro de misión y pergamino.'),
+  clinicalClean(
+      'clinical_clean',
+      'Clinical Clean',
+      'Clean white surfaces, medical blue, crisp and calm.',
+      'Clínico y limpio',
+      'Superficies blancas y limpias, azul médico, claro y tranquilo.');
 
-  const AppThemeId(this.storageKey, this.displayName, this.tagline);
+  const AppThemeId(this.storageKey, this.displayName, this.tagline,
+      this.displayNameEs, this.taglineEs);
 
   final String storageKey;
   final String displayName;
   final String tagline;
+
+  /// Spanish display name and tagline, used when the app language
+  /// is Spanish (theme names are part of the visible UI, so they
+  /// follow the app language like everything else).
+  final String displayNameEs;
+  final String taglineEs;
+
+  String localizedName(bool spanish) => spanish ? displayNameEs : displayName;
+
+  String localizedTagline(bool spanish) => spanish ? taglineEs : tagline;
 
   static AppThemeId fromStorage(String? key) {
     for (final id in AppThemeId.values) {
@@ -53,6 +76,9 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
     required this.sage,
     required this.terracotta,
     required this.mustard,
+    required this.onSage,
+    required this.onTerracotta,
+    required this.accentText,
     required this.cardRadius,
     required this.controlRadius,
     required this.borderWidth,
@@ -82,6 +108,28 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
   final Color terracotta;
   final Color mustard;
 
+  /// Text and icon color to place ON a [sage] surface. Ink in the
+  /// light themes, white in the dark themes: each pairing clears
+  /// WCAG AA 4.5:1 for normal text against its sage (accessibility
+  /// pass 2026-11-09; the ratios are pinned by
+  /// test/theme_contrast_test.dart). Never put white on a light
+  /// sage or ink on a dark sage; both fail badly.
+  final Color onSage;
+
+  /// Text and icon color to place ON a [terracotta] surface.
+  /// White in every theme and brightness; the terracotta values
+  /// themselves were darkened where white fell short of 4.5:1.
+  final Color onTerracotta;
+
+  /// The terracotta accent adjusted for use AS text on the
+  /// lightest surface (bottom navigation selected label, price
+  /// pills). In the dark themes the terracotta token itself is
+  /// darkened for white text on top of it, which would sink the
+  /// same hue as text on a dark surface, so the text variant
+  /// lightens instead. Clears 4.5:1 on surfaceContainerLowest in
+  /// all six theme and brightness combinations.
+  final Color accentText;
+
   final double cardRadius;
   final double controlRadius;
 
@@ -102,6 +150,9 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
     Color? sage,
     Color? terracotta,
     Color? mustard,
+    Color? onSage,
+    Color? onTerracotta,
+    Color? accentText,
     double? cardRadius,
     double? controlRadius,
     double? borderWidth,
@@ -116,6 +167,9 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
         sage: sage ?? this.sage,
         terracotta: terracotta ?? this.terracotta,
         mustard: mustard ?? this.mustard,
+        onSage: onSage ?? this.onSage,
+        onTerracotta: onTerracotta ?? this.onTerracotta,
+        accentText: accentText ?? this.accentText,
         cardRadius: cardRadius ?? this.cardRadius,
         controlRadius: controlRadius ?? this.controlRadius,
         borderWidth: borderWidth ?? this.borderWidth,
@@ -134,6 +188,9 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
       sage: Color.lerp(sage, other.sage, t)!,
       terracotta: Color.lerp(terracotta, other.terracotta, t)!,
       mustard: Color.lerp(mustard, other.mustard, t)!,
+      onSage: Color.lerp(onSage, other.onSage, t)!,
+      onTerracotta: Color.lerp(onTerracotta, other.onTerracotta, t)!,
+      accentText: Color.lerp(accentText, other.accentText, t)!,
       cardRadius: cardRadius + (other.cardRadius - cardRadius) * t,
       controlRadius: controlRadius + (other.controlRadius - controlRadius) * t,
       borderWidth: borderWidth + (other.borderWidth - borderWidth) * t,
@@ -163,11 +220,26 @@ class AppTheme {
           paper: dark ? const Color(0xFF2E2620) : const Color(0xFFFFF6E8),
           ink: dark ? const Color(0xFFF3E6D3) : const Color(0xFF4A3428),
           outline: dark ? const Color(0xFF9A7B57) : const Color(0xFFA9805A),
-          caution: dark ? const Color(0xFFE0A93E) : const Color(0xFFB07D10),
-          sage: dark ? const Color(0xFF7E9B74) : const Color(0xFFA8C3A0),
+          // Caution darkened in light (2026-11-09): as text on card
+          // and paper it was 3.57 and 3.39, under the 4.5 AA floor.
+          caution: dark ? const Color(0xFFE0A93E) : const Color(0xFF89620C),
+          // Dark sage darkened so white text on it clears 4.5:1
+          // (was 3.08); light sage keeps ink text (6.06).
+          sage: dark ? const Color(0xFF607658) : const Color(0xFFA8C3A0),
+          // Terracotta darkened in both brightnesses so white text
+          // on it clears 4.5:1 (was 3.12 light, 2.78 dark).
           terracotta:
-              dark ? const Color(0xFFD08A6E) : const Color(0xFFD97757),
-          mustard: dark ? const Color(0xFFB08A34) : const Color(0xFFF2D38A),
+              dark ? const Color(0xFF96634F) : const Color(0xFFA95D44),
+          // Dark mustard darkened so the cream ink on it clears
+          // 4.5:1 (was 2.61).
+          mustard: dark ? const Color(0xFF785E23) : const Color(0xFFF2D38A),
+          onSage: dark ? Colors.white : const Color(0xFF4A3428),
+          onTerracotta: Colors.white,
+          // Text form of the accent: in dark it keeps the previous
+          // terracotta value, which reads at 5.97 on the lightest
+          // dark surface; in light it is the darkened token itself.
+          accentText:
+              dark ? const Color(0xFFD08A6E) : const Color(0xFFA95D44),
           cardRadius: 24,
           controlRadius: 18,
           borderWidth: 1.5,
@@ -175,7 +247,7 @@ class AppTheme {
           paletteDots: const [
             Color(0xFFFFF6E8),
             Color(0xFFA8C3A0),
-            Color(0xFFD97757),
+            Color(0xFFA95D44),
             Color(0xFFF2D38A),
             Color(0xFF4A3428),
           ],
@@ -185,10 +257,25 @@ class AppTheme {
           paper: dark ? const Color(0xFF17142B) : const Color(0xFFEFE0B8),
           ink: dark ? const Color(0xFFF2E3B3) : const Color(0xFF2A2118),
           outline: dark ? const Color(0xFFFFC93C) : const Color(0xFF7A5A20),
-          caution: const Color(0xFFFF8A5C),
-          sage: const Color(0xFF57C7A3),
+          // Caution split by brightness (2026-11-09): the shared
+          // bright orange read at 1.98 as text on the light card;
+          // the light value is a deep rust that clears 4.5:1, the
+          // dark value is unchanged (6.84).
+          caution:
+              dark ? const Color(0xFFFF8A5C) : const Color(0xFF9C3F1B),
+          // Sage split by brightness: the shared teal keeps ink
+          // text in light (7.60); the dark value is deepened so
+          // white text on it clears 4.5:1 (ink on the teal was
+          // 1.62, white was 2.08).
+          sage: dark ? const Color(0xFF2E7D64) : const Color(0xFF57C7A3),
           terracotta: const Color(0xFFC2512C),
-          mustard: dark ? const Color(0xFFC9930A) : const Color(0xFFE3B505),
+          // Dark mustard darkened so the parchment ink on it
+          // clears 4.5:1 (was 2.14).
+          mustard: dark ? const Color(0xFF755506) : const Color(0xFFE3B505),
+          onSage: dark ? Colors.white : const Color(0xFF2A2118),
+          onTerracotta: Colors.white,
+          accentText:
+              dark ? const Color(0xFFD96C47) : const Color(0xFFAF4928),
           cardRadius: 6,
           controlRadius: 4,
           borderWidth: 3,
@@ -206,10 +293,18 @@ class AppTheme {
           paper: dark ? const Color(0xFF12181D) : const Color(0xFFFFFFFF),
           ink: dark ? const Color(0xFFE8EEF3) : const Color(0xFF17242E),
           outline: dark ? const Color(0xFF3A4750) : const Color(0xFFC9D4DE),
-          caution: dark ? const Color(0xFFE0A93E) : const Color(0xFFB26A00),
-          sage: dark ? const Color(0xFF5B84AE) : const Color(0xFF90CAF9),
+          // Caution darkened in light (2026-11-09): as text on
+          // card and paper it was 3.87 and 4.24, under 4.5.
+          caution: dark ? const Color(0xFFE0A93E) : const Color(0xFF8E5500),
+          // Dark sage (the clinical blue) darkened so white text
+          // on it clears 4.5:1 (was 3.92); light keeps ink (9.04).
+          sage: dark ? const Color(0xFF4B6C8F) : const Color(0xFF90CAF9),
           terracotta: const Color(0xFF1565C0),
           mustard: dark ? const Color(0xFF8A6414) : const Color(0xFFFFE082),
+          onSage: dark ? Colors.white : const Color(0xFF17242E),
+          onTerracotta: Colors.white,
+          accentText:
+              dark ? const Color(0xFF79AEE0) : const Color(0xFF1565C0),
           cardRadius: 12,
           controlRadius: 10,
           borderWidth: 0,
@@ -413,3 +508,14 @@ class AppSpacing {
   static const double lg = 24;
   static const double xl = 32;
 }
+
+/// Bottom padding for a page-level scroll view: the base spacing plus
+/// the system navigation bar's inset, so the last item can always
+/// scroll fully clear of the bar. The app draws edge-to-edge; on
+/// phones with a 3-button nav bar the plain bottom padding leaves the
+/// final action half-hidden behind the bar (field report 2026-11-07:
+/// "Scan another" on the scan verdict). Reads viewPadding, which
+/// always reflects the raw system inset even when an ancestor has
+/// consumed MediaQuery.padding.
+double pageBottomInset(BuildContext context, double base) =>
+    base + MediaQuery.viewPaddingOf(context).bottom;

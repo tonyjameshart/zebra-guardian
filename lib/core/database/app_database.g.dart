@@ -3442,6 +3442,18 @@ class $PantryItemRowsTable extends PantryItemRows
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Other'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3450,6 +3462,7 @@ class $PantryItemRowsTable extends PantryItemRows
     quantity,
     expiryDate,
     addedAt,
+    category,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3502,6 +3515,12 @@ class $PantryItemRowsTable extends PantryItemRows
     } else if (isInserting) {
       context.missing(_addedAtMeta);
     }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
     return context;
   }
 
@@ -3535,6 +3554,10 @@ class $PantryItemRowsTable extends PantryItemRows
         DriftSqlType.dateTime,
         data['${effectivePrefix}added_at'],
       )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
     );
   }
 
@@ -3551,6 +3574,11 @@ class PantryItemRow extends DataClass implements Insertable<PantryItemRow> {
   final double quantity;
   final DateTime? expiryDate;
   final DateTime addedAt;
+
+  /// Filing category (schema v10, 2026-11-20 pantry improvements):
+  /// one of the canonical kPantryCategories values; rows written
+  /// before v10 land in 'Other' by the column default.
+  final String category;
   const PantryItemRow({
     required this.id,
     required this.name,
@@ -3558,6 +3586,7 @@ class PantryItemRow extends DataClass implements Insertable<PantryItemRow> {
     required this.quantity,
     this.expiryDate,
     required this.addedAt,
+    required this.category,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3572,6 +3601,7 @@ class PantryItemRow extends DataClass implements Insertable<PantryItemRow> {
       map['expiry_date'] = Variable<DateTime>(expiryDate);
     }
     map['added_at'] = Variable<DateTime>(addedAt);
+    map['category'] = Variable<String>(category);
     return map;
   }
 
@@ -3587,6 +3617,7 @@ class PantryItemRow extends DataClass implements Insertable<PantryItemRow> {
           ? const Value.absent()
           : Value(expiryDate),
       addedAt: Value(addedAt),
+      category: Value(category),
     );
   }
 
@@ -3602,6 +3633,7 @@ class PantryItemRow extends DataClass implements Insertable<PantryItemRow> {
       quantity: serializer.fromJson<double>(json['quantity']),
       expiryDate: serializer.fromJson<DateTime?>(json['expiryDate']),
       addedAt: serializer.fromJson<DateTime>(json['addedAt']),
+      category: serializer.fromJson<String>(json['category']),
     );
   }
   @override
@@ -3614,6 +3646,7 @@ class PantryItemRow extends DataClass implements Insertable<PantryItemRow> {
       'quantity': serializer.toJson<double>(quantity),
       'expiryDate': serializer.toJson<DateTime?>(expiryDate),
       'addedAt': serializer.toJson<DateTime>(addedAt),
+      'category': serializer.toJson<String>(category),
     };
   }
 
@@ -3624,6 +3657,7 @@ class PantryItemRow extends DataClass implements Insertable<PantryItemRow> {
     double? quantity,
     Value<DateTime?> expiryDate = const Value.absent(),
     DateTime? addedAt,
+    String? category,
   }) => PantryItemRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -3631,6 +3665,7 @@ class PantryItemRow extends DataClass implements Insertable<PantryItemRow> {
     quantity: quantity ?? this.quantity,
     expiryDate: expiryDate.present ? expiryDate.value : this.expiryDate,
     addedAt: addedAt ?? this.addedAt,
+    category: category ?? this.category,
   );
   PantryItemRow copyWithCompanion(PantryItemRowsCompanion data) {
     return PantryItemRow(
@@ -3642,6 +3677,7 @@ class PantryItemRow extends DataClass implements Insertable<PantryItemRow> {
           ? data.expiryDate.value
           : this.expiryDate,
       addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+      category: data.category.present ? data.category.value : this.category,
     );
   }
 
@@ -3653,14 +3689,15 @@ class PantryItemRow extends DataClass implements Insertable<PantryItemRow> {
           ..write('barcode: $barcode, ')
           ..write('quantity: $quantity, ')
           ..write('expiryDate: $expiryDate, ')
-          ..write('addedAt: $addedAt')
+          ..write('addedAt: $addedAt, ')
+          ..write('category: $category')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, name, barcode, quantity, expiryDate, addedAt);
+      Object.hash(id, name, barcode, quantity, expiryDate, addedAt, category);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3670,7 +3707,8 @@ class PantryItemRow extends DataClass implements Insertable<PantryItemRow> {
           other.barcode == this.barcode &&
           other.quantity == this.quantity &&
           other.expiryDate == this.expiryDate &&
-          other.addedAt == this.addedAt);
+          other.addedAt == this.addedAt &&
+          other.category == this.category);
 }
 
 class PantryItemRowsCompanion extends UpdateCompanion<PantryItemRow> {
@@ -3680,6 +3718,7 @@ class PantryItemRowsCompanion extends UpdateCompanion<PantryItemRow> {
   final Value<double> quantity;
   final Value<DateTime?> expiryDate;
   final Value<DateTime> addedAt;
+  final Value<String> category;
   final Value<int> rowid;
   const PantryItemRowsCompanion({
     this.id = const Value.absent(),
@@ -3688,6 +3727,7 @@ class PantryItemRowsCompanion extends UpdateCompanion<PantryItemRow> {
     this.quantity = const Value.absent(),
     this.expiryDate = const Value.absent(),
     this.addedAt = const Value.absent(),
+    this.category = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PantryItemRowsCompanion.insert({
@@ -3697,6 +3737,7 @@ class PantryItemRowsCompanion extends UpdateCompanion<PantryItemRow> {
     this.quantity = const Value.absent(),
     this.expiryDate = const Value.absent(),
     required DateTime addedAt,
+    this.category = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -3708,6 +3749,7 @@ class PantryItemRowsCompanion extends UpdateCompanion<PantryItemRow> {
     Expression<double>? quantity,
     Expression<DateTime>? expiryDate,
     Expression<DateTime>? addedAt,
+    Expression<String>? category,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3717,6 +3759,7 @@ class PantryItemRowsCompanion extends UpdateCompanion<PantryItemRow> {
       if (quantity != null) 'quantity': quantity,
       if (expiryDate != null) 'expiry_date': expiryDate,
       if (addedAt != null) 'added_at': addedAt,
+      if (category != null) 'category': category,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3728,6 +3771,7 @@ class PantryItemRowsCompanion extends UpdateCompanion<PantryItemRow> {
     Value<double>? quantity,
     Value<DateTime?>? expiryDate,
     Value<DateTime>? addedAt,
+    Value<String>? category,
     Value<int>? rowid,
   }) {
     return PantryItemRowsCompanion(
@@ -3737,6 +3781,7 @@ class PantryItemRowsCompanion extends UpdateCompanion<PantryItemRow> {
       quantity: quantity ?? this.quantity,
       expiryDate: expiryDate ?? this.expiryDate,
       addedAt: addedAt ?? this.addedAt,
+      category: category ?? this.category,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3762,6 +3807,9 @@ class PantryItemRowsCompanion extends UpdateCompanion<PantryItemRow> {
     if (addedAt.present) {
       map['added_at'] = Variable<DateTime>(addedAt.value);
     }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3777,6 +3825,7 @@ class PantryItemRowsCompanion extends UpdateCompanion<PantryItemRow> {
           ..write('quantity: $quantity, ')
           ..write('expiryDate: $expiryDate, ')
           ..write('addedAt: $addedAt, ')
+          ..write('category: $category, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5800,8 +5849,8 @@ class $PhotoRowsTable extends PhotoRows
 class PhotoRow extends DataClass implements Insertable<PhotoRow> {
   final String id;
 
-  /// File name inside the photos folder ('<id>.jpg'); the thumbnail
-  /// is '<id>_thumb.jpg' by convention.
+  /// File name inside the photos folder (the photo's id with a .jpg
+  /// extension); the thumbnail appends _thumb before the extension.
   final String fileName;
 
   /// Byte size of the stored (downscaled) image file.
@@ -8304,6 +8353,7 @@ typedef $$PantryItemRowsTableCreateCompanionBuilder =
       Value<double> quantity,
       Value<DateTime?> expiryDate,
       required DateTime addedAt,
+      Value<String> category,
       Value<int> rowid,
     });
 typedef $$PantryItemRowsTableUpdateCompanionBuilder =
@@ -8314,6 +8364,7 @@ typedef $$PantryItemRowsTableUpdateCompanionBuilder =
       Value<double> quantity,
       Value<DateTime?> expiryDate,
       Value<DateTime> addedAt,
+      Value<String> category,
       Value<int> rowid,
     });
 
@@ -8353,6 +8404,11 @@ class $$PantryItemRowsTableFilterComposer
 
   ColumnFilters<DateTime> get addedAt => $composableBuilder(
     column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -8395,6 +8451,11 @@ class $$PantryItemRowsTableOrderingComposer
     column: $table.addedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PantryItemRowsTableAnnotationComposer
@@ -8425,6 +8486,9 @@ class $$PantryItemRowsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get addedAt =>
       $composableBuilder(column: $table.addedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
 }
 
 class $$PantryItemRowsTableTableManager
@@ -8466,6 +8530,7 @@ class $$PantryItemRowsTableTableManager
                 Value<double> quantity = const Value.absent(),
                 Value<DateTime?> expiryDate = const Value.absent(),
                 Value<DateTime> addedAt = const Value.absent(),
+                Value<String> category = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PantryItemRowsCompanion(
                 id: id,
@@ -8474,6 +8539,7 @@ class $$PantryItemRowsTableTableManager
                 quantity: quantity,
                 expiryDate: expiryDate,
                 addedAt: addedAt,
+                category: category,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8484,6 +8550,7 @@ class $$PantryItemRowsTableTableManager
                 Value<double> quantity = const Value.absent(),
                 Value<DateTime?> expiryDate = const Value.absent(),
                 required DateTime addedAt,
+                Value<String> category = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PantryItemRowsCompanion.insert(
                 id: id,
@@ -8492,6 +8559,7 @@ class $$PantryItemRowsTableTableManager
                 quantity: quantity,
                 expiryDate: expiryDate,
                 addedAt: addedAt,
+                category: category,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

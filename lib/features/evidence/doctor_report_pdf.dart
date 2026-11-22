@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../core/models/log_entries.dart';
 import '../../core/patterns/digest.dart';
 import '../../core/patterns/pattern_detector.dart';
+import '../../core/time_utils.dart';
 import 'report_language.dart';
 
 /// A printable, structured view of the Doctor Report, independent of
@@ -62,15 +63,6 @@ class DoctorReportModel {
   final List<String> digestLines;
 }
 
-String _date(DateTime t) =>
-    '${t.year.toString().padLeft(4, '0')}-'
-    '${t.month.toString().padLeft(2, '0')}-'
-    '${t.day.toString().padLeft(2, '0')}';
-
-String _dateTime(DateTime t) =>
-    '${_date(t)} ${t.hour.toString().padLeft(2, '0')}:'
-    '${t.minute.toString().padLeft(2, '0')}';
-
 /// Builds the report model from stored entries. Mirrors the markdown
 /// Doctor Report (same counts, same candidate framing) and adds the
 /// entry detail a printed page can carry. Patterns are candidates for
@@ -90,6 +82,7 @@ DoctorReportModel buildDoctorReportModel({
   required DateTime generatedAt,
   ReportLanguage language = ReportLanguage.english,
   WeeklyDigest? digest,
+  bool demoData = false,
 }) {
   final parts = [
     for (final part in language.parts)
@@ -101,6 +94,7 @@ DoctorReportModel buildDoctorReportModel({
         findings: findings,
         generatedAt: generatedAt,
         digest: digest,
+        demoData: demoData,
       ),
   ];
   if (parts.length == 1) return parts.single;
@@ -138,6 +132,7 @@ DoctorReportModel _buildPart(
   required List<PatternFinding> findings,
   required DateTime generatedAt,
   WeeklyDigest? digest,
+  bool demoData = false,
 }) {
   final episodes =
       symptoms.where((e) => e.severity >= PatternDetector.minSeverity).length;
@@ -148,12 +143,12 @@ DoctorReportModel _buildPart(
   ]..sort();
   final dateRange = allTimes.isEmpty
       ? s.noEntries
-      : '${_date(allTimes.first)} to ${_date(allTimes.last)}';
+      : '${formatDateYmd(allTimes.first)} to ${formatDateYmd(allTimes.last)}';
 
   return DoctorReportModel(
     title: s.title,
     patientLine: '${s.patientLabel}: $displayName',
-    generatedLine: '${s.generatedLabel}: ${_dateTime(generatedAt)}',
+    generatedLine: '${s.generatedLabel}: ${formatDateTimeYmdHm(generatedAt)}',
     dateRangeLine: '${s.coversLabel}: $dateRange',
     overviewTitle: s.overviewTitle,
     patternsTitle: s.patternsTitle,
@@ -161,6 +156,7 @@ DoctorReportModel _buildPart(
     mealsTitle: s.mealsTitle,
     tableHeaders: [s.whenHeader, s.symptomHeader, s.severityHeader],
     overviewLines: [
+      if (demoData) s.demoDataBanner,
       s.symptomsLogged(symptoms.length),
       s.episodesLine(episodes),
       s.mealsLogged(meals.length),
@@ -188,11 +184,11 @@ DoctorReportModel _buildPart(
           ],
     symptomRows: [
       for (final e in symptoms.take(20))
-        [_dateTime(e.timestamp), e.symptom, s.severityOf5(e.severity)],
+        [formatDateTimeYmdHm(e.timestamp), e.symptom, s.severityOf5(e.severity)],
     ],
     mealLines: [
       for (final m in meals.take(20))
-        '${_dateTime(m.timestamp)}: ${s.mealTypeDisplay(m.mealType)}'
+        '${formatDateTimeYmdHm(m.timestamp)}: ${s.mealTypeDisplay(m.mealType)}'
             '${m.foods.isEmpty ? '' : ': ${m.foods.join(', ')}'}'
             '${m.glutenFree ? ' (${s.glutenFreeTag})' : ''}'
             '${m.ateOut ? ' (${s.ateOutTag})' : ''}',

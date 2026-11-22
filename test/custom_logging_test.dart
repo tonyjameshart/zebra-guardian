@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zebra_guardian/core/database/app_database.dart';
 import 'package:zebra_guardian/core/database/log_repository.dart';
-import 'package:zebra_guardian/features/log/log_page.dart';
+import 'package:zebra_guardian/features/log/meal_log_page.dart';
+import 'package:zebra_guardian/features/log/symptom_log_page.dart';
 
 /// Custom text in logging (Tony, 2026-11-04): a symptom that is not
 /// in the pack's chips must be loggable in the user's own words, and
@@ -39,7 +40,7 @@ void main() {
     addTearDown(db.close);
 
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: LogPage(repository: repository))),
+      MaterialApp(home: SymptomLogPage(repository: repository)),
     );
     await tester.pumpAndSettle();
 
@@ -89,7 +90,7 @@ void main() {
     expect(find.text('Symptoms you have logged before'), findsOneWidget);
     expect(find.text('ringing in my ears'), findsWidgets);
 
-    // Unmount inside the test: LogPage.dispose cancels its drift
+    // Unmount inside the test: page dispose cancels its drift
     // stream subscriptions, and drift schedules a zero-length
     // cleanup timer at cancel time. Unmounting here lets that
     // timer fire inside the test instead of tripping the binding's
@@ -105,7 +106,7 @@ void main() {
     addTearDown(db.close);
 
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: LogPage(repository: repository))),
+      MaterialApp(home: MealLogPage(repository: repository)),
     );
     await tester.pumpAndSettle();
 

@@ -18,7 +18,7 @@ class CareTeamMember {
   /// provider', 'Prescriber', a specialty, ...). A data value, not
   /// UI vocabulary: it displays as stored in both languages, with
   /// the two parser-assigned roles getting display labels through
-  /// the string table (see careRoleDisplay in the Care page).
+  /// the string table (the Care page maps them to display labels).
   final String role;
 
   /// Contact detail the export carried (a phone number in
