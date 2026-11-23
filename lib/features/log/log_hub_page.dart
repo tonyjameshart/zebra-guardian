@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import '../../core/database/log_repository.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
+import '../packs/condition_pack.dart';
+import 'episodes_page.dart';
 import 'log_flow.dart';
 import 'log_shared.dart';
+import 'med_trial_page.dart';
 import 'quick_note_page.dart';
 
 /// The Log tab: a chooser for the four log types, one dedicated
@@ -33,12 +36,21 @@ class LogHubPage extends StatefulWidget {
 
 class _LogHubPageState extends State<LogHubPage> {
   bool _guided = false;
+  bool _yaoActive = false;
 
   @override
   void initState() {
     super.initState();
     loadGuidedMode(widget.repository).then((guided) {
       if (mounted && guided) setState(() => _guided = true);
+    });
+    // The Episodes entry shows only while the Yao Stripe is in the
+    // active pack set (Q12.3).
+    widget.repository.profile().then((profile) async {
+      final set = await widget.repository.getActivePackSet(profile.packId);
+      if (mounted && set.packIds.contains('yao')) {
+        setState(() => _yaoActive = true);
+      }
     });
   }
 
@@ -54,6 +66,41 @@ class _LogHubPageState extends State<LogHubPage> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => QuickNotePage(repository: widget.repository),
+      ),
+    );
+  }
+
+  void _openEpisodes() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EpisodesPage(
+          episodeRepository: widget.repository.episodeRepository,
+          // Only symptoms in the Yao vocabulary cluster into Yao
+          // episodes; stored symptom values are canonical English.
+          loadSymptomTimestamps: () async {
+            final entries = await widget.repository.symptoms();
+            final vocab = yaoPack.symptomOptions.toSet();
+            return [
+              for (final e in entries)
+                if (vocab.contains(e.symptom)) e.timestamp,
+            ];
+          },
+          loadAutoGroup: () async =>
+              await widget.repository.getSetting(
+                'yao_episode_auto_group',
+              ) ==
+              'true',
+        ),
+      ),
+    );
+  }
+
+  void _openMedTrials() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MedTrialPage(
+          episodeRepository: widget.repository.episodeRepository,
+        ),
       ),
     );
   }
@@ -89,6 +136,32 @@ class _LogHubPageState extends State<LogHubPage> {
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _open(step),
+            ),
+          ),
+        ],
+        // Episodes (Yao Stripe, Q12.3): not a log type, so like
+        // Quick Note it sits outside the guided order — below the
+        // type entries, and only while the Yao Stripe is active.
+        if (_yaoActive) ...[
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.date_range),
+              title: Text(s.episodesTitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _openEpisodes,
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Standalone medication trials (Q12.4): trials logged
+          // outside any episode live here; episode trials live on
+          // the episode's own page.
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.medication),
+              title: Text(s.medTrialTitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _openMedTrials,
             ),
           ),
         ],

@@ -14,10 +14,10 @@ void main() {
       ]) {
         expect(packById(id).id, id, reason: '$id resolves to its own pack');
       }
-      expect(allPacks, hasLength(9));
+      expect(allPacks, hasLength(10));
     });
     test('yao is the ninth pack with its full vocabulary', () {
-      expect(allPacks.last.id, 'yao');
+      expect(allPacks[8].id, 'yao');
       final yao = packById('yao');
       expect(yao.id, 'yao');
       expect(yao.name, 'Yao syndrome');
@@ -31,6 +31,21 @@ void main() {
       expect(yao.factorOptions, contains('Vaccination'));
       final ids = allPacks.map((p) => p.id).toList();
       expect(ids.toSet(), hasLength(ids.length), reason: 'pack ids are unique');
+    });
+
+    test('long COVID is the tenth pack, with its full vocabulary', () {
+      expect(allPacks.last.id, 'long_covid');
+      final lc = packById('long_covid');
+      expect(lc.id, 'long_covid');
+      expect(lc.name, 'Long COVID');
+      expect(lc.symptomOptions, hasLength(22));
+      expect(lc.factorOptions, hasLength(9));
+      expect(lc.symptomOptionsEs, hasLength(22));
+      expect(lc.factorOptionsEs, hasLength(9));
+      expect(lc.symptomOptions, contains('Post-exertional malaise'));
+      expect(lc.symptomOptions, contains('Brain fog'));
+      expect(lc.factorOptions, contains('Physical exertion'));
+      expect(lc.factorOptions, contains('Mental exertion'));
     });
 
     test('every pack ships EN symptoms with a parallel ES label', () {

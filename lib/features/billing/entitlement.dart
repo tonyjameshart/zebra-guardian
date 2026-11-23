@@ -119,10 +119,86 @@ Entitlement resolveEntitlement(
   return Entitlement(updatedAt: updatedAt);
 }
 
-/// The flagship celiac pack is part of the free core. Every other
-/// condition pack is a Plus feature (product plan: Plus unlocks all
-/// condition packs).
-bool packRequiresPlus(String packId) => packId != 'celiac';
+/// The free packs: the flagship celiac pack is part of the free
+/// core, and the Long COVID pack is free by owner ruling (Tony
+/// Hart, 2026-11-23 — free breaks the paid-pack pattern
+/// deliberately). Every other condition pack is a Plus feature
+/// (product plan: Plus unlocks all condition packs). Free packs
+/// never require Plus, never trial, and never lock.
+const Set<String> kFreePackIds = {'celiac', 'long_covid'};
+
+bool packRequiresPlus(String packId) => !kFreePackIds.contains(packId);
+
+/// Stripe trials (board decision, 2026-11-23 — Stephen, Tony, and
+/// Barbara decided every Stripe gets a trial period before it
+/// locks until payment; Tony adopted Holly's suggested lengths:
+/// 14 days standard, 30 for Yao, because Yao episodes are episodic
+/// and a flare may not occur inside 14 days).
+///
+/// NAMING: this is a StripeTrial — a Stripe's trial period. It has
+/// nothing to do with EpisodeMedResponse, the person's own trial
+/// of a medication (Q12.4); the two never share a name in code or
+/// docs.
+///
+/// DORMANT in v25, like the rest of the gate: nothing records a
+/// trial start and nothing consults the status yet, because
+/// recording starts while [kPacksFreeForNow] is on would burn
+/// people's trials during the free period. When the gate goes
+/// live: record the start in the settings store under
+/// [stripeTrialStartKey] at first activation of the Stripe, and
+/// consult [stripeTrialStatus] alongside the gate below.
+///
+/// Trial state is on-device only — there is no account system.
+/// That is accepted for v25; Gaila reviews the money side.
+const Map<String, int> kStripeTrialDays = {'yao': 30};
+const int kDefaultStripeTrialDays = 14;
+
+/// The trial length for [packId] in days (one-line changes by
+/// design: edit [kStripeTrialDays]).
+int stripeTrialDays(String packId) =>
+    kStripeTrialDays[packId] ?? kDefaultStripeTrialDays;
+
+/// Settings key holding a Stripe's trial start (ISO-8601), stored
+/// beside the active pack set in the encrypted on-device store.
+String stripeTrialStartKey(String packId) => 'stripe_trial_start_$packId';
+
+/// When a trial that started at [trialStart] ends.
+DateTime stripeTrialEndsAt(String packId, DateTime trialStart) =>
+    trialStart.add(Duration(days: stripeTrialDays(packId)));
+
+enum StripeTrialStatus {
+  /// No trial has been recorded for this Stripe.
+  notStarted,
+
+  /// Inside the trial window.
+  trialing,
+
+  /// The window has passed. The Stripe's features pause, but the
+  /// person's logged data stays readable and exportable — data is
+  /// never held hostage.
+  expired,
+
+  /// No trial concept applies: free Stripes (never trial, never
+  /// lock) and owners (Plus / Lifetime).
+  notApplicable,
+}
+
+/// Resolves a Stripe's trial status at [now] from its recorded
+/// start (null when none was recorded).
+StripeTrialStatus stripeTrialStatus({
+  required String packId,
+  required Entitlement entitlement,
+  required DateTime? trialStart,
+  required DateTime now,
+}) {
+  if (!packRequiresPlus(packId) || entitlement.isPlus) {
+    return StripeTrialStatus.notApplicable;
+  }
+  if (trialStart == null) return StripeTrialStatus.notStarted;
+  return now.isBefore(stripeTrialEndsAt(packId, trialStart))
+      ? StripeTrialStatus.trialing
+      : StripeTrialStatus.expired;
+}
 
 /// EVERYTHING FREE FOR NOW (Tony, 2026-11-22): "Everything is free
 /// for now." No gate fires anywhere in the toggle work, and no

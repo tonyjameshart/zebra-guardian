@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../core/models/episode.dart';
+import '../../core/patterns/episode_summary.dart';
 import '../../core/patterns/insights_engine.dart';
 import '../../core/patterns/pattern_detector.dart';
 import '../../l10n/app_language.dart';
@@ -96,10 +100,40 @@ Widget _evidenceSection(BuildContext context, InsightsData data) {
 class _InsightsPageState extends State<InsightsPage> {
   late Stream<InsightsData> _stream;
 
+  // The Yao episode layer (Q12.6), watched live and shown in its own
+  // card below — computed and displayed separately from the
+  // background detector's findings, never merged with them.
+  StreamSubscription<List<FlareEpisode>>? _episodeSub;
+  StreamSubscription<List<EpisodeMedResponse>>? _responseSub;
+  List<FlareEpisode> _episodes = const [];
+  List<EpisodeMedResponse> _responses = const [];
+  bool _yaoActive = false;
+
   @override
   void initState() {
     super.initState();
     _stream = widget.repository.watchInsightsData();
+    final episodeRepo = widget.repository.episodeRepository;
+    _episodeSub = episodeRepo.watchEpisodes().listen((episodes) {
+      if (mounted) setState(() => _episodes = episodes);
+    });
+    _responseSub = episodeRepo.watchMedResponses().listen((responses) {
+      if (mounted) setState(() => _responses = responses);
+    });
+    unawaited(_loadYaoActive());
+  }
+
+  Future<void> _loadYaoActive() async {
+    final profile = await widget.repository.profile();
+    final active = await widget.repository.getActivePackSet(profile.packId);
+    if (mounted) setState(() => _yaoActive = active.contains('yao'));
+  }
+
+  @override
+  void dispose() {
+    unawaited(_episodeSub?.cancel());
+    unawaited(_responseSub?.cancel());
+    super.dispose();
   }
 
   @override
@@ -202,11 +236,92 @@ class _InsightsPageState extends State<InsightsPage> {
                 ),
             const SizedBox(height: 16),
             _evidenceSection(context, data),
+            if (_yaoActive) ...[
+              const SizedBox(height: 16),
+              _episodesCard(
+                context,
+                summarizeEpisodes(
+                  episodes: _episodes,
+                  meals: data.meals,
+                  responses: _responses,
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             Text(s.patternsFooter),
           ],
         );
       },
+    );
+  }
+
+  /// The episode layer's card: confirmed-episode counts, what was
+  /// logged in the 48 hours before episodes, and medication trial
+  /// tallies. Plain counts in "preceded" language — this layer never
+  /// claims a cause (Q12.6).
+  Widget _episodesCard(BuildContext context, EpisodeSummary summary) {
+    if (summary.episodeCount == 0) return const SizedBox.shrink();
+    final s = context.strings;
+    String fmtDays(double v) =>
+        v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.date_range,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    s.episodesInsightsTitle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(s.episodesInsightsCount(summary.episodeCount, summary.openCount)),
+            if (summary.meanDurationDays != null)
+              Text(s.episodesInsightsMean(fmtDays(summary.meanDurationDays!))),
+            if (summary.episodesPrecededByNonGf > 0)
+              Text(
+                s.episodesInsightsPreceded(
+                  s.episodesInsightsFactorNonGf,
+                  summary.episodesPrecededByNonGf,
+                  summary.episodeCount,
+                ),
+              ),
+            if (summary.episodesPrecededByRestaurant > 0)
+              Text(
+                s.episodesInsightsPreceded(
+                  s.episodesInsightsFactorRestaurant,
+                  summary.episodesPrecededByRestaurant,
+                  summary.episodeCount,
+                ),
+              ),
+            for (final tally in summary.medTallies.take(3))
+              Text(
+                s.episodesInsightsMedLine(
+                  tally.medicationName,
+                  tally.helped,
+                  tally.noEffect,
+                  tally.worse,
+                ),
+              ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              s.episodesInsightsNote,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
     );
   }
 

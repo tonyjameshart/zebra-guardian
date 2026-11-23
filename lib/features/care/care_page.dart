@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../core/models/episode.dart';
 import '../../core/models/log_entries.dart';
 import '../../core/patterns/digest.dart';
+import '../../core/patterns/episode_summary.dart';
 import '../../core/patterns/pattern_detector.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
@@ -141,6 +143,9 @@ class _CarePageState extends State<CarePage> {
   List<SymptomEntry> _lastSymptoms = const [];
   List<MealEntry> _lastMeals = const [];
   List<PatternFinding> _lastFindings = const [];
+  List<FlareEpisode> _lastEpisodes = const [];
+  List<EpisodeMedResponse> _lastResponses = const [];
+  EpisodeSummary? _lastEpisodeSummary;
 
   String _formatLabel(AppStrings s) => switch (_format) {
         _ExportFormat.doctorReport => s.formatDoctorReport,
@@ -160,10 +165,20 @@ class _CarePageState extends State<CarePage> {
     final medications = await widget.repository.medications();
     final vitals = await widget.repository.vitals();
     final findings = PatternDetector().detect(symptoms: symptoms, meals: meals);
+    final episodeRepo = widget.repository.episodeRepository;
+    final flareEpisodes = await episodeRepo.episodes();
+    final medResponses = await episodeRepo.medResponses();
     final now = DateTime.now();
     _lastSymptoms = symptoms;
     _lastMeals = meals;
     _lastFindings = findings;
+    _lastEpisodes = flareEpisodes;
+    _lastResponses = medResponses;
+    _lastEpisodeSummary = summarizeEpisodes(
+      episodes: flareEpisodes,
+      meals: meals,
+      responses: medResponses,
+    );
     _builtReportLanguage = _effectiveReportLanguage;
 
     String result;
@@ -183,6 +198,9 @@ class _CarePageState extends State<CarePage> {
             now: now,
           ),
           demoData: widget.demoDataActive,
+          flareEpisodes: flareEpisodes,
+          medResponses: medResponses,
+          episodeSummary: _lastEpisodeSummary,
         );
       case _ExportFormat.fhirJson:
         result = const FhirExportService().buildBundleJson(
@@ -252,6 +270,9 @@ class _CarePageState extends State<CarePage> {
         findings: _lastFindings,
       ),
       demoData: widget.demoDataActive,
+      flareEpisodes: _lastEpisodes,
+      medResponses: _lastResponses,
+      episodeSummary: _lastEpisodeSummary,
     );
     final bytes = await buildDoctorReportPdf(model);
     if (!mounted) return;

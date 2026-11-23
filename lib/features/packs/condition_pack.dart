@@ -755,6 +755,87 @@ const ConditionPack yaoPack = ConditionPack(
   ],
 );
 
+/// The Long COVID pack (v25): a tenth pack, and FREE by owner ruling
+/// (Tony Hart, 2026-11-23) — it never requires Plus and never locks;
+/// see the free-pack set in entitlement.dart. Barbara Hart, who
+/// lives with long COVID, is the design voice for it. Vocabulary
+/// follows the CDC/WHO post-COVID symptom lists; tracking only, no
+/// treatment claims.
+const ConditionPack longCovidPack = ConditionPack(
+  id: 'long_covid',
+  name: 'Long COVID',
+  symptomOptions: [
+    'Fatigue',
+    'Post-exertional malaise',
+    'Brain fog',
+    'Shortness of breath',
+    'Cough',
+    'Palpitations',
+    'Chest pain or tightness',
+    'Dizziness on standing',
+    'Sleep problems',
+    'Headache',
+    'Muscle pain',
+    'Joint pain',
+    'Loss of smell',
+    'Loss of taste',
+    'Sore throat',
+    'Stomach upset',
+    'Diarrhea',
+    'Pins and needles',
+    'Tinnitus',
+    'Low mood',
+    'Anxiety',
+    'Feverish feeling',
+  ],
+  symptomOptionsEs: [
+    'Fatiga',
+    'Malestar posesfuerzo',
+    'Niebla mental',
+    'Falta de aire',
+    'Tos',
+    'Palpitaciones',
+    'Dolor u opresión en el pecho',
+    'Mareo al ponerse de pie',
+    'Problemas de sueño',
+    'Dolor de cabeza',
+    'Dolor muscular',
+    'Dolor articular',
+    'Pérdida del olfato',
+    'Pérdida del gusto',
+    'Dolor de garganta',
+    'Malestar estomacal',
+    'Diarrea',
+    'Hormigueo',
+    'Zumbido en los oídos',
+    'Ánimo bajo',
+    'Ansiedad',
+    'Sensación de fiebre',
+  ],
+  factorOptions: [
+    'Physical exertion',
+    'Mental exertion',
+    'Poor sleep',
+    'Stress',
+    'Stood for a long time',
+    'Big meal',
+    'Heat',
+    'Missed medication',
+    'New infection or illness',
+  ],
+  factorOptionsEs: [
+    'Esfuerzo físico',
+    'Esfuerzo mental',
+    'Mal sueño',
+    'Estrés',
+    'Estuvo de pie mucho tiempo',
+    'Comida abundante',
+    'Calor',
+    'Olvidó la medicación',
+    'Nueva infección o enfermedad',
+  ],
+);
+
 /// Every pack the app ships, in display order.
 const List<ConditionPack> allPacks = [
   celiacPack,
@@ -766,6 +847,7 @@ const List<ConditionPack> allPacks = [
   marfanPack,
   loeysDietzPack,
   yaoPack,
+  longCovidPack,
 ];
 
 /// The pack with [id], or the celiac flagship when the id is unknown

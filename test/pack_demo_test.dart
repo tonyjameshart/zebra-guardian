@@ -135,7 +135,9 @@ void main() {
     test('(a) tier None with an empty pack set grants nothing', () {
       const demo = PackDemoState(enabled: true, tier: DemoTier.none);
       for (final pack in allPacks) {
-        if (pack.id == 'celiac') continue;
+        // Free packs (celiac; long COVID since v25) are usable
+        // without any grant — they are not the overlay's to give.
+        if (kFreePackIds.contains(pack.id)) continue;
         expect(
           canUsePackWithDemo(free, packId: pack.id, demo: demo),
           isFalse,

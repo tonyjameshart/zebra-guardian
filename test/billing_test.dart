@@ -114,6 +114,12 @@ void main() {
       expect(canUsePack(plus, packId: 'pots'), isTrue);
     });
 
+    test('long COVID is free by owner ruling (Tony, 2026-11-23)', () {
+      expect(packRequiresPlus('long_covid'), isFalse);
+      expect(canUsePack(free, packId: 'long_covid'), isTrue);
+      expect(canTogglePackOn(free, packId: 'long_covid'), isTrue);
+    });
+
     test('an already-active Plus pack stays usable when free', () {
       expect(
         canUsePack(free, packId: 'pots', activePackId: 'pots'),

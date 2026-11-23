@@ -10,6 +10,7 @@
 /// mirroring the UI's canonical-storage rule.
 library;
 
+import '../../core/models/episode.dart';
 import '../../core/patterns/pattern_detector.dart';
 
 /// The per-report language choice.
@@ -61,6 +62,15 @@ class ReportStrings {
     required this.confidenceModerate,
     required this.confidenceEarly,
     required this.demoDataBanner,
+    required this.yaoSectionTitle,
+    required this.yaoTrialsTitle,
+    required this.yaoOngoing,
+    required this.yaoOutsideEpisodes,
+    required this.yaoFactorNonGf,
+    required this.yaoFactorRestaurant,
+    required this.yaoVerdictHelped,
+    required this.yaoVerdictNoEffect,
+    required this.yaoVerdictWorse,
   });
 
   final bool isSpanish;
@@ -105,6 +115,24 @@ class ReportStrings {
   /// Banner stamped on reports generated from the demo dataset
   /// (2026-11-10): the output is modeled data, not a real log.
   final String demoDataBanner;
+
+  /// Yao Stripe sections (v25): the episode list and the medication
+  /// trial history. "Trial" here is the person's own trial of a
+  /// medication (Q12.4), never a Stripe trial period.
+  final String yaoSectionTitle;
+  final String yaoTrialsTitle;
+  final String yaoOngoing;
+  final String yaoOutsideEpisodes;
+
+  /// The two pre-episode meal signals, as display vocabulary.
+  final String yaoFactorNonGf;
+  final String yaoFactorRestaurant;
+
+  /// Verdict words for a medication trial, display vocabulary; the
+  /// stored verdict itself is never translated.
+  final String yaoVerdictHelped;
+  final String yaoVerdictNoEffect;
+  final String yaoVerdictWorse;
 
   /// The digest's counts line: last-7-days symptoms, significant
   /// episodes among them, and meals.
@@ -151,6 +179,34 @@ class ReportStrings {
   String severityOf5(int severity) =>
       isSpanish ? '$severity de 5' : '$severity of 5';
 
+  /// Display label for a stored medication-trial verdict.
+  String yaoVerdictLabel(String verdict) => switch (verdict) {
+        EpisodeMedResponse.kVerdictHelped => yaoVerdictHelped,
+        EpisodeMedResponse.kVerdictNoEffect => yaoVerdictNoEffect,
+        EpisodeMedResponse.kVerdictWorse => yaoVerdictWorse,
+        _ => verdict,
+      };
+
+  String yaoDaysLabel(int days) => isSpanish
+      ? (days == 1 ? '1 día' : '$days días')
+      : (days == 1 ? '1 day' : '$days days');
+
+  String yaoEpisodeCountLine(int count, int open) => isSpanish
+      ? 'Episodios confirmados: $count${open > 0 ? ' ($open en curso)' : ''}'
+      : 'Confirmed episodes: $count${open > 0 ? ' ($open ongoing)' : ''}';
+
+  /// [days] arrives pre-formatted so number formatting stays in one
+  /// place (the builders).
+  String yaoMeanDurationLine(String days) => isSpanish
+      ? 'Duración promedio: $days días'
+      : 'Average length: $days days';
+
+  /// "Preceded" is deliberate: the episode layer reports what was
+  /// logged before an episode, never what caused it (Q12.6).
+  String yaoPrecededLine(String factor, int hits, int of) => isSpanish
+      ? '$factor precedieron a $hits de $of episodios (en las 48 horas previas)'
+      : '$factor came before $hits of $of episodes (in the prior 48 hours)';
+
   /// Display name for a stored canonical meal type.
   String mealTypeDisplay(String canonical) {
     const canonicalTypes = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
@@ -185,6 +241,15 @@ class ReportStrings {
     confidenceModerate: 'Moderate pattern so far',
     confidenceEarly: 'Early signal',
     demoDataBanner: 'Demo data: generated from the modeled demo dataset, not from a real patient log.',
+    yaoSectionTitle: 'Yao syndrome: episodes',
+    yaoTrialsTitle: 'Medication trial history',
+    yaoOngoing: 'ongoing',
+    yaoOutsideEpisodes: 'outside episodes',
+    yaoFactorNonGf: 'Non-gluten-free meals',
+    yaoFactorRestaurant: 'Restaurant meals',
+    yaoVerdictHelped: 'helped',
+    yaoVerdictNoEffect: 'no effect',
+    yaoVerdictWorse: 'made it worse',
   );
 
   static const ReportStrings es = ReportStrings(
@@ -215,6 +280,15 @@ class ReportStrings {
     confidenceModerate: 'Patrón moderado hasta ahora',
     confidenceEarly: 'Señal temprana',
     demoDataBanner: 'Datos de demostración: generados desde el conjunto de datos de demostración modelado, no desde el registro de un paciente real.',
+    yaoSectionTitle: 'Síndrome de Yao: episodios',
+    yaoTrialsTitle: 'Historial de pruebas de medicación',
+    yaoOngoing: 'en curso',
+    yaoOutsideEpisodes: 'fuera de los episodios',
+    yaoFactorNonGf: 'Comidas con gluten',
+    yaoFactorRestaurant: 'Comidas en restaurantes',
+    yaoVerdictHelped: 'ayudó',
+    yaoVerdictNoEffect: 'sin efecto',
+    yaoVerdictWorse: 'lo empeoró',
   );
 
   /// The strings for one part of a report. For

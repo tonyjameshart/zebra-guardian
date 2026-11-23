@@ -19,6 +19,7 @@ import '../patterns/pattern_detector.dart';
 import '../patterns/streak.dart';
 import '../time_utils.dart';
 import 'app_database.dart';
+import 'episode_repository.dart';
 import 'watch_combiner.dart';
 
 class TodayData {
@@ -112,6 +113,15 @@ class LogRepository {
   LogRepository(this._db);
 
   final AppDatabase _db;
+
+  EpisodeRepository? _episodeRepository;
+
+  /// The episode layer (schema v11: FlareEpisode + EpisodeMedResponse,
+  /// Q12.3/Q12.4). Its data lives in [EpisodeRepository] — a separate
+  /// file, per the god-file rule — and this accessor is the one door
+  /// the UI uses, so pages never touch the database directly.
+  EpisodeRepository get episodeRepository =>
+      _episodeRepository ??= EpisodeRepository(_db);
 
   // Symptoms ---------------------------------------------------------------
 

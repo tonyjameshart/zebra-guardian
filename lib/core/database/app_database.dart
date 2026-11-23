@@ -295,6 +295,81 @@ class NetworkCallRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Flare episodes (schema v11): the episode layer of the Yao Stripe.
+/// Episodes are stored records (owner decision Q12.3, 2026-11-23): the
+/// app suggests boundaries from logged symptoms and the user confirms
+/// or fixes them; a pack-settings toggle can switch grouping to fully
+/// automatic. [status] is 'suggested', 'confirmed', or 'dismissed' —
+/// a dismissed suggestion stays as a tombstone row so the same range
+/// is never proposed twice. [origin] is 'app' (suggested), 'user'
+/// (created or edited by hand), or 'auto' (auto-grouping toggle on).
+/// [endedAt] is null while an episode is still open.
+@TableIndex(name: 'idx_flare_episodes_started_at', columns: {#startedAt})
+class FlareEpisodeRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get packId => text().withDefault(const Constant('yao'))();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get endedAt => dateTime().nullable()();
+  TextColumn get status => text().withDefault(const Constant('suggested'))();
+  TextColumn get origin => text().withDefault(const Constant('app'))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Medication trial responses (schema v11): one person's recorded
+/// verdict on one medication — 'helped', 'no_effect', or 'worse' —
+/// plus optional notes (owner decision Q12.4, 2026-11-23). A response
+/// usually belongs to a flare episode ([episodeId]), but the link is
+/// nullable on purpose: trials can be logged outside episodes too,
+/// and the Doctor Report's medication-trial history covers both.
+@TableIndex(
+  name: 'idx_episode_med_responses_recorded_at',
+  columns: {#recordedAt},
+)
+class EpisodeMedResponseRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get episodeId => text().nullable()();
+  TextColumn get medicationName => text()();
+  TextColumn get dose => text().withDefault(const Constant(''))();
+  TextColumn get verdict => text()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get recordedAt => dateTime()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Episode-membership overrides (schema v11): the user's correction
+/// to a dated record's episode membership (owner decision Q12.5,
+/// 2026-11-23). Membership is computed by date overlap with confirmed
+/// episodes by default; when a row exists here it wins: [detached]
+/// true means "not in any episode", and a set [episodeId] attaches
+/// the record to that episode. Keyed by ([recordKind], [recordId])
+/// so the same mechanism covers every dated record type — symptom,
+/// meal, medication, vital, lab, med_response — including record
+/// types that do not exist yet.
+@TableIndex(
+  name: 'idx_episode_flag_overrides_record',
+  columns: {#recordKind, #recordId},
+  unique: true,
+)
+class EpisodeFlagOverrideRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get recordKind => text()();
+  TextColumn get recordId => text()();
+  TextColumn get episodeId => text().nullable()();
+  BoolColumn get detached => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Zebra Guardian's local store: Drift over SQLCipher, following the
 /// GG_PRO pattern (NativeDatabase + PRAGMA key in setup). Encrypted from
 /// day one; the key lives in platform secure storage and never leaves
@@ -317,13 +392,16 @@ class NetworkCallRows extends Table {
     CareTeamRows,
     PhotoRows,
     NetworkCallRows,
+    FlareEpisodeRows,
+    EpisodeMedResponseRows,
+    EpisodeFlagOverrideRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -393,6 +471,16 @@ class AppDatabase extends _$AppDatabase {
         // default, so every existing row files under 'Other' and
         // the add/edit form can file it properly from there.
         await m.addColumn(pantryItemRows, pantryItemRows.category);
+      }
+      if (from < 11) {
+        // Yao Stripe episode layer (owner decisions Q12.3–Q12.5,
+        // 2026-11-23): stored flare episodes the user confirms or
+        // fixes, medication trial responses that may stand alone
+        // outside episodes, and the membership-override table whose
+        // stored corrections win over date-computed episode flags.
+        await m.createTable(flareEpisodeRows);
+        await m.createTable(episodeMedResponseRows);
+        await m.createTable(episodeFlagOverrideRows);
       }
     },
   );

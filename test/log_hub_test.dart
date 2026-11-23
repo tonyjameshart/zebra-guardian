@@ -151,4 +151,24 @@ void main() {
 
     await unmount(tester);
   });
+
+  testWidgets('the Episodes entry shows only when Yao is active',
+      (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repository = LogRepository(db);
+    addTearDown(db.close);
+
+    // Default profile (celiac): no Episodes entry.
+    await pumpHub(tester, repository);
+    expect(find.text('Episodes'), findsNothing);
+    await unmount(tester);
+
+    // Yao as the primary pack: the entry appears (Q12.3).
+    final profile = await repository.profile();
+    await repository.saveProfile(profile.copyWith(packId: 'yao'));
+    await pumpHub(tester, repository);
+    expect(find.text('Episodes'), findsOneWidget);
+
+    await unmount(tester);
+  });
 }

@@ -6456,6 +6456,1485 @@ class NetworkCallRowsCompanion extends UpdateCompanion<NetworkCallRow> {
   }
 }
 
+class $FlareEpisodeRowsTable extends FlareEpisodeRows
+    with TableInfo<$FlareEpisodeRowsTable, FlareEpisodeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FlareEpisodeRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _packIdMeta = const VerificationMeta('packId');
+  @override
+  late final GeneratedColumn<String> packId = GeneratedColumn<String>(
+    'pack_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('yao'),
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('suggested'),
+  );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+    'origin',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('app'),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    packId,
+    startedAt,
+    endedAt,
+    status,
+    origin,
+    notes,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'flare_episode_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FlareEpisodeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('pack_id')) {
+      context.handle(
+        _packIdMeta,
+        packId.isAcceptableOrUnknown(data['pack_id']!, _packIdMeta),
+      );
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FlareEpisodeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FlareEpisodeRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      packId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pack_id'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FlareEpisodeRowsTable createAlias(String alias) {
+    return $FlareEpisodeRowsTable(attachedDatabase, alias);
+  }
+}
+
+class FlareEpisodeRow extends DataClass implements Insertable<FlareEpisodeRow> {
+  final String id;
+  final String packId;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+  final String status;
+  final String origin;
+  final String notes;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const FlareEpisodeRow({
+    required this.id,
+    required this.packId,
+    required this.startedAt,
+    this.endedAt,
+    required this.status,
+    required this.origin,
+    required this.notes,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['pack_id'] = Variable<String>(packId);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<DateTime>(endedAt);
+    }
+    map['status'] = Variable<String>(status);
+    map['origin'] = Variable<String>(origin);
+    map['notes'] = Variable<String>(notes);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  FlareEpisodeRowsCompanion toCompanion(bool nullToAbsent) {
+    return FlareEpisodeRowsCompanion(
+      id: Value(id),
+      packId: Value(packId),
+      startedAt: Value(startedAt),
+      endedAt: endedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedAt),
+      status: Value(status),
+      origin: Value(origin),
+      notes: Value(notes),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory FlareEpisodeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FlareEpisodeRow(
+      id: serializer.fromJson<String>(json['id']),
+      packId: serializer.fromJson<String>(json['packId']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
+      status: serializer.fromJson<String>(json['status']),
+      origin: serializer.fromJson<String>(json['origin']),
+      notes: serializer.fromJson<String>(json['notes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'packId': serializer.toJson<String>(packId),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'endedAt': serializer.toJson<DateTime?>(endedAt),
+      'status': serializer.toJson<String>(status),
+      'origin': serializer.toJson<String>(origin),
+      'notes': serializer.toJson<String>(notes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  FlareEpisodeRow copyWith({
+    String? id,
+    String? packId,
+    DateTime? startedAt,
+    Value<DateTime?> endedAt = const Value.absent(),
+    String? status,
+    String? origin,
+    String? notes,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => FlareEpisodeRow(
+    id: id ?? this.id,
+    packId: packId ?? this.packId,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt.present ? endedAt.value : this.endedAt,
+    status: status ?? this.status,
+    origin: origin ?? this.origin,
+    notes: notes ?? this.notes,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  FlareEpisodeRow copyWithCompanion(FlareEpisodeRowsCompanion data) {
+    return FlareEpisodeRow(
+      id: data.id.present ? data.id.value : this.id,
+      packId: data.packId.present ? data.packId.value : this.packId,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      status: data.status.present ? data.status.value : this.status,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FlareEpisodeRow(')
+          ..write('id: $id, ')
+          ..write('packId: $packId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('status: $status, ')
+          ..write('origin: $origin, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    packId,
+    startedAt,
+    endedAt,
+    status,
+    origin,
+    notes,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FlareEpisodeRow &&
+          other.id == this.id &&
+          other.packId == this.packId &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.status == this.status &&
+          other.origin == this.origin &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FlareEpisodeRowsCompanion extends UpdateCompanion<FlareEpisodeRow> {
+  final Value<String> id;
+  final Value<String> packId;
+  final Value<DateTime> startedAt;
+  final Value<DateTime?> endedAt;
+  final Value<String> status;
+  final Value<String> origin;
+  final Value<String> notes;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const FlareEpisodeRowsCompanion({
+    this.id = const Value.absent(),
+    this.packId = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.status = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FlareEpisodeRowsCompanion.insert({
+    required String id,
+    this.packId = const Value.absent(),
+    required DateTime startedAt,
+    this.endedAt = const Value.absent(),
+    this.status = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.notes = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       startedAt = Value(startedAt),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<FlareEpisodeRow> custom({
+    Expression<String>? id,
+    Expression<String>? packId,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<String>? status,
+    Expression<String>? origin,
+    Expression<String>? notes,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (packId != null) 'pack_id': packId,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (status != null) 'status': status,
+      if (origin != null) 'origin': origin,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FlareEpisodeRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? packId,
+    Value<DateTime>? startedAt,
+    Value<DateTime?>? endedAt,
+    Value<String>? status,
+    Value<String>? origin,
+    Value<String>? notes,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return FlareEpisodeRowsCompanion(
+      id: id ?? this.id,
+      packId: packId ?? this.packId,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      status: status ?? this.status,
+      origin: origin ?? this.origin,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (packId.present) {
+      map['pack_id'] = Variable<String>(packId.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FlareEpisodeRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('packId: $packId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('status: $status, ')
+          ..write('origin: $origin, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EpisodeMedResponseRowsTable extends EpisodeMedResponseRows
+    with TableInfo<$EpisodeMedResponseRowsTable, EpisodeMedResponseRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EpisodeMedResponseRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _episodeIdMeta = const VerificationMeta(
+    'episodeId',
+  );
+  @override
+  late final GeneratedColumn<String> episodeId = GeneratedColumn<String>(
+    'episode_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _medicationNameMeta = const VerificationMeta(
+    'medicationName',
+  );
+  @override
+  late final GeneratedColumn<String> medicationName = GeneratedColumn<String>(
+    'medication_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _doseMeta = const VerificationMeta('dose');
+  @override
+  late final GeneratedColumn<String> dose = GeneratedColumn<String>(
+    'dose',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _verdictMeta = const VerificationMeta(
+    'verdict',
+  );
+  @override
+  late final GeneratedColumn<String> verdict = GeneratedColumn<String>(
+    'verdict',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _recordedAtMeta = const VerificationMeta(
+    'recordedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> recordedAt = GeneratedColumn<DateTime>(
+    'recorded_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    episodeId,
+    medicationName,
+    dose,
+    verdict,
+    notes,
+    recordedAt,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'episode_med_response_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EpisodeMedResponseRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('episode_id')) {
+      context.handle(
+        _episodeIdMeta,
+        episodeId.isAcceptableOrUnknown(data['episode_id']!, _episodeIdMeta),
+      );
+    }
+    if (data.containsKey('medication_name')) {
+      context.handle(
+        _medicationNameMeta,
+        medicationName.isAcceptableOrUnknown(
+          data['medication_name']!,
+          _medicationNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_medicationNameMeta);
+    }
+    if (data.containsKey('dose')) {
+      context.handle(
+        _doseMeta,
+        dose.isAcceptableOrUnknown(data['dose']!, _doseMeta),
+      );
+    }
+    if (data.containsKey('verdict')) {
+      context.handle(
+        _verdictMeta,
+        verdict.isAcceptableOrUnknown(data['verdict']!, _verdictMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_verdictMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('recorded_at')) {
+      context.handle(
+        _recordedAtMeta,
+        recordedAt.isAcceptableOrUnknown(data['recorded_at']!, _recordedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordedAtMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EpisodeMedResponseRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EpisodeMedResponseRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      episodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}episode_id'],
+      ),
+      medicationName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}medication_name'],
+      )!,
+      dose: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dose'],
+      )!,
+      verdict: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}verdict'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      recordedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}recorded_at'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $EpisodeMedResponseRowsTable createAlias(String alias) {
+    return $EpisodeMedResponseRowsTable(attachedDatabase, alias);
+  }
+}
+
+class EpisodeMedResponseRow extends DataClass
+    implements Insertable<EpisodeMedResponseRow> {
+  final String id;
+  final String? episodeId;
+  final String medicationName;
+  final String dose;
+  final String verdict;
+  final String notes;
+  final DateTime recordedAt;
+  final DateTime createdAt;
+  const EpisodeMedResponseRow({
+    required this.id,
+    this.episodeId,
+    required this.medicationName,
+    required this.dose,
+    required this.verdict,
+    required this.notes,
+    required this.recordedAt,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || episodeId != null) {
+      map['episode_id'] = Variable<String>(episodeId);
+    }
+    map['medication_name'] = Variable<String>(medicationName);
+    map['dose'] = Variable<String>(dose);
+    map['verdict'] = Variable<String>(verdict);
+    map['notes'] = Variable<String>(notes);
+    map['recorded_at'] = Variable<DateTime>(recordedAt);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  EpisodeMedResponseRowsCompanion toCompanion(bool nullToAbsent) {
+    return EpisodeMedResponseRowsCompanion(
+      id: Value(id),
+      episodeId: episodeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(episodeId),
+      medicationName: Value(medicationName),
+      dose: Value(dose),
+      verdict: Value(verdict),
+      notes: Value(notes),
+      recordedAt: Value(recordedAt),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory EpisodeMedResponseRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EpisodeMedResponseRow(
+      id: serializer.fromJson<String>(json['id']),
+      episodeId: serializer.fromJson<String?>(json['episodeId']),
+      medicationName: serializer.fromJson<String>(json['medicationName']),
+      dose: serializer.fromJson<String>(json['dose']),
+      verdict: serializer.fromJson<String>(json['verdict']),
+      notes: serializer.fromJson<String>(json['notes']),
+      recordedAt: serializer.fromJson<DateTime>(json['recordedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'episodeId': serializer.toJson<String?>(episodeId),
+      'medicationName': serializer.toJson<String>(medicationName),
+      'dose': serializer.toJson<String>(dose),
+      'verdict': serializer.toJson<String>(verdict),
+      'notes': serializer.toJson<String>(notes),
+      'recordedAt': serializer.toJson<DateTime>(recordedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  EpisodeMedResponseRow copyWith({
+    String? id,
+    Value<String?> episodeId = const Value.absent(),
+    String? medicationName,
+    String? dose,
+    String? verdict,
+    String? notes,
+    DateTime? recordedAt,
+    DateTime? createdAt,
+  }) => EpisodeMedResponseRow(
+    id: id ?? this.id,
+    episodeId: episodeId.present ? episodeId.value : this.episodeId,
+    medicationName: medicationName ?? this.medicationName,
+    dose: dose ?? this.dose,
+    verdict: verdict ?? this.verdict,
+    notes: notes ?? this.notes,
+    recordedAt: recordedAt ?? this.recordedAt,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  EpisodeMedResponseRow copyWithCompanion(
+    EpisodeMedResponseRowsCompanion data,
+  ) {
+    return EpisodeMedResponseRow(
+      id: data.id.present ? data.id.value : this.id,
+      episodeId: data.episodeId.present ? data.episodeId.value : this.episodeId,
+      medicationName: data.medicationName.present
+          ? data.medicationName.value
+          : this.medicationName,
+      dose: data.dose.present ? data.dose.value : this.dose,
+      verdict: data.verdict.present ? data.verdict.value : this.verdict,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      recordedAt: data.recordedAt.present
+          ? data.recordedAt.value
+          : this.recordedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpisodeMedResponseRow(')
+          ..write('id: $id, ')
+          ..write('episodeId: $episodeId, ')
+          ..write('medicationName: $medicationName, ')
+          ..write('dose: $dose, ')
+          ..write('verdict: $verdict, ')
+          ..write('notes: $notes, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    episodeId,
+    medicationName,
+    dose,
+    verdict,
+    notes,
+    recordedAt,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EpisodeMedResponseRow &&
+          other.id == this.id &&
+          other.episodeId == this.episodeId &&
+          other.medicationName == this.medicationName &&
+          other.dose == this.dose &&
+          other.verdict == this.verdict &&
+          other.notes == this.notes &&
+          other.recordedAt == this.recordedAt &&
+          other.createdAt == this.createdAt);
+}
+
+class EpisodeMedResponseRowsCompanion
+    extends UpdateCompanion<EpisodeMedResponseRow> {
+  final Value<String> id;
+  final Value<String?> episodeId;
+  final Value<String> medicationName;
+  final Value<String> dose;
+  final Value<String> verdict;
+  final Value<String> notes;
+  final Value<DateTime> recordedAt;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const EpisodeMedResponseRowsCompanion({
+    this.id = const Value.absent(),
+    this.episodeId = const Value.absent(),
+    this.medicationName = const Value.absent(),
+    this.dose = const Value.absent(),
+    this.verdict = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.recordedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EpisodeMedResponseRowsCompanion.insert({
+    required String id,
+    this.episodeId = const Value.absent(),
+    required String medicationName,
+    this.dose = const Value.absent(),
+    required String verdict,
+    this.notes = const Value.absent(),
+    required DateTime recordedAt,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       medicationName = Value(medicationName),
+       verdict = Value(verdict),
+       recordedAt = Value(recordedAt),
+       createdAt = Value(createdAt);
+  static Insertable<EpisodeMedResponseRow> custom({
+    Expression<String>? id,
+    Expression<String>? episodeId,
+    Expression<String>? medicationName,
+    Expression<String>? dose,
+    Expression<String>? verdict,
+    Expression<String>? notes,
+    Expression<DateTime>? recordedAt,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (episodeId != null) 'episode_id': episodeId,
+      if (medicationName != null) 'medication_name': medicationName,
+      if (dose != null) 'dose': dose,
+      if (verdict != null) 'verdict': verdict,
+      if (notes != null) 'notes': notes,
+      if (recordedAt != null) 'recorded_at': recordedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EpisodeMedResponseRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? episodeId,
+    Value<String>? medicationName,
+    Value<String>? dose,
+    Value<String>? verdict,
+    Value<String>? notes,
+    Value<DateTime>? recordedAt,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return EpisodeMedResponseRowsCompanion(
+      id: id ?? this.id,
+      episodeId: episodeId ?? this.episodeId,
+      medicationName: medicationName ?? this.medicationName,
+      dose: dose ?? this.dose,
+      verdict: verdict ?? this.verdict,
+      notes: notes ?? this.notes,
+      recordedAt: recordedAt ?? this.recordedAt,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (episodeId.present) {
+      map['episode_id'] = Variable<String>(episodeId.value);
+    }
+    if (medicationName.present) {
+      map['medication_name'] = Variable<String>(medicationName.value);
+    }
+    if (dose.present) {
+      map['dose'] = Variable<String>(dose.value);
+    }
+    if (verdict.present) {
+      map['verdict'] = Variable<String>(verdict.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (recordedAt.present) {
+      map['recorded_at'] = Variable<DateTime>(recordedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpisodeMedResponseRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('episodeId: $episodeId, ')
+          ..write('medicationName: $medicationName, ')
+          ..write('dose: $dose, ')
+          ..write('verdict: $verdict, ')
+          ..write('notes: $notes, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EpisodeFlagOverrideRowsTable extends EpisodeFlagOverrideRows
+    with TableInfo<$EpisodeFlagOverrideRowsTable, EpisodeFlagOverrideRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EpisodeFlagOverrideRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordKindMeta = const VerificationMeta(
+    'recordKind',
+  );
+  @override
+  late final GeneratedColumn<String> recordKind = GeneratedColumn<String>(
+    'record_kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordIdMeta = const VerificationMeta(
+    'recordId',
+  );
+  @override
+  late final GeneratedColumn<String> recordId = GeneratedColumn<String>(
+    'record_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _episodeIdMeta = const VerificationMeta(
+    'episodeId',
+  );
+  @override
+  late final GeneratedColumn<String> episodeId = GeneratedColumn<String>(
+    'episode_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _detachedMeta = const VerificationMeta(
+    'detached',
+  );
+  @override
+  late final GeneratedColumn<bool> detached = GeneratedColumn<bool>(
+    'detached',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("detached" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    recordKind,
+    recordId,
+    episodeId,
+    detached,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'episode_flag_override_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EpisodeFlagOverrideRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('record_kind')) {
+      context.handle(
+        _recordKindMeta,
+        recordKind.isAcceptableOrUnknown(data['record_kind']!, _recordKindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordKindMeta);
+    }
+    if (data.containsKey('record_id')) {
+      context.handle(
+        _recordIdMeta,
+        recordId.isAcceptableOrUnknown(data['record_id']!, _recordIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordIdMeta);
+    }
+    if (data.containsKey('episode_id')) {
+      context.handle(
+        _episodeIdMeta,
+        episodeId.isAcceptableOrUnknown(data['episode_id']!, _episodeIdMeta),
+      );
+    }
+    if (data.containsKey('detached')) {
+      context.handle(
+        _detachedMeta,
+        detached.isAcceptableOrUnknown(data['detached']!, _detachedMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EpisodeFlagOverrideRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EpisodeFlagOverrideRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      recordKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}record_kind'],
+      )!,
+      recordId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}record_id'],
+      )!,
+      episodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}episode_id'],
+      ),
+      detached: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}detached'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $EpisodeFlagOverrideRowsTable createAlias(String alias) {
+    return $EpisodeFlagOverrideRowsTable(attachedDatabase, alias);
+  }
+}
+
+class EpisodeFlagOverrideRow extends DataClass
+    implements Insertable<EpisodeFlagOverrideRow> {
+  final String id;
+  final String recordKind;
+  final String recordId;
+  final String? episodeId;
+  final bool detached;
+  final DateTime updatedAt;
+  const EpisodeFlagOverrideRow({
+    required this.id,
+    required this.recordKind,
+    required this.recordId,
+    this.episodeId,
+    required this.detached,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['record_kind'] = Variable<String>(recordKind);
+    map['record_id'] = Variable<String>(recordId);
+    if (!nullToAbsent || episodeId != null) {
+      map['episode_id'] = Variable<String>(episodeId);
+    }
+    map['detached'] = Variable<bool>(detached);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  EpisodeFlagOverrideRowsCompanion toCompanion(bool nullToAbsent) {
+    return EpisodeFlagOverrideRowsCompanion(
+      id: Value(id),
+      recordKind: Value(recordKind),
+      recordId: Value(recordId),
+      episodeId: episodeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(episodeId),
+      detached: Value(detached),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory EpisodeFlagOverrideRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EpisodeFlagOverrideRow(
+      id: serializer.fromJson<String>(json['id']),
+      recordKind: serializer.fromJson<String>(json['recordKind']),
+      recordId: serializer.fromJson<String>(json['recordId']),
+      episodeId: serializer.fromJson<String?>(json['episodeId']),
+      detached: serializer.fromJson<bool>(json['detached']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'recordKind': serializer.toJson<String>(recordKind),
+      'recordId': serializer.toJson<String>(recordId),
+      'episodeId': serializer.toJson<String?>(episodeId),
+      'detached': serializer.toJson<bool>(detached),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  EpisodeFlagOverrideRow copyWith({
+    String? id,
+    String? recordKind,
+    String? recordId,
+    Value<String?> episodeId = const Value.absent(),
+    bool? detached,
+    DateTime? updatedAt,
+  }) => EpisodeFlagOverrideRow(
+    id: id ?? this.id,
+    recordKind: recordKind ?? this.recordKind,
+    recordId: recordId ?? this.recordId,
+    episodeId: episodeId.present ? episodeId.value : this.episodeId,
+    detached: detached ?? this.detached,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  EpisodeFlagOverrideRow copyWithCompanion(
+    EpisodeFlagOverrideRowsCompanion data,
+  ) {
+    return EpisodeFlagOverrideRow(
+      id: data.id.present ? data.id.value : this.id,
+      recordKind: data.recordKind.present
+          ? data.recordKind.value
+          : this.recordKind,
+      recordId: data.recordId.present ? data.recordId.value : this.recordId,
+      episodeId: data.episodeId.present ? data.episodeId.value : this.episodeId,
+      detached: data.detached.present ? data.detached.value : this.detached,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpisodeFlagOverrideRow(')
+          ..write('id: $id, ')
+          ..write('recordKind: $recordKind, ')
+          ..write('recordId: $recordId, ')
+          ..write('episodeId: $episodeId, ')
+          ..write('detached: $detached, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, recordKind, recordId, episodeId, detached, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EpisodeFlagOverrideRow &&
+          other.id == this.id &&
+          other.recordKind == this.recordKind &&
+          other.recordId == this.recordId &&
+          other.episodeId == this.episodeId &&
+          other.detached == this.detached &&
+          other.updatedAt == this.updatedAt);
+}
+
+class EpisodeFlagOverrideRowsCompanion
+    extends UpdateCompanion<EpisodeFlagOverrideRow> {
+  final Value<String> id;
+  final Value<String> recordKind;
+  final Value<String> recordId;
+  final Value<String?> episodeId;
+  final Value<bool> detached;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const EpisodeFlagOverrideRowsCompanion({
+    this.id = const Value.absent(),
+    this.recordKind = const Value.absent(),
+    this.recordId = const Value.absent(),
+    this.episodeId = const Value.absent(),
+    this.detached = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EpisodeFlagOverrideRowsCompanion.insert({
+    required String id,
+    required String recordKind,
+    required String recordId,
+    this.episodeId = const Value.absent(),
+    this.detached = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       recordKind = Value(recordKind),
+       recordId = Value(recordId),
+       updatedAt = Value(updatedAt);
+  static Insertable<EpisodeFlagOverrideRow> custom({
+    Expression<String>? id,
+    Expression<String>? recordKind,
+    Expression<String>? recordId,
+    Expression<String>? episodeId,
+    Expression<bool>? detached,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (recordKind != null) 'record_kind': recordKind,
+      if (recordId != null) 'record_id': recordId,
+      if (episodeId != null) 'episode_id': episodeId,
+      if (detached != null) 'detached': detached,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EpisodeFlagOverrideRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? recordKind,
+    Value<String>? recordId,
+    Value<String?>? episodeId,
+    Value<bool>? detached,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return EpisodeFlagOverrideRowsCompanion(
+      id: id ?? this.id,
+      recordKind: recordKind ?? this.recordKind,
+      recordId: recordId ?? this.recordId,
+      episodeId: episodeId ?? this.episodeId,
+      detached: detached ?? this.detached,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (recordKind.present) {
+      map['record_kind'] = Variable<String>(recordKind.value);
+    }
+    if (recordId.present) {
+      map['record_id'] = Variable<String>(recordId.value);
+    }
+    if (episodeId.present) {
+      map['episode_id'] = Variable<String>(episodeId.value);
+    }
+    if (detached.present) {
+      map['detached'] = Variable<bool>(detached.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpisodeFlagOverrideRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('recordKind: $recordKind, ')
+          ..write('recordId: $recordId, ')
+          ..write('episodeId: $episodeId, ')
+          ..write('detached: $detached, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6485,6 +7964,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $NetworkCallRowsTable networkCallRows = $NetworkCallRowsTable(
     this,
   );
+  late final $FlareEpisodeRowsTable flareEpisodeRows = $FlareEpisodeRowsTable(
+    this,
+  );
+  late final $EpisodeMedResponseRowsTable episodeMedResponseRows =
+      $EpisodeMedResponseRowsTable(this);
+  late final $EpisodeFlagOverrideRowsTable episodeFlagOverrideRows =
+      $EpisodeFlagOverrideRowsTable(this);
   late final Index idxSymptomLogsTimestamp = Index(
     'idx_symptom_logs_timestamp',
     'CREATE INDEX idx_symptom_logs_timestamp ON symptom_logs (timestamp)',
@@ -6500,6 +7986,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxVitalLogsTimestamp = Index(
     'idx_vital_logs_timestamp',
     'CREATE INDEX idx_vital_logs_timestamp ON vital_logs (timestamp)',
+  );
+  late final Index idxFlareEpisodesStartedAt = Index(
+    'idx_flare_episodes_started_at',
+    'CREATE INDEX idx_flare_episodes_started_at ON flare_episode_rows (started_at)',
+  );
+  late final Index idxEpisodeMedResponsesRecordedAt = Index(
+    'idx_episode_med_responses_recorded_at',
+    'CREATE INDEX idx_episode_med_responses_recorded_at ON episode_med_response_rows (recorded_at)',
+  );
+  late final Index idxEpisodeFlagOverridesRecord = Index(
+    'idx_episode_flag_overrides_record',
+    'CREATE UNIQUE INDEX idx_episode_flag_overrides_record ON episode_flag_override_rows (record_kind, record_id)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -6522,10 +8020,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     careTeamRows,
     photoRows,
     networkCallRows,
+    flareEpisodeRows,
+    episodeMedResponseRows,
+    episodeFlagOverrideRows,
     idxSymptomLogsTimestamp,
     idxMealLogsTimestamp,
     idxMedicationLogsTimestamp,
     idxVitalLogsTimestamp,
+    idxFlareEpisodesStartedAt,
+    idxEpisodeMedResponsesRecordedAt,
+    idxEpisodeFlagOverridesRecord,
   ];
 }
 
@@ -10072,6 +11576,808 @@ typedef $$NetworkCallRowsTableProcessedTableManager =
       NetworkCallRow,
       PrefetchHooks Function()
     >;
+typedef $$FlareEpisodeRowsTableCreateCompanionBuilder =
+    FlareEpisodeRowsCompanion Function({
+      required String id,
+      Value<String> packId,
+      required DateTime startedAt,
+      Value<DateTime?> endedAt,
+      Value<String> status,
+      Value<String> origin,
+      Value<String> notes,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$FlareEpisodeRowsTableUpdateCompanionBuilder =
+    FlareEpisodeRowsCompanion Function({
+      Value<String> id,
+      Value<String> packId,
+      Value<DateTime> startedAt,
+      Value<DateTime?> endedAt,
+      Value<String> status,
+      Value<String> origin,
+      Value<String> notes,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$FlareEpisodeRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $FlareEpisodeRowsTable> {
+  $$FlareEpisodeRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get packId => $composableBuilder(
+    column: $table.packId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FlareEpisodeRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FlareEpisodeRowsTable> {
+  $$FlareEpisodeRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get packId => $composableBuilder(
+    column: $table.packId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FlareEpisodeRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FlareEpisodeRowsTable> {
+  $$FlareEpisodeRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get packId =>
+      $composableBuilder(column: $table.packId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$FlareEpisodeRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FlareEpisodeRowsTable,
+          FlareEpisodeRow,
+          $$FlareEpisodeRowsTableFilterComposer,
+          $$FlareEpisodeRowsTableOrderingComposer,
+          $$FlareEpisodeRowsTableAnnotationComposer,
+          $$FlareEpisodeRowsTableCreateCompanionBuilder,
+          $$FlareEpisodeRowsTableUpdateCompanionBuilder,
+          (
+            FlareEpisodeRow,
+            BaseReferences<
+              _$AppDatabase,
+              $FlareEpisodeRowsTable,
+              FlareEpisodeRow
+            >,
+          ),
+          FlareEpisodeRow,
+          PrefetchHooks Function()
+        > {
+  $$FlareEpisodeRowsTableTableManager(
+    _$AppDatabase db,
+    $FlareEpisodeRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FlareEpisodeRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FlareEpisodeRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FlareEpisodeRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> packId = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<DateTime?> endedAt = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String> origin = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FlareEpisodeRowsCompanion(
+                id: id,
+                packId: packId,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                status: status,
+                origin: origin,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> packId = const Value.absent(),
+                required DateTime startedAt,
+                Value<DateTime?> endedAt = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String> origin = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FlareEpisodeRowsCompanion.insert(
+                id: id,
+                packId: packId,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                status: status,
+                origin: origin,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FlareEpisodeRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FlareEpisodeRowsTable,
+      FlareEpisodeRow,
+      $$FlareEpisodeRowsTableFilterComposer,
+      $$FlareEpisodeRowsTableOrderingComposer,
+      $$FlareEpisodeRowsTableAnnotationComposer,
+      $$FlareEpisodeRowsTableCreateCompanionBuilder,
+      $$FlareEpisodeRowsTableUpdateCompanionBuilder,
+      (
+        FlareEpisodeRow,
+        BaseReferences<_$AppDatabase, $FlareEpisodeRowsTable, FlareEpisodeRow>,
+      ),
+      FlareEpisodeRow,
+      PrefetchHooks Function()
+    >;
+typedef $$EpisodeMedResponseRowsTableCreateCompanionBuilder =
+    EpisodeMedResponseRowsCompanion Function({
+      required String id,
+      Value<String?> episodeId,
+      required String medicationName,
+      Value<String> dose,
+      required String verdict,
+      Value<String> notes,
+      required DateTime recordedAt,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$EpisodeMedResponseRowsTableUpdateCompanionBuilder =
+    EpisodeMedResponseRowsCompanion Function({
+      Value<String> id,
+      Value<String?> episodeId,
+      Value<String> medicationName,
+      Value<String> dose,
+      Value<String> verdict,
+      Value<String> notes,
+      Value<DateTime> recordedAt,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$EpisodeMedResponseRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $EpisodeMedResponseRowsTable> {
+  $$EpisodeMedResponseRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get medicationName => $composableBuilder(
+    column: $table.medicationName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dose => $composableBuilder(
+    column: $table.dose,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get verdict => $composableBuilder(
+    column: $table.verdict,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EpisodeMedResponseRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $EpisodeMedResponseRowsTable> {
+  $$EpisodeMedResponseRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get medicationName => $composableBuilder(
+    column: $table.medicationName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dose => $composableBuilder(
+    column: $table.dose,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get verdict => $composableBuilder(
+    column: $table.verdict,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EpisodeMedResponseRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EpisodeMedResponseRowsTable> {
+  $$EpisodeMedResponseRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get episodeId =>
+      $composableBuilder(column: $table.episodeId, builder: (column) => column);
+
+  GeneratedColumn<String> get medicationName => $composableBuilder(
+    column: $table.medicationName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dose =>
+      $composableBuilder(column: $table.dose, builder: (column) => column);
+
+  GeneratedColumn<String> get verdict =>
+      $composableBuilder(column: $table.verdict, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$EpisodeMedResponseRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EpisodeMedResponseRowsTable,
+          EpisodeMedResponseRow,
+          $$EpisodeMedResponseRowsTableFilterComposer,
+          $$EpisodeMedResponseRowsTableOrderingComposer,
+          $$EpisodeMedResponseRowsTableAnnotationComposer,
+          $$EpisodeMedResponseRowsTableCreateCompanionBuilder,
+          $$EpisodeMedResponseRowsTableUpdateCompanionBuilder,
+          (
+            EpisodeMedResponseRow,
+            BaseReferences<
+              _$AppDatabase,
+              $EpisodeMedResponseRowsTable,
+              EpisodeMedResponseRow
+            >,
+          ),
+          EpisodeMedResponseRow,
+          PrefetchHooks Function()
+        > {
+  $$EpisodeMedResponseRowsTableTableManager(
+    _$AppDatabase db,
+    $EpisodeMedResponseRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EpisodeMedResponseRowsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$EpisodeMedResponseRowsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$EpisodeMedResponseRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> episodeId = const Value.absent(),
+                Value<String> medicationName = const Value.absent(),
+                Value<String> dose = const Value.absent(),
+                Value<String> verdict = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<DateTime> recordedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EpisodeMedResponseRowsCompanion(
+                id: id,
+                episodeId: episodeId,
+                medicationName: medicationName,
+                dose: dose,
+                verdict: verdict,
+                notes: notes,
+                recordedAt: recordedAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> episodeId = const Value.absent(),
+                required String medicationName,
+                Value<String> dose = const Value.absent(),
+                required String verdict,
+                Value<String> notes = const Value.absent(),
+                required DateTime recordedAt,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => EpisodeMedResponseRowsCompanion.insert(
+                id: id,
+                episodeId: episodeId,
+                medicationName: medicationName,
+                dose: dose,
+                verdict: verdict,
+                notes: notes,
+                recordedAt: recordedAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EpisodeMedResponseRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EpisodeMedResponseRowsTable,
+      EpisodeMedResponseRow,
+      $$EpisodeMedResponseRowsTableFilterComposer,
+      $$EpisodeMedResponseRowsTableOrderingComposer,
+      $$EpisodeMedResponseRowsTableAnnotationComposer,
+      $$EpisodeMedResponseRowsTableCreateCompanionBuilder,
+      $$EpisodeMedResponseRowsTableUpdateCompanionBuilder,
+      (
+        EpisodeMedResponseRow,
+        BaseReferences<
+          _$AppDatabase,
+          $EpisodeMedResponseRowsTable,
+          EpisodeMedResponseRow
+        >,
+      ),
+      EpisodeMedResponseRow,
+      PrefetchHooks Function()
+    >;
+typedef $$EpisodeFlagOverrideRowsTableCreateCompanionBuilder =
+    EpisodeFlagOverrideRowsCompanion Function({
+      required String id,
+      required String recordKind,
+      required String recordId,
+      Value<String?> episodeId,
+      Value<bool> detached,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$EpisodeFlagOverrideRowsTableUpdateCompanionBuilder =
+    EpisodeFlagOverrideRowsCompanion Function({
+      Value<String> id,
+      Value<String> recordKind,
+      Value<String> recordId,
+      Value<String?> episodeId,
+      Value<bool> detached,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$EpisodeFlagOverrideRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $EpisodeFlagOverrideRowsTable> {
+  $$EpisodeFlagOverrideRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recordKind => $composableBuilder(
+    column: $table.recordKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recordId => $composableBuilder(
+    column: $table.recordId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get detached => $composableBuilder(
+    column: $table.detached,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EpisodeFlagOverrideRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $EpisodeFlagOverrideRowsTable> {
+  $$EpisodeFlagOverrideRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recordKind => $composableBuilder(
+    column: $table.recordKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recordId => $composableBuilder(
+    column: $table.recordId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get detached => $composableBuilder(
+    column: $table.detached,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EpisodeFlagOverrideRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EpisodeFlagOverrideRowsTable> {
+  $$EpisodeFlagOverrideRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get recordKind => $composableBuilder(
+    column: $table.recordKind,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get recordId =>
+      $composableBuilder(column: $table.recordId, builder: (column) => column);
+
+  GeneratedColumn<String> get episodeId =>
+      $composableBuilder(column: $table.episodeId, builder: (column) => column);
+
+  GeneratedColumn<bool> get detached =>
+      $composableBuilder(column: $table.detached, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$EpisodeFlagOverrideRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EpisodeFlagOverrideRowsTable,
+          EpisodeFlagOverrideRow,
+          $$EpisodeFlagOverrideRowsTableFilterComposer,
+          $$EpisodeFlagOverrideRowsTableOrderingComposer,
+          $$EpisodeFlagOverrideRowsTableAnnotationComposer,
+          $$EpisodeFlagOverrideRowsTableCreateCompanionBuilder,
+          $$EpisodeFlagOverrideRowsTableUpdateCompanionBuilder,
+          (
+            EpisodeFlagOverrideRow,
+            BaseReferences<
+              _$AppDatabase,
+              $EpisodeFlagOverrideRowsTable,
+              EpisodeFlagOverrideRow
+            >,
+          ),
+          EpisodeFlagOverrideRow,
+          PrefetchHooks Function()
+        > {
+  $$EpisodeFlagOverrideRowsTableTableManager(
+    _$AppDatabase db,
+    $EpisodeFlagOverrideRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EpisodeFlagOverrideRowsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$EpisodeFlagOverrideRowsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$EpisodeFlagOverrideRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> recordKind = const Value.absent(),
+                Value<String> recordId = const Value.absent(),
+                Value<String?> episodeId = const Value.absent(),
+                Value<bool> detached = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EpisodeFlagOverrideRowsCompanion(
+                id: id,
+                recordKind: recordKind,
+                recordId: recordId,
+                episodeId: episodeId,
+                detached: detached,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String recordKind,
+                required String recordId,
+                Value<String?> episodeId = const Value.absent(),
+                Value<bool> detached = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => EpisodeFlagOverrideRowsCompanion.insert(
+                id: id,
+                recordKind: recordKind,
+                recordId: recordId,
+                episodeId: episodeId,
+                detached: detached,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EpisodeFlagOverrideRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EpisodeFlagOverrideRowsTable,
+      EpisodeFlagOverrideRow,
+      $$EpisodeFlagOverrideRowsTableFilterComposer,
+      $$EpisodeFlagOverrideRowsTableOrderingComposer,
+      $$EpisodeFlagOverrideRowsTableAnnotationComposer,
+      $$EpisodeFlagOverrideRowsTableCreateCompanionBuilder,
+      $$EpisodeFlagOverrideRowsTableUpdateCompanionBuilder,
+      (
+        EpisodeFlagOverrideRow,
+        BaseReferences<
+          _$AppDatabase,
+          $EpisodeFlagOverrideRowsTable,
+          EpisodeFlagOverrideRow
+        >,
+      ),
+      EpisodeFlagOverrideRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -10111,4 +12417,16 @@ class $AppDatabaseManager {
       $$PhotoRowsTableTableManager(_db, _db.photoRows);
   $$NetworkCallRowsTableTableManager get networkCallRows =>
       $$NetworkCallRowsTableTableManager(_db, _db.networkCallRows);
+  $$FlareEpisodeRowsTableTableManager get flareEpisodeRows =>
+      $$FlareEpisodeRowsTableTableManager(_db, _db.flareEpisodeRows);
+  $$EpisodeMedResponseRowsTableTableManager get episodeMedResponseRows =>
+      $$EpisodeMedResponseRowsTableTableManager(
+        _db,
+        _db.episodeMedResponseRows,
+      );
+  $$EpisodeFlagOverrideRowsTableTableManager get episodeFlagOverrideRows =>
+      $$EpisodeFlagOverrideRowsTableTableManager(
+        _db,
+        _db.episodeFlagOverrideRows,
+      );
 }

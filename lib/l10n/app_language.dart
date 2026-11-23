@@ -557,6 +557,54 @@ class AppStrings {
     required this.widgetStreakToday,
     required this.widgetStreakOneDay,
     required this.widgetNoMedsLeft,
+    required this.episodesInsightsTitle,
+    required this.episodesInsightsFactorNonGf,
+    required this.episodesInsightsFactorRestaurant,
+    required this.episodesInsightsNote,
+    required this.episodesTitle,
+    required this.episodesSuggestedHeading,
+    required this.episodesYoursHeading,
+    required this.episodesConfirm,
+    required this.episodesFixDates,
+    required this.episodesNotAnEpisode,
+    required this.episodesAdd,
+    required this.episodesEmpty,
+    required this.episodesOngoing,
+    required this.episodesLoadError,
+    required this.episodesRetry,
+    required this.episodesDeleteTitle,
+    required this.episodesDeleteBody,
+    required this.episodesDeleteConfirm,
+    required this.episodesCancel,
+    required this.episodesEndEpisode,
+    required this.episodesReopen,
+    required this.episodesReopenBody,
+    required this.episodesNotesHint,
+    required this.episodesSave,
+    required this.episodesStillOngoing,
+    required this.episodesPickEndDate,
+    required this.episodesNotFound,
+    required this.episodesOneDay,
+    required this.episodesDayCount,
+    required this.episodesAutoGroup,
+    required this.episodesAutoGroupBody,
+    required this.medTrialTitle,
+    required this.medTrialAdd,
+    required this.medTrialName,
+    required this.medTrialNameHint,
+    required this.medTrialDose,
+    required this.medTrialDoseHint,
+    required this.medTrialVerdict,
+    required this.medTrialHelped,
+    required this.medTrialNoEffect,
+    required this.medTrialWorse,
+    required this.medTrialNotes,
+    required this.medTrialNotesHint,
+    required this.medTrialDate,
+    required this.medTrialSave,
+    required this.medTrialEmpty,
+    required this.medTrialDelete,
+    required this.medTrialNameNeeded,
   });
 
   final bool isSpanish;
@@ -1141,6 +1189,61 @@ class AppStrings {
   final String widgetStreakOneDay;
   final String widgetNoMedsLeft;
 
+  /// The Yao episode layer's card in Insights (v25).
+  final String episodesInsightsTitle;
+  final String episodesInsightsFactorNonGf;
+  final String episodesInsightsFactorRestaurant;
+  final String episodesInsightsNote;
+
+  // Episodes (Yao Stripe episode layer, Q12.3, Tony 2026-11-23).
+  final String episodesTitle;
+  final String episodesSuggestedHeading;
+  final String episodesYoursHeading;
+  final String episodesConfirm;
+  final String episodesFixDates;
+  final String episodesNotAnEpisode;
+  final String episodesAdd;
+  final String episodesEmpty;
+  final String episodesOngoing;
+  final String episodesLoadError;
+  final String episodesRetry;
+  final String episodesDeleteTitle;
+  final String episodesDeleteBody;
+  final String episodesDeleteConfirm;
+  final String episodesCancel;
+  final String episodesEndEpisode;
+  final String episodesReopen;
+  final String episodesReopenBody;
+  final String episodesNotesHint;
+  final String episodesSave;
+  final String episodesStillOngoing;
+  final String episodesPickEndDate;
+  final String episodesNotFound;
+  final String episodesOneDay;
+  final String episodesDayCount;
+  final String episodesAutoGroup;
+  final String episodesAutoGroupBody;
+
+  // Medication trials (Q12.4, Tony 2026-11-23). "Trial" here is the
+  // person's own trial of a medication — never a Stripe trial period.
+  final String medTrialTitle;
+  final String medTrialAdd;
+  final String medTrialName;
+  final String medTrialNameHint;
+  final String medTrialDose;
+  final String medTrialDoseHint;
+  final String medTrialVerdict;
+  final String medTrialHelped;
+  final String medTrialNoEffect;
+  final String medTrialWorse;
+  final String medTrialNotes;
+  final String medTrialNotesHint;
+  final String medTrialDate;
+  final String medTrialSave;
+  final String medTrialEmpty;
+  final String medTrialDelete;
+  final String medTrialNameNeeded;
+
   String scheduleTimeInvalidError(String bad) => isSpanish
       ? '"$bad" no es una hora válida. Usa horas como 08:00.'
       : '"$bad" is not a valid time. Use times like 08:00.';
@@ -1305,6 +1408,37 @@ class AppStrings {
   String episodeConfidenceTitle(String level) => isSpanish
       ? 'Confianza del último episodio: $level'
       : 'Latest episode confidence: $level';
+
+  // The episode layer in Insights (v25, Q12.6): shown separately
+  // from the background detector's findings, never merged with
+  // them. "Preceded" language only — this layer never claims a
+  // cause.
+  String episodesInsightsCount(int count, int open) => isSpanish
+      ? '$count episodios confirmados${open > 0 ? ', $open en curso' : ''}.'
+      : '$count confirmed episodes${open > 0 ? ', $open still ongoing' : ''}.';
+
+  String episodesInsightsMean(String days) => isSpanish
+      ? 'Duración promedio: $days días.'
+      : 'Average length: $days days.';
+
+  String episodesInsightsPreceded(String factor, int hits, int of) =>
+      isSpanish
+          ? '$factor precedieron a $hits de $of episodios '
+              '(en las 48 horas previas).'
+          : '$factor came before $hits of $of episodes '
+              '(in the prior 48 hours).';
+
+  String episodesInsightsMedLine(
+    String name,
+    int helped,
+    int noEffect,
+    int worse,
+  ) =>
+      isSpanish
+          ? '$name: ayudó $helped, sin efecto $noEffect, '
+              'lo empeoró $worse.'
+          : '$name: helped $helped, no effect $noEffect, '
+              'made it worse $worse.';
 
   String exposureScoreBody(String score, String factors) => isSpanish
       ? 'Puntuación $score de 1.00. $factors Una puntuación pesa cómo '
@@ -2226,6 +2360,59 @@ class AppStrings {
     widgetStreakToday: 'Slip logged today',
     widgetStreakOneDay: 'Gluten-free: 1 day',
     widgetNoMedsLeft: 'No meds left today',
+    episodesInsightsTitle: 'Your Yao episodes',
+    episodesInsightsFactorNonGf: 'Non-gluten-free meals',
+    episodesInsightsFactorRestaurant: 'Restaurant meals',
+    episodesInsightsNote: 'Counts from your log. "Came before" means '
+        'logged in the 48 hours before an episode started; it does '
+        'not mean it caused the episode.',
+    episodesTitle: 'Episodes',
+    episodesSuggestedHeading: 'Suggested episodes',
+    episodesYoursHeading: 'Your episodes',
+    episodesConfirm: 'Confirm',
+    episodesFixDates: 'Fix dates',
+    episodesNotAnEpisode: 'Not an episode',
+    episodesAdd: 'Add an episode',
+    episodesEmpty:
+        'Episodes will appear here as symptoms are logged.',
+    episodesOngoing: 'Ongoing',
+    episodesLoadError: "Couldn't load episodes.",
+    episodesRetry: 'Retry',
+    episodesDeleteTitle: 'Delete episode?',
+    episodesDeleteBody:
+        'This removes the grouping only. Your logged data stays as it is.',
+    episodesDeleteConfirm: 'Delete',
+    episodesCancel: 'Cancel',
+    episodesEndEpisode: 'End episode',
+    episodesReopen: 'Reopen',
+    episodesReopenBody: 'Mark this episode as ongoing again?',
+    episodesNotesHint: 'Add notes about this episode...',
+    episodesSave: 'Save',
+    episodesStillOngoing: 'Still ongoing',
+    episodesPickEndDate: 'Pick an end date',
+    episodesNotFound: 'Episode not found.',
+    episodesOneDay: '1 day',
+    episodesDayCount: 'days',
+    episodesAutoGroup: 'Group episodes automatically',
+    episodesAutoGroupBody:
+        'New episodes are saved without asking. Turn this off to review each suggestion first.',
+    medTrialTitle: 'Medication trials',
+    medTrialAdd: 'Add a trial',
+    medTrialName: 'Medication',
+    medTrialNameHint: 'Type the medication name',
+    medTrialDose: 'Dose',
+    medTrialDoseHint: 'e.g. 0.6 mg',
+    medTrialVerdict: 'How did it go?',
+    medTrialHelped: 'Helped',
+    medTrialNoEffect: 'No effect',
+    medTrialWorse: 'Made it worse',
+    medTrialNotes: 'Notes',
+    medTrialNotesHint: 'How you felt, side effects, anything else',
+    medTrialDate: 'Date',
+    medTrialSave: 'Save trial',
+    medTrialEmpty: 'No trials logged yet.',
+    medTrialDelete: 'Delete trial',
+    medTrialNameNeeded: 'Name the medication first',
   );
 
   static const AppStrings es = AppStrings(
@@ -2976,6 +3163,59 @@ class AppStrings {
     widgetStreakToday: 'Descuido registrado hoy',
     widgetStreakOneDay: 'Sin gluten: 1 día',
     widgetNoMedsLeft: 'No quedan medicamentos hoy',
+    episodesInsightsTitle: 'Tus episodios de Yao',
+    episodesInsightsFactorNonGf: 'Comidas con gluten',
+    episodesInsightsFactorRestaurant: 'Comidas en restaurantes',
+    episodesInsightsNote: 'Conteos de tu registro. «Precedió» '
+        'significa registrado en las 48 horas antes de que empezara '
+        'un episodio; no significa que lo causó.',
+    episodesTitle: 'Episodios',
+    episodesSuggestedHeading: 'Episodios sugeridos',
+    episodesYoursHeading: 'Tus episodios',
+    episodesConfirm: 'Confirmar',
+    episodesFixDates: 'Corregir fechas',
+    episodesNotAnEpisode: 'No es un episodio',
+    episodesAdd: 'Agregar un episodio',
+    episodesEmpty:
+        'Los episodios aparecerán aquí a medida que se registren los síntomas.',
+    episodesOngoing: 'En curso',
+    episodesLoadError: 'No se pudieron cargar los episodios.',
+    episodesRetry: 'Reintentar',
+    episodesDeleteTitle: '¿Eliminar episodio?',
+    episodesDeleteBody:
+        'Esto solo elimina el agrupamiento. Tus datos registrados quedan como están.',
+    episodesDeleteConfirm: 'Eliminar',
+    episodesCancel: 'Cancelar',
+    episodesEndEpisode: 'Finalizar episodio',
+    episodesReopen: 'Reabrir',
+    episodesReopenBody: '¿Marcar este episodio como en curso de nuevo?',
+    episodesNotesHint: 'Agrega notas sobre este episodio...',
+    episodesSave: 'Guardar',
+    episodesStillOngoing: 'Continúa en curso',
+    episodesPickEndDate: 'Elegir una fecha de fin',
+    episodesNotFound: 'Episodio no encontrado.',
+    episodesOneDay: '1 día',
+    episodesDayCount: 'días',
+    episodesAutoGroup: 'Agrupar episodios automáticamente',
+    episodesAutoGroupBody:
+        'Los episodios nuevos se guardan sin preguntar. Desactívalo para revisar cada sugerencia primero.',
+    medTrialTitle: 'Pruebas de medicación',
+    medTrialAdd: 'Agregar una prueba',
+    medTrialName: 'Medicamento',
+    medTrialNameHint: 'Escribe el nombre del medicamento',
+    medTrialDose: 'Dosis',
+    medTrialDoseHint: 'p. ej. 0.6 mg',
+    medTrialVerdict: '¿Cómo te fue?',
+    medTrialHelped: 'Ayudó',
+    medTrialNoEffect: 'Sin efecto',
+    medTrialWorse: 'Lo empeoró',
+    medTrialNotes: 'Notas',
+    medTrialNotesHint: 'Cómo te sentiste, efectos secundarios, lo que sea',
+    medTrialDate: 'Fecha',
+    medTrialSave: 'Guardar prueba',
+    medTrialEmpty: 'Aún no hay pruebas registradas.',
+    medTrialDelete: 'Eliminar prueba',
+    medTrialNameNeeded: 'Primero nombra el medicamento',
   );
 
   static AppStrings of(AppLanguage language) =>

@@ -1,8 +1,11 @@
+import 'package:zebra_guardian/core/models/episode.dart';
 import 'package:zebra_guardian/core/models/log_entries.dart';
 import 'package:zebra_guardian/core/patterns/digest.dart';
+import 'package:zebra_guardian/core/patterns/episode_summary.dart';
 import 'package:zebra_guardian/core/patterns/pattern_detector.dart';
 
 import 'report_language.dart';
+import 'yao_report_lines.dart';
 
 /// Builds the Doctor Report as markdown: a plain-language summary of what
 /// was logged and the candidate patterns detected, ready to print.
@@ -23,6 +26,9 @@ String buildDoctorReport({
   ReportLanguage language = ReportLanguage.english,
   WeeklyDigest? digest,
   bool demoData = false,
+  List<FlareEpisode> flareEpisodes = const [],
+  List<EpisodeMedResponse> medResponses = const [],
+  EpisodeSummary? episodeSummary,
 }) {
   return language.parts
       .map(
@@ -35,6 +41,9 @@ String buildDoctorReport({
           generatedAt: generatedAt,
           digest: digest,
           demoData: demoData,
+          flareEpisodes: flareEpisodes,
+          medResponses: medResponses,
+          episodeSummary: episodeSummary,
         ),
       )
       .join('\n---\n\n');
@@ -49,6 +58,9 @@ String _buildOne(
   required DateTime generatedAt,
   WeeklyDigest? digest,
   bool demoData = false,
+  List<FlareEpisode> flareEpisodes = const [],
+  List<EpisodeMedResponse> medResponses = const [],
+  EpisodeSummary? episodeSummary,
 }) {
   final episodes =
       symptoms.where((e) => e.severity >= PatternDetector.minSeverity).length;
@@ -92,6 +104,39 @@ String _buildOne(
     for (final finding in findings) {
       buffer.writeln('- ${finding.summary}');
       buffer.writeln('  - ${s.findingEvidenceLine(finding)}');
+    }
+  }
+  // The Yao episode layer (Q12.6), after the background patterns and
+  // visibly separate from them: confirmed episodes with the episode
+  // summary, then the medication trial history covering episode
+  // trials and standalone trials alike (Q12.4).
+  final hasConfirmed = flareEpisodes.any(
+    (e) => e.status == FlareEpisode.kStatusConfirmed,
+  );
+  if (hasConfirmed && episodeSummary != null) {
+    buffer
+      ..writeln()
+      ..writeln('## ${s.yaoSectionTitle}')
+      ..writeln();
+    for (final line in yaoEpisodeLines(
+      s,
+      episodes: flareEpisodes,
+      summary: episodeSummary,
+    )) {
+      buffer.writeln('- $line');
+    }
+  }
+  if (medResponses.isNotEmpty) {
+    buffer
+      ..writeln()
+      ..writeln('## ${s.yaoTrialsTitle}')
+      ..writeln();
+    for (final line in yaoTrialLines(
+      s,
+      episodes: flareEpisodes,
+      responses: medResponses,
+    )) {
+      buffer.writeln('- $line');
     }
   }
   buffer

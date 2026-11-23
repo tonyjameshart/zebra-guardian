@@ -3,11 +3,14 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../core/models/episode.dart';
 import '../../core/models/log_entries.dart';
 import '../../core/patterns/digest.dart';
+import '../../core/patterns/episode_summary.dart';
 import '../../core/patterns/pattern_detector.dart';
 import '../../core/time_utils.dart';
 import 'report_language.dart';
+import 'yao_report_lines.dart';
 
 /// A printable, structured view of the Doctor Report, independent of
 /// any renderer. The PDF builder below renders this model; tests assert
@@ -35,6 +38,10 @@ class DoctorReportModel {
     required this.footerLine,
     this.digestTitle = '',
     this.digestLines = const [],
+    this.yaoTitle = '',
+    this.yaoLines = const [],
+    this.yaoTrialsTitle = '',
+    this.yaoTrialLines = const [],
   });
 
   final String title;
@@ -61,6 +68,15 @@ class DoctorReportModel {
   /// supply a digest, in which case the section is not rendered.
   final String digestTitle;
   final List<String> digestLines;
+
+  /// Yao Stripe sections (v25): the episode layer and the
+  /// medication trial history. Empty when the log holds no
+  /// confirmed episodes / no trials, in which case the sections
+  /// are not rendered.
+  final String yaoTitle;
+  final List<String> yaoLines;
+  final String yaoTrialsTitle;
+  final List<String> yaoTrialLines;
 }
 
 /// Builds the report model from stored entries. Mirrors the markdown
@@ -83,6 +99,9 @@ DoctorReportModel buildDoctorReportModel({
   ReportLanguage language = ReportLanguage.english,
   WeeklyDigest? digest,
   bool demoData = false,
+  List<FlareEpisode> flareEpisodes = const [],
+  List<EpisodeMedResponse> medResponses = const [],
+  EpisodeSummary? episodeSummary,
 }) {
   final parts = [
     for (final part in language.parts)
@@ -95,6 +114,9 @@ DoctorReportModel buildDoctorReportModel({
         generatedAt: generatedAt,
         digest: digest,
         demoData: demoData,
+        flareEpisodes: flareEpisodes,
+        medResponses: medResponses,
+        episodeSummary: episodeSummary,
       ),
   ];
   if (parts.length == 1) return parts.single;
@@ -121,6 +143,11 @@ DoctorReportModel buildDoctorReportModel({
     footerLine: '${en.footerLine} ${es.footerLine}',
     digestTitle: join2(en.digestTitle, es.digestTitle),
     digestLines: [...en.digestLines, ...es.digestLines],
+    yaoTitle: en.yaoLines.isEmpty ? '' : join2(en.yaoTitle, es.yaoTitle),
+    yaoLines: [...en.yaoLines, ...es.yaoLines],
+    yaoTrialsTitle:
+        en.yaoTrialLines.isEmpty ? '' : join2(en.yaoTrialsTitle, es.yaoTrialsTitle),
+    yaoTrialLines: [...en.yaoTrialLines, ...es.yaoTrialLines],
   );
 }
 
@@ -133,9 +160,15 @@ DoctorReportModel _buildPart(
   required DateTime generatedAt,
   WeeklyDigest? digest,
   bool demoData = false,
+  List<FlareEpisode> flareEpisodes = const [],
+  List<EpisodeMedResponse> medResponses = const [],
+  EpisodeSummary? episodeSummary,
 }) {
   final episodes =
       symptoms.where((e) => e.severity >= PatternDetector.minSeverity).length;
+  final hasConfirmed = flareEpisodes.any(
+    (e) => e.status == FlareEpisode.kStatusConfirmed,
+  );
 
   final allTimes = <DateTime>[
     for (final e in symptoms) e.timestamp,
@@ -182,6 +215,14 @@ DoctorReportModel _buildPart(
                 ? s.digestNone
                 : s.digestTopLine(digest.topFinding!.summary),
           ],
+    yaoTitle: hasConfirmed && episodeSummary != null ? s.yaoSectionTitle : '',
+    yaoLines: hasConfirmed && episodeSummary != null
+        ? yaoEpisodeLines(s, episodes: flareEpisodes, summary: episodeSummary)
+        : const [],
+    yaoTrialsTitle: medResponses.isEmpty ? '' : s.yaoTrialsTitle,
+    yaoTrialLines: medResponses.isEmpty
+        ? const []
+        : yaoTrialLines(s, episodes: flareEpisodes, responses: medResponses),
     symptomRows: [
       for (final e in symptoms.take(20))
         [formatDateTimeYmdHm(e.timestamp), e.symptom, s.severityOf5(e.severity)],
@@ -275,6 +316,10 @@ Future<Uint8List> buildDoctorReportPdf(DoctorReportModel model) async {
         if (model.digestLines.isNotEmpty)
           section(model.digestTitle, [bullets(model.digestLines)]),
         section(model.patternsTitle, [bullets(model.patternLines)]),
+        if (model.yaoLines.isNotEmpty)
+          section(model.yaoTitle, [bullets(model.yaoLines)]),
+        if (model.yaoTrialLines.isNotEmpty)
+          section(model.yaoTrialsTitle, [bullets(model.yaoTrialLines)]),
         if (model.symptomRows.isNotEmpty)
           section(model.symptomsTitle, [
             pw.TableHelper.fromTextArray(

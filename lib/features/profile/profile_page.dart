@@ -84,6 +84,8 @@ class _ProfilePageState extends State<ProfilePage> {
   StreamSubscription<String?>? _demoTierSub;
   StreamSubscription<String?>? _activePacksSub;
   Set<String> _activePackIds = const {};
+  StreamSubscription<String?>? _yaoAutoGroupSub;
+  bool _yaoAutoGroup = false;
 
   PackDemoState get _demoState => PackDemoState(
     enabled: _demoEnabled,
@@ -139,6 +141,11 @@ class _ProfilePageState extends State<ProfilePage> {
         );
       }
     });
+    _yaoAutoGroupSub = _settings.watchSetting('yao_episode_auto_group').listen(
+      (v) {
+        if (mounted) setState(() => _yaoAutoGroup = v == 'true');
+      },
+    );
   }
 
   Future<void> _openPlus() =>
@@ -233,6 +240,7 @@ class _ProfilePageState extends State<ProfilePage> {
     _demoPacksSub?.cancel();
     _demoTierSub?.cancel();
     _activePacksSub?.cancel();
+    _yaoAutoGroupSub?.cancel();
     _guidedSub?.cancel();
     _customController.dispose();
     super.dispose();
@@ -241,6 +249,17 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _setGuidedMode(bool value) async {
     setState(() => _guidedMode = value);
     await _settings.setSetting('guided_mode', value ? 'true' : 'false');
+  }
+
+  /// The Yao Stripe's auto-grouping toggle (Q12.3): when on, the
+  /// Episodes page stores new episode clusters as confirmed instead
+  /// of suggesting them for review.
+  Future<void> _setYaoAutoGroup(bool value) async {
+    setState(() => _yaoAutoGroup = value);
+    await _settings.setSetting(
+      'yao_episode_auto_group',
+      value ? 'true' : 'false',
+    );
   }
 
   Future<void> _setDemoEnabled(bool value) async {
@@ -434,6 +453,16 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 for (final pack in allPacks)
                   _packTile(context, s, profile, pack),
+                // Yao Stripe setting (Q12.3, Tony 2026-11-23): fully
+                // automatic episode grouping instead of suggestions.
+                if (_currentActivePackIds(profile).contains('yao'))
+                  SwitchListTile(
+                    secondary: const Icon(Icons.date_range),
+                    title: Text(s.episodesAutoGroup),
+                    subtitle: Text(s.episodesAutoGroupBody),
+                    value: _yaoAutoGroup,
+                    onChanged: _setYaoAutoGroup,
+                  ),
               ],
             ),
           ),
