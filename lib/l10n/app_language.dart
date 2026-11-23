@@ -2135,7 +2135,7 @@ class AppStrings {
         'Free stays free: the full tracker with unlimited history, on-device pattern detection, barcode scanning, pantry basics, and the basic Doctor Report. Nothing you can log today is ever paywalled.',
     plusAddsTitle: 'Plus adds:',
     plusAddsPacks:
-        '- Every condition pack (POTS, MCAS, CVID, EDS, mastocytosis, Marfan, Loeys-Dietz, and the ones still to come)',
+        '- Every condition pack (POTS, MCAS, CVID, EDS, mastocytosis, Marfan, Loeys-Dietz, Yao, and the ones still to come)',
     plusAddsFhir: '- FHIR R4 export for care teams and portals',
     plusAddsReports: '- Research CSV and Data Quality reports',
     plusAddsSupport: '- Support for the next packs and exports',
@@ -2881,7 +2881,7 @@ class AppStrings {
         'Lo gratis sigue gratis: el registro completo con historial ilimitado, detección de patrones en el dispositivo, escaneo de códigos de barras, lo básico de la despensa y el Informe para el médico básico. Nada de lo que puedes registrar hoy estará nunca tras un pago.',
     plusAddsTitle: 'Plus añade:',
     plusAddsPacks:
-        '- Todos los paquetes de condiciones (POTS, MCAS, CVID, EDS, mastocitosis, Marfan, Loeys-Dietz y los que vendrán)',
+        '- Todos los paquetes de condiciones (POTS, MCAS, CVID, EDS, mastocitosis, Marfan, Loeys-Dietz, Yao y los que vendrán)',
     plusAddsFhir: '- Exportación FHIR R4 para equipos de atención y portales',
     plusAddsReports: '- Informes CSV de investigación y de calidad de datos',
     plusAddsSupport: '- Apoyo para los próximos paquetes y exportaciones',
