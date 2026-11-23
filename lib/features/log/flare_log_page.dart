@@ -67,6 +67,12 @@ class _FlareLogPageState extends State<FlareLogPage> {
   AllergyProfile _profile = AllergyProfile.defaults();
   StreamSubscription<AllergyProfile>? _profileSub;
 
+  /// The packs toggled on in the real app (T1 active set). Loaded
+  /// from settings whenever the profile changes; defaults to the
+  /// profile's primary pack until the load lands, so the page never
+  /// shows an empty chip row while waiting.
+  Set<String> _activePackIds = {'celiac'};
+
   static const List<String> _feelingSymptoms = [
     'Feeling okay',
     'Feeling not great',
@@ -91,8 +97,14 @@ class _FlareLogPageState extends State<FlareLogPage> {
   void initState() {
     super.initState();
     _profileSub = widget.repository.watchProfile().listen((p) {
-      if (mounted) setState(() => _profile = p);
+      if (!mounted) return;
+      setState(() {
+        _profile = p;
+        _activePackIds = {p.packId};
+      });
+      _refreshActivePacks(p.packId);
     });
+    _refreshActivePacks(_profile.packId);
   }
 
   @override
@@ -102,15 +114,35 @@ class _FlareLogPageState extends State<FlareLogPage> {
     super.dispose();
   }
 
+  /// Loads the persisted active-pack set for [primaryPackId] and
+  /// applies it if the profile has not moved on meanwhile.
+  void _refreshActivePacks(String primaryPackId) {
+    widget.repository.getActivePackSet(primaryPackId).then((set) {
+      if (!mounted) return;
+      if (_profile.packId != primaryPackId) return;
+      setState(() => _activePackIds = set.packIds);
+    });
+  }
+
+  /// The active set, falling back to the primary pack if it is
+  /// ever empty (it never should be — the last-pack guard in T3
+  /// never stores an empty set).
+  Set<String> get _activeIds =>
+      _activePackIds.isEmpty ? {_profile.packId} : _activePackIds;
+
+  /// The merged symptom chips: the union of symptom options
+  /// across all active packs (T2, scope §4.3).
+  List<String> get _mergedSymptoms => mergedSymptomOptions(_activeIds);
+
   List<String> _feelingLabels(AppStrings s) =>
       [s.feelingOkay, s.feelingNotGreat, s.feelingBad];
 
   Future<void> _save(AppStrings s) async {
-    // One entry per picked symptom, in the pack's display order so
-    // simultaneous entries read consistently everywhere they list.
-    final pack = packById(_profile.packId);
+    // One entry per picked symptom, in the merged packs' display
+    // order so simultaneous entries read consistently everywhere
+    // they list.
     final picked = [
-      for (final option in pack.symptomOptions)
+      for (final option in _mergedSymptoms)
         if (_symptoms.contains(option)) option,
     ];
     final symptomsToLog =
@@ -155,7 +187,6 @@ class _FlareLogPageState extends State<FlareLogPage> {
     final s = context.strings;
     final spanish = context.appLanguage == AppLanguage.spanish;
     final theme = Theme.of(context);
-    final pack = packById(_profile.packId);
     return Scaffold(
       appBar: AppBar(title: Text(s.flareTitle)),
       body: ListView(
@@ -192,17 +223,19 @@ class _FlareLogPageState extends State<FlareLogPage> {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
             children: [
-              for (var i = 0; i < pack.symptomOptions.length; i++)
+              for (final symptom in _mergedSymptoms)
                 ChoiceChip(
                   label: Text(
-                    spanish ? pack.symptomLabelEs(i) : pack.symptomOptions[i],
+                    spanish
+                        ? mergedSymptomLabelEs(_activeIds, symptom)
+                        : symptom,
                   ),
-                  selected: _symptoms.contains(pack.symptomOptions[i]),
+                  selected: _symptoms.contains(symptom),
                   onSelected: (selected) => setState(() {
                     if (selected) {
-                      _symptoms.add(pack.symptomOptions[i]);
+                      _symptoms.add(symptom);
                     } else {
-                      _symptoms.remove(pack.symptomOptions[i]);
+                      _symptoms.remove(symptom);
                     }
                   }),
                 ),
@@ -219,10 +252,9 @@ class _FlareLogPageState extends State<FlareLogPage> {
               symptoms: _symptoms,
               symptomLabels: [
                 for (final picked in _symptoms)
-                  if (pack.symptomOptions.contains(picked))
+                  if (_mergedSymptoms.contains(picked))
                     spanish
-                        ? pack.symptomLabelEs(
-                            pack.symptomOptions.indexOf(picked))
+                        ? mergedSymptomLabelEs(_activeIds, picked)
                         : picked,
               ],
               severity: _severity,

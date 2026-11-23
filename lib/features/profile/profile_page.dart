@@ -82,6 +82,8 @@ class _ProfilePageState extends State<ProfilePage> {
   StreamSubscription<String?>? _demoEnabledSub;
   StreamSubscription<String?>? _demoPacksSub;
   StreamSubscription<String?>? _demoTierSub;
+  StreamSubscription<String?>? _activePacksSub;
+  Set<String> _activePackIds = const {};
 
   PackDemoState get _demoState => PackDemoState(
     enabled: _demoEnabled,
@@ -106,7 +108,10 @@ class _ProfilePageState extends State<ProfilePage> {
       if (mounted) setState(() => _guidedMode = v == 'true');
     });
     _sub = widget.repository.watchProfile().listen((p) {
-      if (mounted) setState(() => _profile = p);
+      if (mounted) {
+        setState(() => _profile = p);
+        unawaited(_loadActivePackIds(p));
+      }
     });
     _tierSub = _settings.watchSetting(kEntitlementTierKey).listen((tier) {
       if (mounted) {
@@ -123,6 +128,16 @@ class _ProfilePageState extends State<ProfilePage> {
     });
     _demoTierSub = _settings.watchSetting(kDemoTierKey).listen((v) {
       if (mounted) setState(() => _demoTier = DemoTier.fromStorage(v));
+    });
+    _activePacksSub = _settings.watchSetting(kActivePackIdsKey).listen((v) {
+      if (mounted) {
+        setState(
+          () => _activePackIds = ActivePackSet.fromSettings(
+            packIdsRaw: v,
+            primaryPackId: _profile?.packId ?? 'celiac',
+          ).packIds,
+        );
+      }
     });
   }
 
@@ -154,21 +169,60 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  void _onPackTap(AllergyProfile profile, ConditionPack pack) {
-    if (_saving || pack.id == profile.packId) return;
-    if (!canUsePackWithDemo(
-      _entitlement,
-      packId: pack.id,
-      activePackId: profile.packId,
-      demo: _demoState,
-    )) {
+  /// The active-pack set as the toggles see it: the persisted set,
+  /// defaulting to the profile's primary pack before the first load
+  /// lands (the same default [ActivePackSet] uses).
+  Set<String> _currentActivePackIds(AllergyProfile profile) =>
+      _activePackIds.isEmpty ? {profile.packId} : _activePackIds;
+
+  Future<void> _loadActivePackIds(AllergyProfile profile) async {
+    final set = await _settings.getActivePackSet(profile.packId);
+    if (!mounted) return;
+    setState(() => _activePackIds = set.packIds);
+  }
+
+  /// Per-pack toggle (T3, scope §4.6): toggling one pack never
+  /// touches the others. Toggling off is always free; the only
+  /// refusal is the last-pack guard. Toggling on consults
+  /// [canTogglePackOn], which is dormant while everything is free
+  /// for now (Tony, 2026-11-22) and stays wired for later.
+  Future<void> _onPackToggle(
+    AllergyProfile profile,
+    ConditionPack pack,
+    bool on,
+  ) async {
+    if (_saving) return;
+    final current = _currentActivePackIds(profile);
+    if (!on && !canTogglePackOff(current, pack.id)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.strings.lastPackGuardMessage)),
+      );
+      return;
+    }
+    if (on &&
+        !canTogglePackOn(
+          _entitlement,
+          packId: pack.id,
+          activePackIds: current,
+          demo: _demoState,
+        )) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.strings.packPartOfPlusSnack)),
       );
-      _openPlus();
+      unawaited(_openPlus());
       return;
     }
-    _save(profile.copyWith(packId: pack.id));
+    final next = ActivePackSet(packIds: current).withPackToggled(pack.id, on);
+    setState(() => _activePackIds = next.packIds);
+    await _settings.setActivePackSet(next);
+    // Keep packId as the primary: the first active pack in display
+    // order (scope §4.2). The Log pages read the set; everything
+    // still reading the single packId follows the primary.
+    final packs = packsForIds(next.packIds);
+    final primary = packs.isEmpty ? profile.packId : packs.first.id;
+    if (primary != profile.packId) {
+      await widget.repository.saveProfile(profile.copyWith(packId: primary));
+    }
   }
 
   @override
@@ -178,6 +232,7 @@ class _ProfilePageState extends State<ProfilePage> {
     _demoEnabledSub?.cancel();
     _demoPacksSub?.cancel();
     _demoTierSub?.cancel();
+    _activePacksSub?.cancel();
     _guidedSub?.cancel();
     _customController.dispose();
     super.dispose();
@@ -270,6 +325,13 @@ class _ProfilePageState extends State<ProfilePage> {
         body: const Center(child: CircularProgressIndicator()),
       );
     }
+    final activeIds = _currentActivePackIds(profile);
+    final activePacks = packsForIds(activeIds);
+    final activeLine = activePacks.isEmpty
+        ? s.profilePackActive(packById(profile.packId).name)
+        : activePacks.length == 1
+        ? s.profilePackActive(activePacks.first.name)
+        : s.profilePacksActiveCount(activePacks.length);
     return Scaffold(
       appBar: AppBar(title: Text(s.allergyProfileTitle)),
       body: ListView(
@@ -288,7 +350,7 @@ class _ProfilePageState extends State<ProfilePage> {
               leading: const Icon(Icons.shield_outlined),
               title: Text(s.allergyProfileTitle),
               subtitle: Text(
-                '${s.profilePackActive(packById(profile.packId).name)} '
+                '$activeLine '
                 '${s.profileWatching(profile.activeDefs.map((d) => d.labelFor(s.isSpanish)).join(', '))}'
                 '${profile.customAllergens.isEmpty ? '' : s.profilePlusCustom(profile.customAllergens.length)}',
               ),
@@ -583,16 +645,24 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          if (packById(profile.packId).triggerCategories.isNotEmpty) ...[
+          // One watchlist section per active pack with a watchlist
+          // (T4, scope §4.3): each pack keeps its own category
+          // grouping, headed by its name, rather than a single
+          // merged list. A pack with no watchlist shows nothing.
+          if (packsWithWatchlist(activeIds).isNotEmpty) ...[
             const SizedBox(height: AppSpacing.lg),
             Text(s.histamineWatchlistTitle, style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
             Text(s.histamineWatchlistBody),
-            const SizedBox(height: AppSpacing.sm),
-            WatchlistSection(
-              repository: widget.repository,
-              pack: packById(profile.packId),
-            ),
+            for (final pack in packsWithWatchlist(activeIds)) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(pack.name, style: theme.textTheme.titleSmall),
+              const SizedBox(height: AppSpacing.xs),
+              WatchlistSection(
+                repository: widget.repository,
+                pack: pack,
+              ),
+            ],
           ],
           const SizedBox(height: AppSpacing.lg),
           Text(s.watchAllergensTitle, style: theme.textTheme.titleMedium),
@@ -669,11 +739,12 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  /// One row of the Condition packs card. A pack that demo mode is
-  /// previewing is marked DEMO: as the trailing chip in place of
-  /// the Plus chip, and as a label in the contents line when the
-  /// pack is also the active one (where the Active chip already
-  /// holds the trailing slot).
+  /// One row of the Condition packs card (T3): a per-pack toggle,
+  /// reusing the demo section's exact pattern — a [SwitchListTile]
+  /// whose subtitle carries the same Active / Plus / DEMO marker
+  /// the old tap-to-switch rows showed as a trailing chip. The
+  /// switch itself is the active indicator; toggling one pack
+  /// never touches the others.
   Widget _packTile(
     BuildContext context,
     AppStrings s,
@@ -684,46 +755,23 @@ class _ProfilePageState extends State<ProfilePage> {
         _demoState.grantsAccessTo(pack.id) &&
         packRequiresPlus(pack.id) &&
         !_entitlement.isPlus;
-    final isActive = pack.id == profile.packId;
-    return ListTile(
-      leading: const Icon(Icons.shield_outlined),
+    final isActive = _currentActivePackIds(profile).contains(pack.id);
+    final marker = isActive
+        ? s.chipActiveLabel
+        : demoMarked
+        ? s.chipDemoLabel
+        : packRequiresPlus(pack.id) && !_entitlement.isPlus
+        ? s.chipPlusLabel
+        : null;
+    return SwitchListTile(
+      secondary: const Icon(Icons.shield_outlined),
       title: Text(pack.name),
       subtitle: Text(
         '${s.packContentsLine(pack.symptomOptions.length, pack.factorOptions.length, packRequiresPlus(pack.id))}'
-        '${demoMarked && isActive ? ' ${s.chipDemoLabel}' : ''}',
+        '${marker == null ? '' : ' $marker'}',
       ),
-      trailing: isActive
-          ? Chip(
-              label: Text(s.chipActiveLabel),
-              backgroundColor: context.tokens.sage,
-              labelStyle: TextStyle(
-                color: context.tokens.onSage,
-                fontWeight: FontWeight.w600,
-              ),
-              side: BorderSide.none,
-            )
-          : demoMarked
-          ? Chip(
-              label: Text(s.chipDemoLabel),
-              backgroundColor: context.tokens.terracotta,
-              labelStyle: TextStyle(
-                color: context.tokens.onTerracotta,
-                fontWeight: FontWeight.w600,
-              ),
-              side: BorderSide.none,
-            )
-          : packRequiresPlus(pack.id) && !_entitlement.isPlus
-          ? Chip(
-              label: Text(s.chipPlusLabel),
-              backgroundColor: context.tokens.mustard,
-              labelStyle: TextStyle(
-                color: context.tokens.ink,
-                fontWeight: FontWeight.w600,
-              ),
-              side: BorderSide.none,
-            )
-          : null,
-      onTap: isActive ? null : () => _onPackTap(profile, pack),
+      value: isActive,
+      onChanged: (on) => _onPackToggle(profile, pack, on),
     );
   }
 

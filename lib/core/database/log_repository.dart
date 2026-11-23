@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../../features/billing/entitlement.dart';
 import '../../features/care/care_team.dart';
 import '../../features/medications/medication_schedule.dart';
 import '../../features/pantry/pantry.dart';
@@ -804,6 +805,27 @@ class LogRepository {
     return (_db.select(_db.appSettingsRows)..where((t) => t.key.equals(key)))
         .watchSingleOrNull()
         .map((row) => row?.value);
+  }
+
+  /// The persisted active-pack set (T1, scope §4.2): the condition
+  /// packs the user has toggled on in the real app, under
+  /// [kActivePackIdsKey]. [primaryPackId] is the profile's
+  /// [AllergyProfile.packId]; on first read for an existing user
+  /// the set is `{primaryPackId}`, so nothing the user already had
+  /// is lost. Reads and writes here stay in this store's settings
+  /// table: in the demo store this is the demo session's own set,
+  /// in the real store it is the real set, and neither can leak
+  /// into the other.
+  Future<ActivePackSet> getActivePackSet(String primaryPackId) async {
+    final raw = await getSetting(kActivePackIdsKey);
+    return ActivePackSet.fromSettings(
+      packIdsRaw: raw,
+      primaryPackId: primaryPackId,
+    );
+  }
+
+  Future<void> setActivePackSet(ActivePackSet set) async {
+    await setSetting(kActivePackIdsKey, set.encoded);
   }
 
   // Stored photos (schema v9) ------------------------------------------------

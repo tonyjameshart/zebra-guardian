@@ -776,3 +776,96 @@ ConditionPack packById(String id) {
   }
   return celiacPack;
 }
+
+/// The packs in [allPacks] display order whose ids are in
+/// [activePackIds]. Unknown ids resolve to nothing: a pack id with
+/// no pack behind it contributes no vocabulary. This is the
+/// multi-pack toggle merge (T2, scope §4.3): chips are built from
+/// this ordered list, never from a single pack.
+List<ConditionPack> packsForIds(Set<String> activePackIds) => [
+  for (final pack in allPacks)
+    if (activePackIds.contains(pack.id)) pack,
+];
+
+/// The union of symptom options across [activePackIds],
+/// de-duplicated case-insensitively, in [allPacks] display order:
+/// celiac first, then POTS, MCAS, CVID, EDS, mastocytosis,
+/// Marfan, Loeys-Dietz, Yao. Overlap is heavy and harmless
+/// ("Fatigue" is in 8 of 9 packs); one chip per symptom, not one
+/// per pack. Canonical English, as stored.
+List<String> mergedSymptomOptions(Set<String> activePackIds) {
+  final seen = <String>{};
+  final result = <String>[];
+  for (final pack in packsForIds(activePackIds)) {
+    for (final symptom in pack.symptomOptions) {
+      if (seen.add(symptom.toLowerCase())) result.add(symptom);
+    }
+  }
+  return result;
+}
+
+/// The union of factor options across [activePackIds], same rules
+/// as [mergedSymptomOptions]. Watchlist triggers are not factors
+/// and are not merged here; the Log tab appends watched triggers
+/// separately (T4 owns hiding off-pack ones).
+List<String> mergedFactorOptions(Set<String> activePackIds) {
+  final seen = <String>{};
+  final result = <String>[];
+  for (final pack in packsForIds(activePackIds)) {
+    for (final factor in pack.factorOptions) {
+      if (seen.add(factor.toLowerCase())) result.add(factor);
+    }
+  }
+  return result;
+}
+
+/// The Spanish display label for a canonical symptom, resolved
+/// from the first pack in display order among [activePackIds]
+/// that defines it (scope §4.3: Spanish first-match). The
+/// canonical name itself when no active pack defines it.
+String mergedSymptomLabelEs(Set<String> activePackIds, String canonical) {
+  for (final pack in packsForIds(activePackIds)) {
+    final index = pack.symptomOptions.indexOf(canonical);
+    if (index >= 0) return pack.symptomLabelEs(index);
+  }
+  return canonical;
+}
+
+/// The Spanish display label for a canonical factor or watched
+/// trigger name, first-match across [activePackIds] the same way:
+/// the first active pack that defines it (as a factor or as a
+/// watchlist trigger) supplies the label. The canonical name
+/// itself when no active pack defines it (custom factors,
+/// off-pack triggers).
+String mergedFactorLabelEs(Set<String> activePackIds, String canonical) {
+  for (final pack in packsForIds(activePackIds)) {
+    if (pack.factorOptions.contains(canonical) ||
+        pack.triggerCategories.any(
+          (category) => category.triggers.contains(canonical),
+        )) {
+      return pack.labelEsFor(canonical);
+    }
+  }
+  return canonical;
+}
+
+/// The trigger names a watched trigger may show for (T4, scope
+/// §4.3/§4.5): the union of trigger names across [activePackIds]'
+/// packs, lowercased for case-insensitive matching. A watched
+/// trigger shows as a Log factor chip only while at least one
+/// active pack defines it. Off-pack rows are never deleted — they
+/// stay stored and show again as soon as their pack is active.
+Set<String> activeWatchlistTriggerNames(Set<String> activePackIds) => {
+  for (final pack in packsForIds(activePackIds))
+    for (final category in pack.triggerCategories)
+      for (final trigger in category.triggers) trigger.toLowerCase(),
+};
+
+/// The active packs that have a watchlist, in [allPacks] display
+/// order (T4, scope §4.3): Profile renders one watchlist section
+/// per pack, preserving each pack's category grouping and
+/// provenance, rather than a single merged list.
+List<ConditionPack> packsWithWatchlist(Set<String> activePackIds) => [
+  for (final pack in packsForIds(activePackIds))
+    if (pack.triggerCategories.isNotEmpty) pack,
+];

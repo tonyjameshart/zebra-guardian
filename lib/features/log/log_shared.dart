@@ -42,3 +42,26 @@ Future<bool> loadGuidedMode(LogRepository repository) async {
   final value = await repository.getSetting('guided_mode');
   return value == 'true';
 }
+
+/// Previously logged symptoms that are not in [listedSymptoms],
+/// most recent first, up to 12, de-duplicated case-insensitively.
+/// [historySymptoms] is the logged symptom history, most recent
+/// first (the order `LogRepository.watchSymptoms` yields). This is
+/// the "logged before" resurfacing (T2, scope §4.5): a symptom
+/// logged under a pack that is now toggled off is not in the merged
+/// chip list, so it comes back here as a one-tap chip instead of
+/// disappearing. Logs never move and never disappear.
+List<String> previousUnlistedSymptoms({
+  required List<String> listedSymptoms,
+  required List<String> historySymptoms,
+}) {
+  final listed = listedSymptoms.map((s) => s.toLowerCase()).toSet();
+  final seen = <String>{};
+  final result = <String>[];
+  for (final symptom in historySymptoms) {
+    if (listed.contains(symptom.toLowerCase())) continue;
+    if (seen.add(symptom.toLowerCase())) result.add(symptom);
+    if (result.length >= 12) break;
+  }
+  return result;
+}

@@ -124,6 +124,61 @@ Entitlement resolveEntitlement(
 /// condition packs).
 bool packRequiresPlus(String packId) => packId != 'celiac';
 
+/// EVERYTHING FREE FOR NOW (Tony, 2026-11-22): "Everything is free
+/// for now." No gate fires anywhere in the toggle work, and no
+/// lapse enforcement either: toggling any pack on or off is free
+/// and unblocked. The entitlement check stays wired below
+/// ([canTogglePackOn] + [canUsePackInSet]) so gating can be
+/// switched on later by flipping this to false — the gate logic
+/// itself is implemented, including the lapse/grandfather rule,
+/// and is dormant behind this flag, not deleted.
+const bool kPacksFreeForNow = true;
+
+/// [canUsePack] over a set of active packs: a pack already in the
+/// active set stays usable if an entitlement lapses, so a
+/// subscription ending mid-care never strands logged data behind a
+/// paywall; switching a new Plus pack on is what is gated.
+bool canUsePackInSet(
+  Entitlement entitlement, {
+  required String packId,
+  Set<String> activePackIds = const {},
+}) {
+  if (!packRequiresPlus(packId)) return true;
+  if (entitlement.isPlus) return true;
+  return activePackIds.contains(packId);
+}
+
+/// Whether the user may toggle [packId] on. While
+/// [kPacksFreeForNow] is true this always returns true: the gate
+/// is wired but dormant. With the flag off, the rule is the
+/// per-pack gate from the scope (§4.4): toggling a Plus pack on
+/// requires Plus, a grandfathered active pack, or the demo overlay.
+/// Toggling off is always free and never consults this.
+bool canTogglePackOn(
+  Entitlement entitlement, {
+  required String packId,
+  Set<String> activePackIds = const {},
+  PackDemoState demo = const PackDemoState(),
+}) {
+  if (kPacksFreeForNow) return true;
+  return canUsePackInSet(
+        entitlement,
+        packId: packId,
+        activePackIds: activePackIds,
+      ) ||
+      demo.grantsAccessTo(packId);
+}
+
+/// Whether the user may toggle [packId] off. Refuses only when
+/// removing it would leave no pack active: the last-pack guard
+/// (scope §4.5). It is a safety rule, not a paywall, so it applies
+/// even while [kPacksFreeForNow] is true. Toggling off a pack that
+/// is not active is a no-op and always allowed.
+bool canTogglePackOff(Set<String> activePackIds, String packId) {
+  if (!activePackIds.contains(packId)) return true;
+  return activePackIds.length > 1;
+}
+
 /// Whether [entitlement] may use the pack [packId]. A pack the user
 /// already has active stays usable if an entitlement lapses, so a
 /// subscription ending mid-care never strands logged data behind a
@@ -256,6 +311,63 @@ Set<String> decodeDemoPackIds(String? raw) {
     for (final part in raw.split(','))
       if (part.trim().isNotEmpty) part.trim(),
   };
+}
+
+/// The real active-pack set: multi-pack toggles (T1, 2026-11-22,
+/// scope §4.2). This is the set of condition packs the user has
+/// toggled on in the real app. It lives under its own settings key,
+/// [kActivePackIdsKey], which is DIFFERENT from the demo overlay's
+/// [kDemoActivePackIdsKey]: a demo preview can never leak into real
+/// access, and a real toggle can never leak into a demo session.
+/// The two sets share only the comma-joined encoding above, never
+/// a key and never a store row.
+///
+/// [AllergyProfile.packId] stays the primary pack: it is the
+/// fallback for unknown ids, the grandfathering anchor, and the
+/// value every existing consumer reads. The active set defaults
+/// to `{packId}` on first read, so an existing user keeps exactly
+/// the pack they already had: no migration, no schema change, no
+/// data loss.
+const String kActivePackIdsKey = 'active_pack_ids';
+
+/// The persisted set of active condition packs for the real app.
+/// Immutable: toggling returns a new set, like [PackDemoState].
+class ActivePackSet {
+  const ActivePackSet({this.packIds = const {}});
+
+  /// Reads the set from settings. When nothing is stored yet (an
+  /// existing user who has never toggled), the set is
+  /// `{primaryPackId}`: the pack the user already has. An empty
+  /// stored value means the same thing, because the last-pack
+  /// guard (T3) never lets an empty set be stored.
+  factory ActivePackSet.fromSettings({
+    String? packIdsRaw,
+    required String primaryPackId,
+  }) {
+    final decoded = decodeDemoPackIds(packIdsRaw);
+    if (decoded.isEmpty) return ActivePackSet(packIds: {primaryPackId});
+    return ActivePackSet(packIds: decoded);
+  }
+
+  final Set<String> packIds;
+
+  /// Whether [packId] is toggled on.
+  bool contains(String packId) => packIds.contains(packId);
+
+  /// This set with [packId] toggled on or off. Toggling one pack
+  /// never touches the others: picking a second pack adds it.
+  ActivePackSet withPackToggled(String packId, bool on) {
+    final next = {...packIds};
+    if (on) {
+      next.add(packId);
+    } else {
+      next.remove(packId);
+    }
+    return ActivePackSet(packIds: next);
+  }
+
+  /// The encoded form for storage (sorted, comma-joined).
+  String get encoded => encodeDemoPackIds(packIds);
 }
 
 /// [canUsePack] with the demo overlay applied: real entitlement

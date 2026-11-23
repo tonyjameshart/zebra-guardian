@@ -1151,6 +1151,11 @@ class AppStrings {
       isSpanish ? 'Comprar $title' : 'Buy $title';
   String profilePackActive(String packName) =>
       isSpanish ? 'Paquete $packName activo.' : '$packName pack active.';
+  String profilePacksActiveCount(int count) =>
+      isSpanish ? '$count paquetes activos.' : '$count packs active.';
+  String get lastPackGuardMessage => isSpanish
+      ? 'Necesitas al menos un paquete activo.'
+      : 'You need at least one pack active.';
   String profileWatching(String list) =>
       isSpanish ? 'Vigilando: $list' : 'Watching: $list';
   String profilePlusCustom(int count) =>

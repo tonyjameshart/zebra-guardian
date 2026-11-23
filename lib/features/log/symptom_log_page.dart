@@ -64,6 +64,12 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
   AllergyProfile _profile = AllergyProfile.defaults();
   StreamSubscription<AllergyProfile>? _profileSub;
 
+  /// The packs toggled on in the real app (T1 active set). Loaded
+  /// from settings whenever the profile changes; defaults to the
+  /// profile's primary pack until the load lands, so the page never
+  /// shows an empty chip row while waiting.
+  Set<String> _activePackIds = {'celiac'};
+
   /// Attached photo (v17 change set 2), held as bytes until the
   /// entry is saved: a photo is only stored when its entry is.
   Uint8List? _symptomPhotoBytes;
@@ -83,7 +89,12 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
   void initState() {
     super.initState();
     _profileSub = widget.repository.watchProfile().listen((p) {
-      if (mounted) setState(() => _profile = p);
+      if (!mounted) return;
+      setState(() {
+        _profile = p;
+        _activePackIds = {p.packId};
+      });
+      _refreshActivePacks(p.packId);
     });
     _watchedSub = widget.repository.watchWatchedTriggers().listen((w) {
       if (mounted) setState(() => _watchedTriggers = w);
@@ -94,6 +105,7 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
     loadGuidedMode(widget.repository).then((guided) {
       if (mounted && guided) setState(() => _guided = true);
     });
+    _refreshActivePacks(_profile.packId);
     // Keystroke-rebuild fix (v17 change set 3): this listener used
     // to setState on EVERY keystroke, rebuilding the whole form per
     // character. The custom symptom text feeds chip selection states
@@ -130,22 +142,36 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
     return _symptom;
   }
 
-  /// Symptoms the user has logged before that are not in the active
-  /// pack's list, most recent first. These are the custom symptoms:
-  /// they come back as chips so typing one is a one-time cost.
-  List<String> get _previousCustomSymptoms {
-    final listed = packById(
-      _profile.packId,
-    ).symptomOptions.map((s) => s.toLowerCase()).toSet();
-    final seen = <String>{};
-    final result = <String>[];
-    for (final entry in _symptomHistory) {
-      if (listed.contains(entry.symptom.toLowerCase())) continue;
-      if (seen.add(entry.symptom.toLowerCase())) result.add(entry.symptom);
-      if (result.length >= 12) break;
-    }
-    return result;
+  /// Loads the persisted active-pack set for [primaryPackId] and
+  /// applies it if the profile has not moved on meanwhile.
+  void _refreshActivePacks(String primaryPackId) {
+    widget.repository.getActivePackSet(primaryPackId).then((set) {
+      if (!mounted) return;
+      if (_profile.packId != primaryPackId) return;
+      setState(() => _activePackIds = set.packIds);
+    });
   }
+
+  /// The active set, falling back to the primary pack if it is
+  /// ever empty (it never should be — the last-pack guard in T3
+  /// never stores an empty set).
+  Set<String> get _activeIds =>
+      _activePackIds.isEmpty ? {_profile.packId} : _activePackIds;
+
+  /// The merged symptom chips: the union of symptom options
+  /// across all active packs (T2, scope §4.3).
+  List<String> get _mergedSymptoms => mergedSymptomOptions(_activeIds);
+
+  /// Symptoms the user has logged before that are not in the
+  /// merged chip list, most recent first. These are the custom
+  /// symptoms — and, once packs can toggle off, the symptoms from
+  /// a toggled-off pack: they come back as chips so logging one
+  /// is a one-time cost and no logged history ever disappears
+  /// (scope §4.5).
+  List<String> get _previousCustomSymptoms => previousUnlistedSymptoms(
+    listedSymptoms: _mergedSymptoms,
+    historySymptoms: [for (final entry in _symptomHistory) entry.symptom],
+  );
 
   void _addCustomFactor() {
     final factor = _customFactorController.text.trim();
@@ -187,31 +213,38 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
     });
   }
 
-  /// Factor chips for the symptom log: the active pack's factors plus
-  /// any watched triggers from the MCAS watchlist, so a watched trigger
-  /// is one tap to log. Deduplicated, pack order first. The values
-  /// here stay canonical English (they are what gets saved); the chip
-  /// labels go through [_factorDisplay], which swaps in the pack's
+  /// Factor chips for the symptom log: the merged factors of all
+  /// active packs plus watched triggers from the active packs'
+  /// watchlists, so a watched trigger is one tap to log.
+  /// Deduplicated, pack order first. The values here stay
+  /// canonical English (they are what gets saved); the chip
+  /// labels go through [_factorDisplay], which swaps in the
   /// Spanish labels in Spanish mode (v16 pack-content pass).
+  /// A watched trigger shows only while at least one active pack
+  /// defines it (T4, scope §4.5); rows from a toggled-off pack
+  /// stay stored and reappear when the pack is on again.
   List<String> _factorOptions() {
     final seen = <String>{};
     final options = <String>[];
-    for (final factor in packById(_profile.packId).factorOptions) {
+    for (final factor in mergedFactorOptions(_activeIds)) {
       if (seen.add(factor.toLowerCase())) options.add(factor);
     }
+    final activeTriggers = activeWatchlistTriggerNames(_activeIds);
     for (final trigger in _watchedTriggers) {
+      if (!activeTriggers.contains(trigger.name.toLowerCase())) continue;
       if (seen.add(trigger.name.toLowerCase())) options.add(trigger.name);
     }
     return options;
   }
 
   /// Display label for a canonical factor or watched-trigger name:
-  /// the pack's Spanish label in Spanish mode, the canonical name
-  /// otherwise (and for anything the pack does not translate, such
-  /// as the user's own custom factors, which are not in this list).
+  /// the Spanish label from the first active pack that defines it
+  /// in Spanish mode, the canonical name otherwise (and for
+  /// anything no active pack translates, such as the user's own
+  /// custom factors, which are not in this list).
   String _factorDisplay(String canonical) {
     if (context.appLanguage != AppLanguage.spanish) return canonical;
-    return packById(_profile.packId).labelEsFor(canonical);
+    return mergedFactorLabelEs(_activeIds, canonical);
   }
 
   @override
@@ -219,7 +252,6 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
     final s = context.strings;
     final theme = Theme.of(context);
     final spanish = context.appLanguage == AppLanguage.spanish;
-    final pack = packById(_profile.packId);
     return Scaffold(
       appBar: AppBar(title: Text(s.logASymptom)),
       body: ListView(
@@ -251,16 +283,18 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (var i = 0; i < pack.symptomOptions.length; i++)
+              for (final symptom in _mergedSymptoms)
                 ChoiceChip(
                   label: Text(
-                    spanish ? pack.symptomLabelEs(i) : pack.symptomOptions[i],
+                    spanish
+                        ? mergedSymptomLabelEs(_activeIds, symptom)
+                        : symptom,
                   ),
-                  selected: _symptom == pack.symptomOptions[i] &&
+                  selected: _symptom == symptom &&
                       _customSymptomController.text.trim().isEmpty,
                   onSelected: (_) => setState(() {
                     _restAfterSave = false;
-                    _symptom = pack.symptomOptions[i];
+                    _symptom = symptom;
                     _customSymptomController.clear();
                   }),
                 ),
