@@ -449,8 +449,13 @@ class DocumentRecordRows extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
+  /// The current schema version, as a constant so the pre-upgrade
+  /// safety copy (below) can compare it against the version marker
+  /// without opening the store.
+  static const int currentSchemaVersion = 12;
+
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => currentSchemaVersion;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -559,12 +564,57 @@ class AppDatabase extends _$AppDatabase {
   static Future<AppDatabase> openEncryptedDemo() =>
       _openEncryptedFile('zebra_guardian_demo.db');
 
+  /// Pre-upgrade safety copy (fresh-look audit, 2026-12-04):
+  /// before a version-bump migration runs on an existing store,
+  /// copy the file aside as `<name>.pre-upgrade-v<old>`. Until now
+  /// a failed migration meant a dead app with the (well-built)
+  /// encrypted backup tool unreachable behind the failed open;
+  /// the copy at least keeps the pre-upgrade bytes on the device
+  /// for recovery. The recorded version lives in a sidecar marker
+  /// file written after every successful open, because the
+  /// store's own user_version cannot be read without opening the
+  /// encrypted file. No marker (every install predating this
+  /// change) counts as unknown and still earns a copy, once.
+  /// Best-effort by design: a copy failure must never block the
+  /// open it protects. Exposed for tests.
+  static Future<File?> makePreUpgradeCopy({
+    required File dbFile,
+    required File versionMarker,
+    required int currentVersion,
+  }) async {
+    try {
+      if (!await dbFile.exists()) return null;
+      int? recorded;
+      if (await versionMarker.exists()) {
+        recorded = int.tryParse((await versionMarker.readAsString()).trim());
+      }
+      if (recorded == currentVersion) return null;
+      final copy = File(
+        '${dbFile.path}.pre-upgrade-v${recorded ?? 'unknown'}',
+      );
+      if (await copy.exists()) return copy;
+      return await dbFile.copy(copy.path);
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<AppDatabase> _openEncryptedFile(String fileName) async {
     final folder = await getApplicationDocumentsDirectory();
     final file = File(p.join(folder.path, fileName));
     if (await file.exists() && await _isPlaintextSqlite(file)) {
       await file.delete();
     }
+    // If this open is about to migrate an older store, keep the
+    // pre-upgrade bytes aside first (see makePreUpgradeCopy).
+    final versionMarker = File(
+      p.join(folder.path, '$fileName.schema-version'),
+    );
+    await makePreUpgradeCopy(
+      dbFile: file,
+      versionMarker: versionMarker,
+      currentVersion: currentSchemaVersion,
+    );
     final key = await DbKeyStore().getOrCreateKey();
     if (key.isEmpty) {
       throw StateError('Encryption key missing; refusing to open store.');
@@ -590,6 +640,15 @@ class AppDatabase extends _$AppDatabase {
       throw StateError(
         'SQLCipher is not active in this build; refusing to open store.',
       );
+    }
+    // The store opened and any migration succeeded: record the
+    // schema version so the next version bump can make its
+    // pre-upgrade copy under the right name. Best-effort.
+    try {
+      await versionMarker.writeAsString('$currentSchemaVersion');
+    } catch (_) {
+      // A missing marker only means the next bump copies under
+      // 'unknown'; it must never fail the open.
     }
     return db;
   }
