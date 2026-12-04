@@ -272,6 +272,34 @@ class LogRepository {
     return entry;
   }
 
+  /// Bulk mark-taken (owner request, 2026-12-04): logs every dose
+  /// that is due at [now] — scheduled time reached, no taken or
+  /// skipped log yet — as taken, and returns how many were logged.
+  /// A dose already logged taken is never duplicated (it computes
+  /// as taken, not due), a dose the user marked skipped stays
+  /// skipped, and upcoming doses are untouched. Each entry is
+  /// stamped at its scheduled time, so the due-list matcher binds
+  /// it to that dose and a second press logs nothing.
+  Future<int> logAllDueMedicationsTaken({DateTime? now}) async {
+    final at = now ?? DateTime.now();
+    final schedules = await medicationSchedules();
+    final logs = await medications();
+    final due = computeDueList(
+      schedules: schedules,
+      medicationLogs: logs,
+      now: at,
+    ).where((dose) => dose.state == DoseState.due).toList();
+    for (final dose in due) {
+      await logMedication(
+        name: dose.schedule.name,
+        dose: dose.schedule.dose,
+        status: 'taken',
+        at: dose.scheduledAt,
+      );
+    }
+    return due.length;
+  }
+
   Future<List<MedicationEntry>> medications() async {
     final rows = await (_db.select(
       _db.medicationLogs,

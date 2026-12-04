@@ -117,6 +117,7 @@ class AppStrings {
     required this.zaraMedLate,
     required this.zaraMedMissed,
     required this.takenAction,
+    required this.markAllDueTakenAction,
     required this.skipAction,
     required this.takenState,
     required this.skippedState,
@@ -660,6 +661,7 @@ class AppStrings {
   final String zaraMedLate;
   final String zaraMedMissed;
   final String takenAction;
+  final String markAllDueTakenAction;
   final String skipAction;
   final String takenState;
   final String skippedState;
@@ -1305,6 +1307,14 @@ class AppStrings {
   String doseSkipped(String label) =>
       isSpanish ? 'Omitida: $label' : 'Skipped: $label';
 
+  String dosesTakenBulk(int count) => isSpanish
+      ? (count == 1
+            ? 'Se registró 1 dosis como tomada'
+            : 'Se registraron $count dosis como tomadas')
+      : (count == 1
+            ? 'Logged 1 dose as taken'
+            : 'Logged $count doses as taken');
+
   String timeToday(String time) =>
       isSpanish ? 'hoy a las $time' : '$time today';
 
@@ -1716,6 +1726,7 @@ class AppStrings {
     zaraMedLate: 'Zara took her medicine late, and that is okay',
     zaraMedMissed: 'Zara missed her medicine too. You are not alone',
     takenAction: 'Taken',
+    markAllDueTakenAction: 'Mark all due as taken',
     skipAction: 'Skip',
     takenState: 'Taken',
     skippedState: 'Skipped',
@@ -2490,6 +2501,7 @@ class AppStrings {
     zaraMedLate: 'Zara tomó su medicina tarde, y no pasa nada',
     zaraMedMissed: 'Zara tampoco tomó su medicina. No estás solo',
     takenAction: 'Tomado',
+    markAllDueTakenAction: 'Marcar todas las debidas como tomadas',
     skipAction: 'Omitir',
     takenState: 'Tomado',
     skippedState: 'Omitido',

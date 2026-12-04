@@ -847,6 +847,28 @@ class _TodayPageState extends State<TodayPage> {
                   ],
                 ),
               ),
+            if (doses.any((dose) => dose.state == DoseState.due)) ...[
+              const SizedBox(height: AppSpacing.sm),
+              // Bulk mark-taken (owner request, 2026-12-04): one tap
+              // logs every dose due so far as taken. Doses already
+              // logged taken are never duplicated, and skipped
+              // doses stay skipped — the repository enforces both.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.icon(
+                  onPressed: () async {
+                    final count =
+                        await widget.repository.logAllDueMedicationsTaken();
+                    _snack(s.dosesTakenBulk(count));
+                  },
+                  icon: const Icon(Icons.done_all),
+                  label: Text(s.markAllDueTakenAction),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.sm),
             // Dose by bottle (v17 change set 2): the other way to
             // log a due dose, for when the bottle is in hand.
