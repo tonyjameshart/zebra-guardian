@@ -4,6 +4,16 @@
 /// SQLCipher, following the GG_PRO pattern) plugs in behind these models.
 library;
 
+/// Canonical stored name for a "feeling well" log entry: the user
+/// felt no pain and no ailments, and logged the good day itself
+/// (owner request, 2026-12-04). Always stored at severity 0 — the
+/// model's documented "none" — so ailment readers (the severity
+/// >= 3 pattern episodes, cluster detection, severity averages,
+/// symptom counts) never mistake a good day for a symptom, while
+/// history, logging streaks and the Doctor Report still show the
+/// day was recorded.
+const String kFeelingWellSymptom = 'Feeling well';
+
 class SymptomEntry {
   const SymptomEntry({
     required this.id,

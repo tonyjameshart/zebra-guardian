@@ -61,6 +61,13 @@ void main() {
     await tester.tap(find.text('Log a symptom'));
     await tester.pumpAndSettle();
     expect(find.byType(SymptomLogPage), findsOneWidget);
+    // The field sits below the feeling-well button (2026-12-04),
+    // outside the lazy list's first built window: scroll it in.
+    await tester.scrollUntilVisible(
+      fieldByLabel('Not listed? Type your own symptom'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(
       fieldByLabel('Not listed? Type your own symptom'),
       findsOneWidget,

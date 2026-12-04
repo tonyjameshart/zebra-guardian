@@ -293,17 +293,20 @@ class SymptomCluster {
 }
 
 /// Detects clusters: 3 or more consecutive days that each have at
-/// least one symptom entry. Ported from the GG_PRO cluster detector,
-/// which worked on per-day logs; here entries are grouped by day.
+/// least one ailment entry (severity 1+). Ported from the GG_PRO
+/// cluster detector, which worked on per-day logs; here entries
+/// are grouped by day. Severity 0 "feeling well" logs (2026-12-04)
+/// are not symptom days: they never build or extend a cluster.
 class SymptomClusterDetector {
   const SymptomClusterDetector();
 
   static const int minClusterDays = 3;
 
   List<SymptomCluster> detect(List<SymptomEntry> symptoms) {
-    if (symptoms.isEmpty) return const [];
+    final ailments = symptoms.where((s) => s.severity > 0).toList();
+    if (ailments.isEmpty) return const [];
     final byDay = <DateTime, List<SymptomEntry>>{};
-    for (final s in symptoms) {
+    for (final s in ailments) {
       final day = DateTime(s.timestamp.year, s.timestamp.month, s.timestamp.day);
       byDay.putIfAbsent(day, () => []).add(s);
     }
@@ -385,7 +388,10 @@ class MedicationEffectiveness {
 
 /// Compares average symptom severity in the 14 days before a
 /// medication's first logged entry with the 14 days after. Needs at
-/// least 3 logged entries and symptoms in both windows.
+/// least 3 logged entries and symptoms in both windows. Severity 0
+/// "feeling well" logs (2026-12-04) are not symptom measurements
+/// and are excluded from both windows: a good day is the absence
+/// of a symptom, not a zero reading of one.
 class TreatmentEffectivenessAnalyzer {
   const TreatmentEffectivenessAnalyzer();
 
@@ -410,10 +416,12 @@ class TreatmentEffectivenessAnalyzer {
       final afterEnd = start.add(const Duration(days: windowDays));
       final before = symptoms
           .where((s) =>
+              s.severity > 0 &&
               !s.timestamp.isBefore(beforeStart) && s.timestamp.isBefore(start))
           .toList();
       final after = symptoms
           .where((s) =>
+              s.severity > 0 &&
               !s.timestamp.isBefore(start) && s.timestamp.isBefore(afterEnd))
           .toList();
       if (before.isEmpty || after.isEmpty) return;

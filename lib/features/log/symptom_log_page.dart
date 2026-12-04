@@ -170,8 +170,29 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
   /// (scope §4.5).
   List<String> get _previousCustomSymptoms => previousUnlistedSymptoms(
     listedSymptoms: _mergedSymptoms,
-    historySymptoms: [for (final entry in _symptomHistory) entry.symptom],
+    historySymptoms: [
+      for (final entry in _symptomHistory)
+        // The feeling-well entry has its own button below; it must
+        // never come back as a chip that could be re-logged at a
+        // real severity.
+        if (entry.symptom != kFeelingWellSymptom) entry.symptom,
+    ],
   );
+
+  /// One tap logs the good day itself: no pain, no ailments
+  /// (owner request, 2026-12-04). Stored as the canonical
+  /// [kFeelingWellSymptom] entry at severity 0 ("none"), so the
+  /// day shows in history and counts toward logging streaks
+  /// without ever reading as a symptom to patterns or reports.
+  Future<void> _saveFeelingWell() async {
+    await widget.repository.logSymptom(
+      symptom: kFeelingWellSymptom,
+      severity: 0,
+    );
+    if (!mounted) return;
+    showLogSnack(context, context.strings.feelingWellLogged);
+    setState(() => _restAfterSave = false);
+  }
 
   void _addCustomFactor() {
     final factor = _customFactorController.text.trim();
@@ -279,6 +300,16 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
             ),
           ),
           const SizedBox(height: 8),
+          // The good-day log (owner request, 2026-12-04): one tap,
+          // no form. Feeling no pain and no ailments is worth
+          // recording in its own right — good days are data too.
+          FilledButton.icon(
+            onPressed: _saveFeelingWell,
+            icon: const Icon(Icons.sentiment_very_satisfied),
+            label: Text(s.feelingWellAction),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+          ),
+          const SizedBox(height: 16),
           Wrap(
             spacing: 8,
             runSpacing: 8,

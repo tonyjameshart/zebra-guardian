@@ -190,7 +190,9 @@ DoctorReportModel _buildPart(
     tableHeaders: [s.whenHeader, s.symptomHeader, s.severityHeader],
     overviewLines: [
       if (demoData) s.demoDataBanner,
-      s.symptomsLogged(symptoms.length),
+      // Ailments only: severity 0 "feeling well" logs (2026-12-04)
+      // are check-ins, not symptoms.
+      s.symptomsLogged(symptoms.where((e) => e.severity > 0).length),
       s.episodesLine(episodes),
       s.mealsLogged(meals.length),
     ],

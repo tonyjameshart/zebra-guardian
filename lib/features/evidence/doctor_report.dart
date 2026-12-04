@@ -72,7 +72,10 @@ String _buildOne(
     ..writeln()
     ..writeln('## ${s.overviewTitle}')
     ..writeln()
-    ..writeln('- ${s.symptomsLogged(symptoms.length)}')
+    // Ailments only: severity 0 "feeling well" logs (2026-12-04)
+    // are check-ins, not symptoms.
+    ..writeln(
+        '- ${s.symptomsLogged(symptoms.where((e) => e.severity > 0).length)}')
     ..writeln('- ${s.episodesLine(episodes)}')
     ..writeln('- ${s.mealsLogged(meals.length)}')
     ..writeln();

@@ -44,8 +44,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The custom symptom field is offered next to the chips.
+    // The custom symptom field is offered next to the chips. It
+    // sits below the feeling-well button (2026-12-04), outside the
+    // lazy list's first built window, so scroll it in first.
     final customField = fieldByLabel('Not listed? Type your own symptom');
+    await scrollTo(tester, customField);
     expect(customField, findsOneWidget);
     await tester.enterText(customField, 'ringing in my ears');
 
@@ -82,11 +85,14 @@ void main() {
     // chip under "logged before" so it is one tap next time. That
     // header sits near the TOP of the symptom section while the
     // save button is at its end, and scrollUntilVisible only moves
-    // toward the end of a list, so jump back to the top first.
+    // toward the end of a list, so jump back to the top first —
+    // then scroll down to it: the feeling-well button (2026-12-04)
+    // pushed it just past the first built window.
     final scrollableState =
         tester.state<ScrollableState>(find.byType(Scrollable).first);
     scrollableState.position.jumpTo(0);
     await tester.pumpAndSettle();
+    await scrollTo(tester, find.text('Symptoms you have logged before'));
     expect(find.text('Symptoms you have logged before'), findsOneWidget);
     expect(find.text('ringing in my ears'), findsWidgets);
 

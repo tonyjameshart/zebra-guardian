@@ -18,7 +18,10 @@
 /// each symptom. Saving with no symptom picked logs the feeling
 /// itself as the symptom (canonical values 'Feeling okay' /
 /// 'Feeling not great' / 'Feeling bad'), so a check-in is never
-/// blocked by vocabulary.
+/// blocked by vocabulary. One exception (2026-12-04): a "Feeling
+/// okay" check-in with no symptom picked logs the canonical
+/// 'Feeling well' entry at severity 0 — no pain and no ailments
+/// is a good day to record, not a mild symptom.
 library;
 
 import 'dart:async';
@@ -29,6 +32,7 @@ import 'package:flutter/material.dart';
 import '../../core/a11y.dart';
 import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
+import '../../core/models/log_entries.dart';
 import '../../core/photos/photo_store.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
@@ -145,8 +149,16 @@ class _FlareLogPageState extends State<FlareLogPage> {
       for (final option in _mergedSymptoms)
         if (_symptoms.contains(option)) option,
     ];
-    final symptomsToLog =
-        picked.isEmpty ? [_feelingSymptoms[_feeling]] : picked;
+    // A good check-in with nothing picked is the feeling-well log
+    // (2026-12-04): the canonical no-ailments entry at severity 0.
+    // Any other no-symptom save keeps the feeling-as-symptom
+    // fallback below.
+    final wellCheckIn = picked.isEmpty && _feeling == 0;
+    final symptomsToLog = wellCheckIn
+        ? const [kFeelingWellSymptom]
+        : picked.isEmpty
+            ? [_feelingSymptoms[_feeling]]
+            : picked;
     final feelingLabel = _feelingLabels(s)[_feeling];
     final extra = _notesController.text.trim();
     final notes = [
@@ -168,7 +180,7 @@ class _FlareLogPageState extends State<FlareLogPage> {
     for (final symptom in symptomsToLog) {
       await widget.repository.logSymptom(
         symptom: symptom,
-        severity: _severity,
+        severity: wellCheckIn ? 0 : _severity,
         notes: notes,
         photoId: photoId,
         at: at,

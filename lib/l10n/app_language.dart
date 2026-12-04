@@ -118,6 +118,8 @@ class AppStrings {
     required this.zaraMedMissed,
     required this.takenAction,
     required this.markAllDueTakenAction,
+    required this.feelingWellAction,
+    required this.feelingWellLogged,
     required this.skipAction,
     required this.takenState,
     required this.skippedState,
@@ -662,6 +664,8 @@ class AppStrings {
   final String zaraMedMissed;
   final String takenAction;
   final String markAllDueTakenAction;
+  final String feelingWellAction;
+  final String feelingWellLogged;
   final String skipAction;
   final String takenState;
   final String skippedState;
@@ -1727,6 +1731,8 @@ class AppStrings {
     zaraMedMissed: 'Zara missed her medicine too. You are not alone',
     takenAction: 'Taken',
     markAllDueTakenAction: 'Mark all due as taken',
+    feelingWellAction: 'Feeling well — no symptoms',
+    feelingWellLogged: 'Logged: feeling well, no symptoms.',
     skipAction: 'Skip',
     takenState: 'Taken',
     skippedState: 'Skipped',
@@ -2502,6 +2508,8 @@ class AppStrings {
     zaraMedMissed: 'Zara tampoco tomó su medicina. No estás solo',
     takenAction: 'Tomado',
     markAllDueTakenAction: 'Marcar todas las debidas como tomadas',
+    feelingWellAction: 'Me siento bien — sin síntomas',
+    feelingWellLogged: 'Registrado: me siento bien, sin síntomas.',
     skipAction: 'Omitir',
     takenState: 'Tomado',
     skippedState: 'Omitido',

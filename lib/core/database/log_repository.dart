@@ -1607,7 +1607,9 @@ class LogRepository {
         ];
         return InsightsData(
           findings: findings,
-          symptomCount: symptoms.length,
+          // Ailments only: severity 0 "feeling well" logs
+          // (2026-12-04) are check-ins, not symptoms.
+          symptomCount: symptoms.where((s) => s.severity > 0).length,
           mealCount: meals.length,
           episodeCount: episodes,
           weekCounts: StreakCalculator.countsPerDay(allTimes, days: 7),

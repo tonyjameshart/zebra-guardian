@@ -50,7 +50,11 @@ WeeklyDigest buildWeeklyDigest({
   final start = startOfToday.subtract(Duration(days: days - 1));
   bool inWindow(DateTime t) =>
       !t.isBefore(start) && t.isBefore(startOfToday.add(const Duration(days: 1)));
-  final windowSymptoms = symptoms.where((s) => inWindow(s.timestamp)).toList();
+  // Severity 0 "feeling well" logs (2026-12-04) are check-ins, not
+  // symptoms: the digest's symptom count counts ailments only.
+  final windowSymptoms = symptoms
+      .where((s) => s.severity > 0 && inWindow(s.timestamp))
+      .toList();
   return WeeklyDigest(
     days: days,
     symptomCount: windowSymptoms.length,
