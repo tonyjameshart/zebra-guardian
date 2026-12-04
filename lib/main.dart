@@ -15,6 +15,7 @@ import 'features/demo/pack_demo_data.dart';
 import 'features/insights/insights_page.dart';
 import 'features/log/flare_log_page.dart';
 import 'features/log/log_hub_page.dart';
+import 'features/log/quick_note_page.dart';
 import 'features/onboarding/onboarding_page.dart';
 import 'features/pantry/pantry_page.dart';
 import 'features/profile/profile_page.dart';
@@ -374,6 +375,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         onShowInsights: _goToInsights,
         onOpenFavoriteProduct: (barcode) => _openScan(initialBarcode: barcode),
         onFeelCheckIn: _openFlare,
+        onVoiceLog: _openVoiceLog,
       ),
       LogHubPage(repository: widget.repository),
       PantryPage(repository: widget.repository),
@@ -512,6 +514,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   Future<void> _openFlare() async =>
       _pushPage(FlareLogPage(repository: widget.repository));
+
+  /// Today's direct voice entry (product/UX audit, 2026-12-04):
+  /// straight to the voice log page, bypassing the Log hub.
+  Future<void> _openVoiceLog() async =>
+      _pushPage(QuickNotePage(repository: widget.repository));
 
   @override
   Widget build(BuildContext context) {

@@ -27,6 +27,7 @@ class TodayPage extends StatefulWidget {
     this.onShowInsights,
     this.onOpenFavoriteProduct,
     this.onFeelCheckIn,
+    this.onVoiceLog,
   });
 
   final LogRepository repository;
@@ -38,6 +39,13 @@ class TodayPage extends StatefulWidget {
   /// Opens the flare check-in (How do you feel?). Optional so the
   /// page still works pumped on its own in tests.
   final VoidCallback? onFeelCheckIn;
+
+  /// Opens the voice log directly (product/UX audit, 2026-12-04):
+  /// the feel card's copy promises "Say it, tap it, or type it",
+  /// but until now saying it meant a trip through the Log hub.
+  /// The voice entry on the feel card routes here, bypassing the
+  /// hub. Optional, like the other callbacks.
+  final VoidCallback? onVoiceLog;
 
   @override
   State<TodayPage> createState() => _TodayPageState();
@@ -205,6 +213,18 @@ class _TodayPageState extends State<TodayPage> {
               const SizedBox(height: AppSpacing.md),
             ],
             _feelCard(context),
+            // A dose due now is the most time-critical thing on
+            // this screen (product/UX audit, 2026-12-04): while
+            // any dose is due, the actionable medications card
+            // (Taken / Skip / Mark all due) sits directly under
+            // the feel card, above Scan. The passive next-med
+            // glance below was never a substitute for the action.
+            // When nothing is due the card keeps its usual place
+            // further down.
+            if (data.dueDoses.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              _dueCard(context, data),
+            ],
             const SizedBox(height: AppSpacing.md),
             _scanCard(context),
             const SizedBox(height: AppSpacing.md),
@@ -217,10 +237,6 @@ class _TodayPageState extends State<TodayPage> {
             Text(context.strings.quickLog, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
             _quickLogRow(context),
-            if (data.dueDoses.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.md),
-              _dueCard(context, data),
-            ],
             _yesterdayCard(context),
             if (DateTime.now().hour >= 17 && data.todaySymptoms.isEmpty) ...[
               const SizedBox(height: AppSpacing.md),
@@ -418,6 +434,26 @@ class _TodayPageState extends State<TodayPage> {
                         s.howDoYouFeelBody,
                         style: TextStyle(color: context.tokens.onSage),
                       ),
+                      // Direct voice entry (product/UX audit,
+                      // 2026-12-04): the copy above says "Say it,
+                      // tap it, or type it" — saying it now starts
+                      // here, one tap to the voice log, instead of
+                      // routing through the Log hub. Nested inside
+                      // the card's tap target for the check-in; the
+                      // button takes its own taps.
+                      if (widget.onVoiceLog != null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        FilledButton.icon(
+                          onPressed: widget.onVoiceLog,
+                          icon: const Icon(Icons.mic, size: 20),
+                          label: Text(s.quickNoteTitle),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            backgroundColor: context.tokens.paper,
+                            foregroundColor: context.tokens.ink,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -770,11 +806,18 @@ class _TodayPageState extends State<TodayPage> {
                   color: theme.colorScheme.primary,
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Text(
-                  s.medicationsToday,
-                  style: theme.textTheme.titleMedium,
+                // Expanded, not a bare Text + Spacer (found by
+                // the due-promotion test, 2026-12-04): at 200
+                // percent text on a narrow phone the unwrapped
+                // title claimed its full intrinsic width and
+                // overflowed the card header. Wrapping is the
+                // behaviour every other card header already has.
+                Expanded(
+                  child: Text(
+                    s.medicationsToday,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
-                const Spacer(),
                 ZaraAlive(
                   size: 54,
                   mood: zaraResting ? ZaraMood.rest : ZaraMood.idle,
