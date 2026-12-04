@@ -6,10 +6,35 @@ import '../../core/database/log_repository.dart';
 import '../../core/models/log_entries.dart';
 import '../../core/photos/photo_store.dart';
 import '../../l10n/app_language.dart';
+import '../../theme.dart';
 
 /// Small helpers shared by the four per-type log pages (split out of
 /// the old single LogPage, 2026-11-07). Each log type now has its own
 /// page; these are the pieces every one of them used identically.
+
+/// Scopes a severity picker (the 1–5 ChoiceChip rows on the
+/// symptom and flare pages) to the demo's severity treatment: the
+/// chosen level fills with the theme's severity mustard and its
+/// label goes ink, while unselected levels keep the ordinary chip
+/// look. Every other chip in the app selects in sage; severity is
+/// the one picker the website demo commits to mustard, so the
+/// override lives here, at the shared log helpers, rather than in
+/// each page.
+Widget severityChipScope(BuildContext context, {required Widget child}) {
+  final theme = Theme.of(context);
+  final tokens = context.tokens;
+  return ChipTheme(
+    data: theme.chipTheme.copyWith(
+      selectedColor: tokens.severitySelected,
+      checkmarkColor: tokens.onSeveritySelected,
+      secondaryLabelStyle: TextStyle(
+        color: tokens.onSeveritySelected,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    child: child,
+  );
+}
 
 /// Shows a log confirmation snackbar AND speaks it. The house rule
 /// (lib/core/a11y.dart) is that outcomes are announced, not left to

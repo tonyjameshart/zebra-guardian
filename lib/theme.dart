@@ -18,26 +18,34 @@ import 'package:flutter/material.dart';
 ///   medical blue, crisp type, subtle shadows.
 enum AppThemeId {
   cuteSoft(
-      'cute_soft',
-      'Cute and Soft',
-      'Warm storybook paper, sage and terracotta, gentle and rounded.',
-      'Dulce y suave',
-      'Papel cálido de cuento, salvia y terracota, suave y redondeado.'),
+    'cute_soft',
+    'Cute and Soft',
+    'Warm storybook paper, sage and terracotta, gentle and rounded.',
+    'Dulce y suave',
+    'Papel cálido de cuento, salvia y terracota, suave y redondeado.',
+  ),
   retroFantasy(
-      'retro_fantasy',
-      'Retro Fantasy',
-      'Pixel quest windows, dungeon dark, quest gold and parchment.',
-      'Fantasía retro',
-      'Ventanas de misión pixelada, mazmorra oscura, oro de misión y pergamino.'),
+    'retro_fantasy',
+    'Retro Fantasy',
+    'Pixel quest windows, dungeon dark, quest gold and parchment.',
+    'Fantasía retro',
+    'Ventanas de misión pixelada, mazmorra oscura, oro de misión y pergamino.',
+  ),
   clinicalClean(
-      'clinical_clean',
-      'Clinical Clean',
-      'Clean white surfaces, medical blue, crisp and calm.',
-      'Clínico y limpio',
-      'Superficies blancas y limpias, azul médico, claro y tranquilo.');
+    'clinical_clean',
+    'Clinical Clean',
+    'Clean white surfaces, medical blue, crisp and calm.',
+    'Clínico y limpio',
+    'Superficies blancas y limpias, azul médico, claro y tranquilo.',
+  );
 
-  const AppThemeId(this.storageKey, this.displayName, this.tagline,
-      this.displayNameEs, this.taglineEs);
+  const AppThemeId(
+    this.storageKey,
+    this.displayName,
+    this.tagline,
+    this.displayNameEs,
+    this.taglineEs,
+  );
 
   final String storageKey;
   final String displayName;
@@ -76,6 +84,8 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
     required this.sage,
     required this.terracotta,
     required this.mustard,
+    required this.severitySelected,
+    required this.onSeveritySelected,
     required this.onSage,
     required this.onTerracotta,
     required this.accentText,
@@ -107,6 +117,14 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
   final Color sage;
   final Color terracotta;
   final Color mustard;
+
+  /// The fill for a SELECTED severity chip, and the text on it.
+  /// The website demo (zebraguardian.app) commits severity to a
+  /// deep mustard with ink text while every other chip selects in
+  /// sage; severity pickers wrap their chips in a ChipTheme built
+  /// from these two tokens (see severityChipScope in log_shared).
+  final Color severitySelected;
+  final Color onSeveritySelected;
 
   /// Text and icon color to place ON a [sage] surface. Ink in the
   /// light themes, white in the dark themes: each pairing clears
@@ -150,6 +168,8 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
     Color? sage,
     Color? terracotta,
     Color? mustard,
+    Color? severitySelected,
+    Color? onSeveritySelected,
     Color? onSage,
     Color? onTerracotta,
     Color? accentText,
@@ -158,24 +178,25 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
     double? borderWidth,
     MascotStyle? mascotStyle,
     List<Color>? paletteDots,
-  }) =>
-      AppThemeTokens(
-        paper: paper ?? this.paper,
-        ink: ink ?? this.ink,
-        outline: outline ?? this.outline,
-        caution: caution ?? this.caution,
-        sage: sage ?? this.sage,
-        terracotta: terracotta ?? this.terracotta,
-        mustard: mustard ?? this.mustard,
-        onSage: onSage ?? this.onSage,
-        onTerracotta: onTerracotta ?? this.onTerracotta,
-        accentText: accentText ?? this.accentText,
-        cardRadius: cardRadius ?? this.cardRadius,
-        controlRadius: controlRadius ?? this.controlRadius,
-        borderWidth: borderWidth ?? this.borderWidth,
-        mascotStyle: mascotStyle ?? this.mascotStyle,
-        paletteDots: paletteDots ?? this.paletteDots,
-      );
+  }) => AppThemeTokens(
+    paper: paper ?? this.paper,
+    ink: ink ?? this.ink,
+    outline: outline ?? this.outline,
+    caution: caution ?? this.caution,
+    sage: sage ?? this.sage,
+    terracotta: terracotta ?? this.terracotta,
+    mustard: mustard ?? this.mustard,
+    severitySelected: severitySelected ?? this.severitySelected,
+    onSeveritySelected: onSeveritySelected ?? this.onSeveritySelected,
+    onSage: onSage ?? this.onSage,
+    onTerracotta: onTerracotta ?? this.onTerracotta,
+    accentText: accentText ?? this.accentText,
+    cardRadius: cardRadius ?? this.cardRadius,
+    controlRadius: controlRadius ?? this.controlRadius,
+    borderWidth: borderWidth ?? this.borderWidth,
+    mascotStyle: mascotStyle ?? this.mascotStyle,
+    paletteDots: paletteDots ?? this.paletteDots,
+  );
 
   @override
   AppThemeTokens lerp(AppThemeTokens? other, double t) {
@@ -188,6 +209,16 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
       sage: Color.lerp(sage, other.sage, t)!,
       terracotta: Color.lerp(terracotta, other.terracotta, t)!,
       mustard: Color.lerp(mustard, other.mustard, t)!,
+      severitySelected: Color.lerp(
+        severitySelected,
+        other.severitySelected,
+        t,
+      )!,
+      onSeveritySelected: Color.lerp(
+        onSeveritySelected,
+        other.onSeveritySelected,
+        t,
+      )!,
       onSage: Color.lerp(onSage, other.onSage, t)!,
       onTerracotta: Color.lerp(onTerracotta, other.onTerracotta, t)!,
       accentText: Color.lerp(accentText, other.accentText, t)!,
@@ -217,7 +248,13 @@ class AppTheme {
     switch (id) {
       case AppThemeId.cuteSoft:
         return AppThemeTokens(
-          paper: dark ? const Color(0xFF2E2620) : const Color(0xFFFFF6E8),
+          // Light paper aligned to the website demo (2026-12-04):
+          // the demo's phone surface is the near-white #FFFDF8 and
+          // its CARDS carry the cream #FFF6E8, where the app had
+          // the two the other way round. The cream now lives in
+          // surfaceContainerLow (the card color); paper is the
+          // near-white.
+          paper: dark ? const Color(0xFF2E2620) : const Color(0xFFFFFDF8),
           ink: dark ? const Color(0xFFF3E6D3) : const Color(0xFF4A3428),
           outline: dark ? const Color(0xFF9A7B57) : const Color(0xFFA9805A),
           // Caution darkened in light (2026-11-09): as text on card
@@ -228,21 +265,30 @@ class AppTheme {
           sage: dark ? const Color(0xFF607658) : const Color(0xFFA8C3A0),
           // Terracotta darkened in both brightnesses so white text
           // on it clears 4.5:1 (was 3.12 light, 2.78 dark).
-          terracotta:
-              dark ? const Color(0xFF96634F) : const Color(0xFFA95D44),
+          terracotta: dark ? const Color(0xFF96634F) : const Color(0xFFA95D44),
           // Dark mustard darkened so the cream ink on it clears
           // 4.5:1 (was 2.61).
           mustard: dark ? const Color(0xFF785E23) : const Color(0xFFF2D38A),
+          // The demo's severity mustard, deeper than the surface
+          // mustard token; ink on it clears 4.5:1 in both
+          // brightnesses (5.4 light, 6.1 dark).
+          severitySelected: const Color(0xFFD9A441),
+          onSeveritySelected: dark
+              ? const Color(0xFF2E2620)
+              : const Color(0xFF4A3428),
           onSage: dark ? Colors.white : const Color(0xFF4A3428),
           onTerracotta: Colors.white,
           // Text form of the accent: in dark it keeps the previous
           // terracotta value, which reads at 5.97 on the lightest
           // dark surface; in light it is the darkened token itself.
-          accentText:
-              dark ? const Color(0xFFD08A6E) : const Color(0xFFA95D44),
-          cardRadius: 24,
-          controlRadius: 18,
-          borderWidth: 1.5,
+          accentText: dark ? const Color(0xFFD08A6E) : const Color(0xFFA95D44),
+          // Radii and border weight aligned to the website demo
+          // (2026-12-04): cards ~14-16px radius with a soft
+          // border, controls ~10-12px. The demo's chips are pills;
+          // that lives in the chip theme, not these tokens.
+          cardRadius: 16,
+          controlRadius: 12,
+          borderWidth: 1,
           mascotStyle: MascotStyle.soft,
           paletteDots: const [
             Color(0xFFFFF6E8),
@@ -261,8 +307,7 @@ class AppTheme {
           // bright orange read at 1.98 as text on the light card;
           // the light value is a deep rust that clears 4.5:1, the
           // dark value is unchanged (6.84).
-          caution:
-              dark ? const Color(0xFFFF8A5C) : const Color(0xFF9C3F1B),
+          caution: dark ? const Color(0xFFFF8A5C) : const Color(0xFF9C3F1B),
           // Sage split by brightness: the shared teal keeps ink
           // text in light (7.60); the dark value is deepened so
           // white text on it clears 4.5:1 (ink on the teal was
@@ -272,10 +317,11 @@ class AppTheme {
           // Dark mustard darkened so the parchment ink on it
           // clears 4.5:1 (was 2.14).
           mustard: dark ? const Color(0xFF755506) : const Color(0xFFE3B505),
+          severitySelected: const Color(0xFFE3B505),
+          onSeveritySelected: const Color(0xFF2A2118),
           onSage: dark ? Colors.white : const Color(0xFF2A2118),
           onTerracotta: Colors.white,
-          accentText:
-              dark ? const Color(0xFFD96C47) : const Color(0xFFAF4928),
+          accentText: dark ? const Color(0xFFD96C47) : const Color(0xFFAF4928),
           cardRadius: 6,
           controlRadius: 4,
           borderWidth: 3,
@@ -301,10 +347,15 @@ class AppTheme {
           sage: dark ? const Color(0xFF4B6C8F) : const Color(0xFF90CAF9),
           terracotta: const Color(0xFF1565C0),
           mustard: dark ? const Color(0xFF8A6414) : const Color(0xFFFFE082),
+          severitySelected: dark
+              ? const Color(0xFF8A6414)
+              : const Color(0xFFFFE082),
+          onSeveritySelected: dark
+              ? const Color(0xFFE8EEF3)
+              : const Color(0xFF17242E),
           onSage: dark ? Colors.white : const Color(0xFF17242E),
           onTerracotta: Colors.white,
-          accentText:
-              dark ? const Color(0xFF79AEE0) : const Color(0xFF1565C0),
+          accentText: dark ? const Color(0xFF79AEE0) : const Color(0xFF1565C0),
           cardRadius: 12,
           controlRadius: 10,
           borderWidth: 0,
@@ -329,22 +380,37 @@ class AppTheme {
           brightness: brightness,
         );
         return base.copyWith(
+          // Primary and selection colors aligned to the website
+          // demo (2026-12-04): primary actions are the demo's deep
+          // red #9C4526 (cream text clears 4.5:1 at 6.0), and the
+          // selected-chip / selected-surface pair is the demo's
+          // deep sage #5A6C3B with cream text (5.4:1). The dark
+          // primary lightens to the dark accentText terracotta so
+          // dark-ink text on it clears 4.5:1 (5.6).
+          primary: dark ? const Color(0xFFD08A6E) : const Color(0xFF9C4526),
+          onPrimary: dark ? const Color(0xFF2E2620) : const Color(0xFFFFF9F0),
           surface: tokensFor(id, brightness).paper,
-          surfaceContainerLow:
-              dark ? const Color(0xFF3A2F26) : const Color(0xFFFFFDF6),
-          surfaceContainer:
-              dark ? const Color(0xFF443829) : const Color(0xFFF7EAD2),
-          surfaceContainerLowest:
-              dark ? const Color(0xFF241D17) : const Color(0xFFFFFDF6),
+          surfaceContainerLow: dark
+              ? const Color(0xFF3A2F26)
+              : const Color(0xFFFFF6E8),
+          surfaceContainer: dark
+              ? const Color(0xFF443829)
+              : const Color(0xFFF7EAD2),
+          surfaceContainerLowest: dark
+              ? const Color(0xFF241D17)
+              : const Color(0xFFFFFDF6),
           onSurface: tokensFor(id, brightness).ink,
           outline: const Color(0xFFA9805A),
-          outlineVariant:
-              dark ? const Color(0xFF5C4A36) : const Color(0xFFD8C3A5),
-          tertiary:
-              dark ? const Color(0xFFD08A6E) : const Color(0xFFD97757),
-          secondaryContainer:
-              dark ? const Color(0xFF3A4A34) : const Color(0xFFD8E4D0),
-          onSecondaryContainer: tokensFor(id, brightness).ink,
+          outlineVariant: dark
+              ? const Color(0xFF5C4A36)
+              : const Color(0xFFD8C3A5),
+          tertiary: dark ? const Color(0xFFD08A6E) : const Color(0xFFD97757),
+          secondaryContainer: dark
+              ? const Color(0xFF3A4A34)
+              : const Color(0xFF5A6C3B),
+          onSecondaryContainer: dark
+              ? const Color(0xFFF3E6D3)
+              : const Color(0xFFFFF9F0),
         );
       case AppThemeId.retroFantasy:
         final base = ColorScheme.fromSeed(
@@ -357,16 +423,20 @@ class AppTheme {
           secondary: const Color(0xFF57C7A3),
           tertiary: const Color(0xFFC2512C),
           surface: tokensFor(id, brightness).paper,
-          surfaceContainerLow:
-              dark ? const Color(0xFF221E3D) : const Color(0xFFF7ECD0),
-          surfaceContainer:
-              dark ? const Color(0xFF2B2650) : const Color(0xFFE4D096),
-          surfaceContainerLowest:
-              dark ? const Color(0xFF100D20) : const Color(0xFFFBF3D9),
+          surfaceContainerLow: dark
+              ? const Color(0xFF221E3D)
+              : const Color(0xFFF7ECD0),
+          surfaceContainer: dark
+              ? const Color(0xFF2B2650)
+              : const Color(0xFFE4D096),
+          surfaceContainerLowest: dark
+              ? const Color(0xFF100D20)
+              : const Color(0xFFFBF3D9),
           onSurface: tokensFor(id, brightness).ink,
           outline: tokensFor(id, brightness).outline,
-          outlineVariant:
-              dark ? const Color(0xFF4A4370) : const Color(0xFFB89B58),
+          outlineVariant: dark
+              ? const Color(0xFF4A4370)
+              : const Color(0xFFB89B58),
         );
       case AppThemeId.clinicalClean:
         final base = ColorScheme.fromSeed(
@@ -375,15 +445,19 @@ class AppTheme {
         );
         return base.copyWith(
           surface: tokensFor(id, brightness).paper,
-          surfaceContainerLow:
-              dark ? const Color(0xFF1C242B) : const Color(0xFFF2F5F8),
-          surfaceContainer:
-              dark ? const Color(0xFF232D35) : const Color(0xFFE7EDF2),
-          surfaceContainerLowest:
-              dark ? const Color(0xFF0D1114) : const Color(0xFFFFFFFF),
+          surfaceContainerLow: dark
+              ? const Color(0xFF1C242B)
+              : const Color(0xFFF2F5F8),
+          surfaceContainer: dark
+              ? const Color(0xFF232D35)
+              : const Color(0xFFE7EDF2),
+          surfaceContainerLowest: dark
+              ? const Color(0xFF0D1114)
+              : const Color(0xFFFFFFFF),
           onSurface: tokensFor(id, brightness).ink,
-          outlineVariant:
-              dark ? const Color(0xFF2E3942) : const Color(0xFFDCE4EB),
+          outlineVariant: dark
+              ? const Color(0xFF2E3942)
+              : const Color(0xFFDCE4EB),
         );
     }
   }
@@ -392,11 +466,20 @@ class AppTheme {
   static ThemeData data(AppThemeId id, Brightness brightness) {
     final tokens = tokensFor(id, brightness);
     final scheme = _schemeFor(id, brightness);
+    // Cute and Soft cards carry the website demo's soft border
+    // (a low-strength brown, ~18% — outlineVariant at 1px), not
+    // the full-strength outline the illustrations and chips use.
+    final cardSide = tokens.borderWidth > 0
+        ? BorderSide(
+            color: id == AppThemeId.cuteSoft
+                ? scheme.outlineVariant
+                : tokens.outline,
+            width: id == AppThemeId.cuteSoft ? 1 : tokens.borderWidth,
+          )
+        : BorderSide.none;
     final cardShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(tokens.cardRadius),
-      side: tokens.borderWidth > 0
-          ? BorderSide(color: tokens.outline, width: tokens.borderWidth)
-          : BorderSide.none,
+      side: cardSide,
     );
     final retro = id == AppThemeId.retroFantasy;
     final clinical = id == AppThemeId.clinicalClean;
@@ -409,6 +492,9 @@ class AppTheme {
         backgroundColor: tokens.paper,
         foregroundColor: scheme.onSurface,
         elevation: 0,
+        // The demo centers its screen titles; Cute and Soft
+        // follows it. The other themes keep their own alignment.
+        centerTitle: id == AppThemeId.cuteSoft,
         titleTextStyle: TextStyle(
           color: scheme.onSurface,
           fontSize: 22,
@@ -448,14 +534,23 @@ class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
+        // Pill chips, as in the website demo (Retro keeps its
+        // squared quest corners). Selected chips take the
+        // scheme's secondaryContainer pair — for Cute and Soft
+        // that is the demo's deep sage with cream text, pinned
+        // here through secondaryLabelStyle.
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(
-            retro ? 4 : tokens.controlRadius - 4,
-          ),
+          borderRadius: BorderRadius.circular(retro ? 4 : 999),
           side: tokens.borderWidth > 0
               ? BorderSide(color: tokens.outline, width: 1)
               : BorderSide.none,
         ),
+        labelStyle: TextStyle(color: scheme.onSurface),
+        secondaryLabelStyle: TextStyle(
+          color: scheme.onSecondaryContainer,
+          fontWeight: FontWeight.w600,
+        ),
+        checkmarkColor: scheme.onSecondaryContainer,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -476,14 +571,29 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: scheme.surfaceContainer,
-        indicatorColor: scheme.secondaryContainer,
-        labelTextStyle: WidgetStatePropertyAll(
-          TextStyle(
+        // No pill behind the selected destination: the website
+        // demo marks the current tab with deep-red text alone
+        // (accentText — the token documented for exactly this).
+        // Unselected labels and icons sit back at 65% ink.
+        indicatorColor: Colors.transparent,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected
+                ? tokens.accentText
+                : scheme.onSurface.withValues(alpha: 0.65),
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
             fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: scheme.onSurface,
-          ),
-        ),
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            color: selected
+                ? tokens.accentText
+                : scheme.onSurface.withValues(alpha: 0.65),
+          );
+        }),
       ),
       dividerTheme: DividerThemeData(color: scheme.outlineVariant),
       snackBarTheme: SnackBarThemeData(

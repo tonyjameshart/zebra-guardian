@@ -359,17 +359,20 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
               ),
             ],
           ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var i = 1; i <= 5; i++)
-                ChoiceChip(
-                  label: Text('$i · ${s.severityWord(i)}'),
-                  selected: severity == i,
-                  onSelected: (_) => setState(() => _selected[symptom] = i),
-                ),
-            ],
+          severityChipScope(
+            context,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 1; i <= 5; i++)
+                  ChoiceChip(
+                    label: Text('$i · ${s.severityWord(i)}'),
+                    selected: severity == i,
+                    onSelected: (_) => setState(() => _selected[symptom] = i),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
@@ -585,27 +588,30 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
           const SizedBox(height: 12),
           Text(s.severityLabel),
           const SizedBox(height: 4),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var i = 1; i <= 5; i++)
-                ChoiceChip(
-                  avatar: Icon(
-                    const [
-                      Icons.sentiment_very_satisfied,
-                      Icons.sentiment_satisfied,
-                      Icons.sentiment_neutral,
-                      Icons.sentiment_dissatisfied,
-                      Icons.sentiment_very_dissatisfied,
-                    ][i - 1],
-                    size: 18,
+          severityChipScope(
+            context,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 1; i <= 5; i++)
+                  ChoiceChip(
+                    avatar: Icon(
+                      const [
+                        Icons.sentiment_very_satisfied,
+                        Icons.sentiment_satisfied,
+                        Icons.sentiment_neutral,
+                        Icons.sentiment_dissatisfied,
+                        Icons.sentiment_very_dissatisfied,
+                      ][i - 1],
+                      size: 18,
+                    ),
+                    label: Text('$i · ${s.severityWord(i)}'),
+                    selected: _severity == i,
+                    onSelected: (_) => setState(() => _severity = i),
                   ),
-                  label: Text('$i · ${s.severityWord(i)}'),
-                  selected: _severity == i,
-                  onSelected: (_) => setState(() => _severity = i),
-                ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           VoiceTextField(

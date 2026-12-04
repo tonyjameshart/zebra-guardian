@@ -11,10 +11,7 @@ void main() {
       expect(AppThemeId.values, hasLength(3));
       expect(AppThemeId.fromStorage(null), AppThemeId.cuteSoft);
       expect(AppThemeId.fromStorage('nonsense'), AppThemeId.cuteSoft);
-      expect(
-        AppThemeId.fromStorage('retro_fantasy'),
-        AppThemeId.retroFantasy,
-      );
+      expect(AppThemeId.fromStorage('retro_fantasy'), AppThemeId.retroFantasy);
       expect(
         AppThemeId.fromStorage('clinical_clean'),
         AppThemeId.clinicalClean,
@@ -23,12 +20,19 @@ void main() {
 
     test('each theme has its own tokens and mascot style', () {
       final cute = AppTheme.tokensFor(AppThemeId.cuteSoft, Brightness.light);
-      final retro =
-          AppTheme.tokensFor(AppThemeId.retroFantasy, Brightness.dark);
-      final clinical =
-          AppTheme.tokensFor(AppThemeId.clinicalClean, Brightness.light);
+      final retro = AppTheme.tokensFor(
+        AppThemeId.retroFantasy,
+        Brightness.dark,
+      );
+      final clinical = AppTheme.tokensFor(
+        AppThemeId.clinicalClean,
+        Brightness.light,
+      );
 
-      expect(cute.paper, const Color(0xFFFFF6E8)); // the book cream
+      expect(
+        cute.paper,
+        const Color(0xFFFFFDF8),
+      ); // the demo phone surface (2026-12-04: UI matched to the website demo; the book cream moved to the cards)
       expect(cute.mascotStyle, MascotStyle.soft);
       expect(cute.cardRadius, greaterThan(clinical.cardRadius));
 
@@ -48,16 +52,17 @@ void main() {
             data.extension<AppThemeTokens>()!.mascotStyle,
             AppTheme.tokensFor(id, brightness).mascotStyle,
           );
-          expect(data.scaffoldBackgroundColor,
-              AppTheme.tokensFor(id, brightness).paper);
+          expect(
+            data.scaffoldBackgroundColor,
+            AppTheme.tokensFor(id, brightness).paper,
+          );
         }
       }
     });
   });
 
   group('theme persistence', () {
-    test('theme choice and onboarding state round-trip in the store',
-        () async {
+    test('theme choice and onboarding state round-trip in the store', () async {
       final db = AppDatabase(NativeDatabase.memory());
       final repo = LogRepository(db);
 

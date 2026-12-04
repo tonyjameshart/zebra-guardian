@@ -797,7 +797,7 @@ class _PantryPageState extends State<PantryPage> {
                 context,
                 s.pillNoListed,
                 Theme.of(context).colorScheme.secondaryContainer,
-                context.tokens.ink,
+                Theme.of(context).colorScheme.onSecondaryContainer,
               ),
     };
   }

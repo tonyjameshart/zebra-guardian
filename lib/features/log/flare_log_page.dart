@@ -299,18 +299,21 @@ class _FlareLogPageState extends State<FlareLogPage> {
           const SizedBox(height: AppSpacing.lg),
           Text(s.flareSeverity, style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (var sev = 1; sev <= 5; sev++)
-                ChoiceChip(
-                  avatar: Icon(_severityIcons[sev - 1], size: 20),
-                  label: Text('${s.severityWord(sev)} ($sev)'),
-                  selected: _severity == sev,
-                  onSelected: (_) => setState(() => _severity = sev),
-                ),
-            ],
+          severityChipScope(
+            context,
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (var sev = 1; sev <= 5; sev++)
+                  ChoiceChip(
+                    avatar: Icon(_severityIcons[sev - 1], size: 20),
+                    label: Text('${s.severityWord(sev)} ($sev)'),
+                    selected: _severity == sev,
+                    onSelected: (_) => setState(() => _severity = sev),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           VoiceTextField(
