@@ -1630,16 +1630,22 @@ class AppStrings {
   String noPatternsNeedMore(int minHits, int episodes) => isSpanish
       ? 'Aún no hay patrones. El detector necesita al menos $minHits '
             'episodios importantes (gravedad 3 o más) antes de buscar '
-            'patrones. Tienes $episodes.'
+            'patrones. Tienes $episodes. Los primeros patrones suelen '
+            'tardar unas semanas de registro: es cuestión de tiempo, '
+            'no de que estés haciendo algo mal.'
       : 'No patterns yet. The detector needs at least $minHits '
             'significant episodes (severity 3 or more) before it can '
-            'look for patterns. You have $episodes.';
+            'look for patterns. You have $episodes. First patterns '
+            'usually take a few weeks of logging: that is a matter '
+            'of time, not of doing anything wrong.';
 
   String get noPatternsKeepLogging => isSpanish
       ? 'Aún no se detectaron patrones posibles. Sigue registrando; '
-            'los patrones suelen tardar una semana de datos.'
+            'los patrones se basan en episodios importantes '
+            '(gravedad 3 o más) y suelen tardar unas semanas de datos.'
       : 'No candidate patterns detected yet. Keep logging; patterns '
-            'usually take about a week of data.';
+            'key on significant episodes (severity 3 or more) and '
+            'usually take a few weeks of data.';
 
   String buildExportAction(String label) =>
       isSpanish ? 'Crear $label' : 'Build $label';
@@ -1741,6 +1747,17 @@ class AppStrings {
   String get sourceBraveLine => isSpanish
       ? 'Fuente: búsqueda web de Brave (solo el nombre; verifique la etiqueta).'
       : 'Source: Brave web search (name only — check the physical label).';
+
+  /// The on-card banner for a Brave backup verdict (product/UX
+  /// audit, 2026-12-04): a name-only Caution must not wear the
+  /// same visual authority as a label-data Caution, so the
+  /// verdict card itself — not just the small source line above
+  /// it — says the evidence is a name only.
+  String get verdictNameOnlyBanner => isSpanish
+      ? 'Solo el nombre — de una búsqueda web, no de la etiqueta. '
+            'Revisa la etiqueta física antes de decidir.'
+      : 'Name only — from a web search, not the label. '
+            'Check the physical label before you decide.';
 
   String prescriberLine(String name) =>
       isSpanish ? 'Recetado por: $name' : 'Prescriber: $name';

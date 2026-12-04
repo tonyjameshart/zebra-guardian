@@ -27,10 +27,17 @@ class ScanPage extends StatefulWidget {
     required this.repository,
     this.initialBarcode,
     this.onAddToPantry,
+    this.lookupService,
   });
 
   final LogRepository repository;
   final String? initialBarcode;
+
+  /// Test seam: an injected lookup service (mock HTTP client,
+  /// Brave key) so widget tests can drive the real lookup paths —
+  /// including the Brave backup — instead of only the cache.
+  /// Production leaves this null and the page builds its own.
+  final ProductLookupService? lookupService;
 
   /// When set (the Pantry scan-to-pantry flow), the result card's
   /// "Add to pantry" runs this callback with the scanned product and
@@ -82,7 +89,7 @@ class _ScanPageState extends State<ScanPage> {
   @override
   void initState() {
     super.initState();
-    _lookup = ProductLookupService(widget.repository);
+    _lookup = widget.lookupService ?? ProductLookupService(widget.repository);
     final initial = widget.initialBarcode;
     if (initial != null && initial.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _runLookup(initial));
@@ -784,6 +791,46 @@ class _ScanPageState extends State<ScanPage> {
                     ),
                   ],
                 ),
+                // Source strength, on the card itself (product/UX
+                // audit, 2026-12-04): a Brave backup verdict rests
+                // on a web-search NAME only — no label data — and
+                // until now the only sign was the small source line
+                // on the product card above. A tired user in an
+                // aisle reads the big card, not the small print, so
+                // the weakest-evidence verdict in the app now
+                // carries its own banner, in the theme's base
+                // paper/ink pair, inside the verdict card.
+                if (product.isBraveBackup) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: context.tokens.paper,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: verdictForeground),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.travel_explore,
+                          size: 20,
+                          color: context.tokens.ink,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            context.strings.verdictNameOnlyBanner,
+                            style: TextStyle(
+                              color: context.tokens.ink,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 for (final match in verdict.matches)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.sm),
