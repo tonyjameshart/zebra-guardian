@@ -467,15 +467,20 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
             const GuidedStepHeader(step: symptomLogStep),
             const SizedBox(height: 16),
           ],
-          Text(s.logASymptom, style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 8),
+          // First-screenful reclaim (product/UX audit, 2026-12-04):
+          // the duplicated 'Log a symptom' heading (app bar + H1)
+          // is gone, and Zara is sized down on this form surface
+          // only — she still mirrors the pick live, but severity
+          // and save no longer start a full scroll away on the
+          // app's most-used form. She keeps her full size on the
+          // surfaces where she is the content, not the chrome.
           // Zara mirrors the pick live: choose a symptom and she
           // feels it with you, at the severity chosen below. After a
           // severity 3+ save she rests. The chips stay the source of
           // truth; she is the redundant, gentler encoding.
           Center(
             child: ZaraAlive(
-              size: 110,
+              size: 64,
               symptoms: _pendingSymptoms.toSet(),
               symptomLabels: _pendingSymptoms,
               severity: _mirrorSeverity,
@@ -515,7 +520,19 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
               const SizedBox(width: 8),
               TextButton(
                 onPressed: _customSymptomEmpty ? null : _addTypedSymptom,
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  // Disabled-state contrast (product/UX audit,
+                  // 2026-12-04): the framework default disabled
+                  // foreground (onSurface at 38%) falls under the
+                  // app's own AA floor on paper, at the exact
+                  // moment a fogged user is deciding whether they
+                  // can proceed. onSurfaceVariant is the theme's
+                  // AA-verified secondary text color on paper.
+                  // The enabled state is untouched.
+                  disabledForegroundColor:
+                      theme.colorScheme.onSurfaceVariant,
+                ),
                 child: Text(s.addAction),
               ),
             ],
