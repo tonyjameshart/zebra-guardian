@@ -38,9 +38,9 @@ import '../../theme.dart';
 import '../../theme/zara_alive.dart';
 import '../packs/condition_pack.dart';
 import '../voice/voice_text_field.dart';
+import 'log_result_card.dart';
 import 'log_shared.dart';
 import 'photo_attach_field.dart';
-import 'symptom_log_report_page.dart';
 
 class FlareLogPage extends StatefulWidget {
   const FlareLogPage({super.key, required this.repository});
@@ -197,17 +197,15 @@ class _FlareLogPageState extends State<FlareLogPage> {
         );
       }
       if (!mounted) return;
-      final viewReport = await showSymptomSavedDialog(context, entries: saved);
+      // The post-save landing (owner spec, 2026-12-04): the log
+      // result card pops up, where the check-in can be reviewed,
+      // corrected, or removed before returning to Today.
+      await showLogResultCard(
+        context,
+        repository: widget.repository,
+        symptoms: saved,
+      );
       if (!mounted) return;
-      if (viewReport == true) {
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) =>
-                SymptomLogReportPage(repository: widget.repository, day: at),
-          ),
-        );
-        if (!mounted) return;
-      }
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;

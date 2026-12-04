@@ -187,6 +187,18 @@ class LogRepository {
   Future<void> deleteSymptom(String id) =>
       (_db.delete(_db.symptomLogs)..where((t) => t.id.equals(id))).go();
 
+  /// Corrects a stored symptom entry in place (log result review,
+  /// owner spec 2026-12-04): same id and timestamp, new severity
+  /// and notes. The log result page calls this when the user fixes
+  /// a wrong severity on the entry that was just saved.
+  Future<void> updateSymptomEntry(SymptomEntry entry) =>
+      (_db.update(_db.symptomLogs)..where((t) => t.id.equals(entry.id))).write(
+        SymptomLogsCompanion(
+          severity: Value(entry.severity),
+          notes: Value(entry.notes),
+        ),
+      );
+
   // Meals ------------------------------------------------------------------
 
   Future<MealEntry> logMeal({
@@ -247,6 +259,16 @@ class LogRepository {
 
   Future<void> deleteMeal(String id) =>
       (_db.delete(_db.mealLogs)..where((t) => t.id.equals(id))).go();
+
+  /// Corrects a stored meal entry in place (log result review,
+  /// 2026-12-04): same id and timestamp, new foods and notes.
+  Future<void> updateMealEntry(MealEntry entry) =>
+      (_db.update(_db.mealLogs)..where((t) => t.id.equals(entry.id))).write(
+        MealLogsCompanion(
+          foods: Value(jsonEncode(entry.foods)),
+          notes: Value(entry.notes),
+        ),
+      );
 
   // Medications --------------------------------------------------------------
 
@@ -332,6 +354,20 @@ class LogRepository {
 
   Future<void> deleteMedication(String id) =>
       (_db.delete(_db.medicationLogs)..where((t) => t.id.equals(id))).go();
+
+  /// Corrects a stored medication entry in place (log result
+  /// review, 2026-12-04): same id and timestamp, new status and
+  /// notes — e.g. a dose the voice log marked taken that was
+  /// actually skipped.
+  Future<void> updateMedicationEntry(MedicationEntry entry) =>
+      (_db.update(
+        _db.medicationLogs,
+      )..where((t) => t.id.equals(entry.id))).write(
+        MedicationLogsCompanion(
+          status: Value(entry.status),
+          notes: Value(entry.notes),
+        ),
+      );
 
   // Vitals -----------------------------------------------------------------
 

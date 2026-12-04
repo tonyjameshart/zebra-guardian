@@ -48,7 +48,7 @@ void main() {
     // The custom symptom field is offered next to the chips. It
     // sits below the feeling-well button (2026-12-04), outside the
     // lazy list's first built window, so scroll it in first.
-    final customField = fieldByLabel('Not listed? Type your own symptom');
+    final customField = fieldByLabel('Type a symptom');
     await scrollTo(tester, customField);
     expect(customField, findsOneWidget);
     await tester.enterText(customField, 'ringing in my ears');
@@ -86,9 +86,9 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Log symptom'));
     await tester.pumpAndSettle();
 
-    // The save confirms with the recorded-entry dialog
-    // (2026-12-04); dismiss it before scrolling the page again.
-    expect(find.text('Symptom recorded'), findsOneWidget);
+    // The save pops up the log result card (2026-12-04);
+    // dismiss it before scrolling the page again.
+    expect(find.text('Log result'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 

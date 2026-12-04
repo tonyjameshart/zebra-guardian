@@ -7,12 +7,12 @@ import '../../core/models/allergy_profile.dart';
 import '../../core/models/log_entries.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
+import '../medications/medication_schedule.dart';
 import '../packs/condition_pack.dart';
 import '../voice/speech_service.dart';
-import '../voice/voice_text_field.dart';
 import 'conversational_capture_parser.dart';
+import 'log_result_card.dart';
 import 'log_shared.dart';
-import 'symptom_log_report_page.dart';
 
 /// The parser's 10-point severity mapped onto the app's 1-5
 /// severity scale: ceil(value / 2), clamped to 1-5. 7/10 becomes 4,
@@ -66,13 +66,17 @@ class _SymptomChipState {
   int severity;
 }
 
-/// Quick Note: type or dictate one plain sentence and the
-/// conversational-capture parser pulls out symptoms, a meal, or a
-/// medication action. Before anything is saved, the page shows what
-/// was understood as confirm-before-save chips — the verbatim text
-/// stays in the field above them, editable — and the user can remove
-/// a chip or adjust it before saving. (Tony, 2026-11-21: wire up
-/// the parser.)
+/// Voice log (the page formerly called Quick Note): THE one
+/// voice-capture entry for logging (owner amendment, 2026-12-04).
+/// Type or dictate one plain sentence and the conversational-
+/// capture parser pulls out whatever it holds — several symptoms
+/// in one dictation, each with its severity where stated, a
+/// medication action, a meal, or a feeling-well check-in. Before
+/// anything is saved, the page shows what was understood as
+/// confirm-before-save chips — the verbatim text stays in the
+/// field above them, editable — and the user can remove a chip or
+/// adjust it before saving. (Tony, 2026-11-21: wire up the
+/// parser.)
 ///
 /// Rules the page keeps:
 /// - The verbatim text is always saved into each entry's notes, so
@@ -83,10 +87,16 @@ class _SymptomChipState {
 /// - A meal chip saves with the meal type the user picks (the parser
 ///   only knows Meal vs Snack); gluten-free / ate-out default to the
 ///   manual page's defaults.
-/// - A medication action carries no name in the note, so its chip
-///   asks for one; without a name that chip is not saved.
+/// - A medication action needs a name. The dictation is matched
+///   against the user's own medication list: exactly one clear
+///   match fills the name in (shown on the chip, still editable);
+///   no match or several matches ask instead of guessing — the
+///   dose-by-bottle rule. Without a name that chip is not saved.
+/// - Feeling well is offered only when a well phrase parses and no
+///   symptom did; it saves as the severity-0 Feeling well entry.
 /// - A note the parser cannot log anything from is shown with its
-///   review notice, never silently dropped.
+///   review notice and the save-as-written offer, never silently
+///   dropped.
 class QuickNotePage extends StatefulWidget {
   const QuickNotePage({super.key, required this.repository, this.service});
 
@@ -122,6 +132,23 @@ class _QuickNotePageState extends State<QuickNotePage> {
   String? _medAction;
   String? _timeContext;
   bool _needsReview = false;
+  bool _feelingWell = false;
+
+  /// The user's own medication names (schedules + anything ever
+  /// logged), for matching a dictation against real medications.
+  List<String> _knownMedNames = const [];
+
+  /// The names the current text matches, when a medication action
+  /// parsed: exactly one fills the name field automatically; more
+  /// than one renders as "which one?" suggestion chips.
+  List<String> _medMatches = const [];
+
+  /// The name the matcher last auto-filled, so a name the user
+  /// typed themselves is never overwritten or cleared.
+  String? _autoMedName;
+  StreamSubscription<List<MedicationEntry>>? _medEntriesSub;
+  StreamSubscription<List<MedicationSchedule>>? _medSchedulesSub;
+  final Set<String> _medNamesLower = {};
 
   /// User edits that survive re-parsing while the text changes:
   /// removed chips, and severity overrides from tapping a chip.
@@ -131,6 +158,7 @@ class _QuickNotePageState extends State<QuickNotePage> {
   final Map<String, int> _severityOverrides = {};
   bool _mealRemoved = false;
   bool _medRemoved = false;
+  bool _feelingWellRemoved = false;
 
   /// The Spanish recognizer card: null while the device is still
   /// being checked, true/false once the check lands. Dismissal is
@@ -142,6 +170,17 @@ class _QuickNotePageState extends State<QuickNotePage> {
   AllergyProfile _profile = AllergyProfile.defaults();
   StreamSubscription<AllergyProfile>? _profileSub;
 
+  /// Voice capture state (owner UI spec, 2026-12-04): the page's
+  /// large toggle button owns the dictation session, and the
+  /// transcription lands in the front-and-center field below it.
+  bool _listening = false;
+
+  /// The text the field held when dictation started. Partial
+  /// results describe the current utterance only, so they are
+  /// appended after this prefix instead of replacing typed text —
+  /// the same rule the voice text fields follow.
+  String _voicePrefix = '';
+
   @override
   void initState() {
     super.initState();
@@ -149,6 +188,42 @@ class _QuickNotePageState extends State<QuickNotePage> {
       if (mounted) setState(() => _profile = p);
     });
     _noteController.addListener(_onNoteChanged);
+    // The medication-name matcher works from the user's own list:
+    // standing schedules plus anything ever logged. Names are
+    // unioned case-insensitively; the display form is whichever
+    // was seen first.
+    void absorb(Iterable<String> names) {
+      var changed = false;
+      for (final name in names) {
+        if (name.trim().isEmpty) continue;
+        if (_medNamesLower.add(name.trim().toLowerCase())) {
+          _knownMedNames = [..._knownMedNames, name.trim()];
+          changed = true;
+        }
+      }
+      if (changed && mounted) {
+        // A name list arriving after text was typed can complete
+        // a match, so re-run the parse.
+        _onNoteChanged();
+      }
+    }
+
+    _medSchedulesSub = widget.repository.watchMedicationSchedules().listen((
+      schedules,
+    ) {
+      absorb(schedules.map((s) => s.name));
+    });
+    _medEntriesSub = widget.repository.watchMedications().listen((entries) {
+      absorb(entries.map((e) => e.name));
+    });
+    // A name the user types or edits themselves ends the
+    // auto-fill: the matcher only ever touches its own fill.
+    _medNameController.addListener(() {
+      if (_autoMedName != null &&
+          _medNameController.text.trim() != _autoMedName) {
+        _autoMedName = null;
+      }
+    });
   }
 
   @override
@@ -172,9 +247,61 @@ class _QuickNotePageState extends State<QuickNotePage> {
     setState(() => _spanishRecognizerAvailable = available);
   }
 
+  /// The large voice toggle: start or stop dictation. Starting
+  /// streams partial results into the transcription field live;
+  /// the session also ends on its own when the recognizer times
+  /// out a pause, which _voiceSessionEnded reflects in the button.
+  Future<void> _toggleVoice() async {
+    if (_listening) {
+      await _service.stop();
+      return;
+    }
+    if (!await _service.initialize()) {
+      _showVoiceUnavailable();
+      return;
+    }
+    _voicePrefix = _noteController.text;
+    final started = await _service.start(
+      onResult: _applyVoiceResult,
+      onSessionEnd: _voiceSessionEnded,
+    );
+    if (!mounted) return;
+    if (started) {
+      setState(() => _listening = true);
+    } else {
+      _showVoiceUnavailable();
+    }
+  }
+
+  void _applyVoiceResult(String words, bool isFinal) {
+    if (!mounted) return;
+    final prefix = _voicePrefix.trimRight();
+    final text = words.isEmpty
+        ? _voicePrefix
+        : (prefix.isEmpty ? words : '$prefix $words');
+    _noteController.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
+  void _voiceSessionEnded() {
+    if (mounted) setState(() => _listening = false);
+  }
+
+  void _showVoiceUnavailable() {
+    if (!mounted) return;
+    showLogSnack(context, context.strings.quickNoteVoiceUnavailable);
+  }
+
   @override
   void dispose() {
+    if (_listening) {
+      _service.stop().ignore();
+    }
     _profileSub?.cancel();
+    _medEntriesSub?.cancel();
+    _medSchedulesSub?.cancel();
     _noteController.dispose();
     _medNameController.dispose();
     super.dispose();
@@ -186,7 +313,10 @@ class _QuickNotePageState extends State<QuickNotePage> {
       !_cardDismissed;
 
   bool get _hasAnythingToSave =>
-      _symptoms.isNotEmpty || _mealFoods != null || _medAction != null;
+      _symptoms.isNotEmpty ||
+      _mealFoods != null ||
+      _medAction != null ||
+      _feelingWell;
 
   /// Save is also live when the field holds words the parser
   /// could not match (2026-12-04): those words get the
@@ -230,6 +360,43 @@ class _QuickNotePageState extends State<QuickNotePage> {
         ? result.medicationAction
         : null;
 
+    // Feeling well: offered only while the parse says so and the
+    // user has not removed the chip; the removal is forgotten
+    // once the phrase leaves the text, like the other edits.
+    if (!result.feelingWell) _feelingWellRemoved = false;
+    final nextFeelingWell = result.feelingWell && !_feelingWellRemoved;
+
+    // Medication name matching (the dose-by-bottle rule): with an
+    // action parsed, match the text against the user's own
+    // medication names. Exactly one match auto-fills the name
+    // field — but only into an empty field or over the matcher's
+    // own previous fill, never over the user's typing. When the
+    // match stops holding, the auto-fill (only the auto-fill) is
+    // cleared.
+    var nextMedMatches = const <String>[];
+    if (nextMedAction != null) {
+      nextMedMatches = matchMedicationNames(
+        _noteController.text,
+        _knownMedNames,
+      );
+      if (nextMedMatches.length == 1) {
+        final only = nextMedMatches.single;
+        final current = _medNameController.text.trim();
+        if (current.isEmpty || current == _autoMedName) {
+          if (current != only) _medNameController.text = only;
+          _autoMedName = only;
+        }
+      } else if (_autoMedName != null &&
+          _medNameController.text.trim() == _autoMedName) {
+        _medNameController.clear();
+        _autoMedName = null;
+      }
+    } else if (_autoMedName != null &&
+        _medNameController.text.trim() == _autoMedName) {
+      _medNameController.clear();
+      _autoMedName = null;
+    }
+
     final nextKey = _chipKey(
       nextSymptoms,
       nextMealFoods,
@@ -237,6 +404,8 @@ class _QuickNotePageState extends State<QuickNotePage> {
       nextMedAction,
       result.timeContext,
       result.needsReview,
+      nextFeelingWell,
+      nextMedMatches,
     );
     final currentKey = _chipKey(
       _symptoms,
@@ -245,6 +414,8 @@ class _QuickNotePageState extends State<QuickNotePage> {
       _medAction,
       _timeContext,
       _needsReview,
+      _feelingWell,
+      _medMatches,
     );
     if (nextKey == currentKey) return;
     setState(() {
@@ -253,6 +424,8 @@ class _QuickNotePageState extends State<QuickNotePage> {
       _medAction = nextMedAction;
       _timeContext = result.timeContext;
       _needsReview = result.needsReview;
+      _feelingWell = nextFeelingWell;
+      _medMatches = nextMedMatches;
     });
   }
 
@@ -263,12 +436,15 @@ class _QuickNotePageState extends State<QuickNotePage> {
     String? medAction,
     String? timeContext,
     bool needsReview,
+    bool feelingWell,
+    List<String> medMatches,
   ) {
     final symptomPart = symptoms
         .map((s) => '${s.name}:${s.severity}')
         .join(',');
     return '$symptomPart|${mealFoods?.join(',')}|$mealType|'
-        '$medAction|$timeContext|$needsReview';
+        '$medAction|$timeContext|$needsReview|$feelingWell|'
+        '${medMatches.join(',')}';
   }
 
   /// Display name for a canonical symptom: the pack's Spanish label
@@ -316,21 +492,24 @@ class _QuickNotePageState extends State<QuickNotePage> {
     );
   }
 
-  /// The recorded-entry confirmation (2026-12-04), shared with
-  /// the symptom and check-in pages: shows exactly what was
-  /// saved, and offers the day's log report.
-  Future<void> _showSaved(List<SymptomEntry> entries) async {
-    final viewReport = await showSymptomSavedDialog(context, entries: entries);
-    if (viewReport == true && mounted) {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => SymptomLogReportPage(
-            repository: widget.repository,
-            day: entries.first.timestamp,
-          ),
-        ),
-      );
-    }
+  /// The post-save landing (owner spec, 2026-12-04): the log
+  /// result card pops up with everything this save recorded — symptoms,
+  /// a medication, a meal — together with the dictated words
+  /// they were parsed from, ready to review, correct, or remove.
+  Future<void> _showSaved({
+    required List<SymptomEntry> symptoms,
+    List<MedicationEntry> medications = const [],
+    List<MealEntry> meals = const [],
+    String? sourceText,
+  }) async {
+    await showLogResultCard(
+      context,
+      repository: widget.repository,
+      symptoms: symptoms,
+      medications: medications,
+      meals: meals,
+      sourceText: sourceText,
+    );
   }
 
   /// The post-save reset both save paths share: clear the fields
@@ -338,11 +517,15 @@ class _QuickNotePageState extends State<QuickNotePage> {
   void _clearAfterSave() {
     _noteController.clear();
     _medNameController.clear();
+    _autoMedName = null;
     setState(() {
       _removedSymptoms.clear();
       _severityOverrides.clear();
       _mealRemoved = false;
       _medRemoved = false;
+      _feelingWellRemoved = false;
+      _feelingWell = false;
+      _medMatches = const [];
       _glutenFree = true;
       _ateOut = false;
     });
@@ -372,7 +555,7 @@ class _QuickNotePageState extends State<QuickNotePage> {
         );
         if (!mounted) return;
         _clearAfterSave();
-        await _showSaved([entry]);
+        await _showSaved(symptoms: [entry], sourceText: heard);
       } catch (e) {
         if (!mounted) return;
         await showSymptomSaveErrorDialog(context, '$e');
@@ -387,11 +570,24 @@ class _QuickNotePageState extends State<QuickNotePage> {
     // The verbatim note goes into every entry's notes, so the
     // words the user actually said travel with the log.
     final notes = _noteController.text.trim();
-    var saved = 0;
     final savedSymptoms = <SymptomEntry>[];
+    final savedMedications = <MedicationEntry>[];
+    final savedMeals = <MealEntry>[];
     // A failure shows its reason (2026-12-04) instead of leaving
     // the note half-saved with no message.
     try {
+      if (_feelingWell) {
+        // The well check-in rides the symptom entries: it is a
+        // severity-0 Feeling well entry, and the result page
+        // reads its severity back as "None".
+        savedSymptoms.add(
+          await repo.logSymptom(
+            symptom: kFeelingWellSymptom,
+            severity: 0,
+            notes: notes,
+          ),
+        );
+      }
       for (final symptom in _symptoms) {
         savedSymptoms.add(
           await repo.logSymptom(
@@ -400,26 +596,27 @@ class _QuickNotePageState extends State<QuickNotePage> {
             notes: notes,
           ),
         );
-        saved++;
       }
       if (_mealFoods != null) {
-        await repo.logMeal(
-          mealType: _mealType,
-          foods: _mealFoods!,
-          glutenFree: _glutenFree,
-          ateOut: _ateOut,
-          notes: notes,
+        savedMeals.add(
+          await repo.logMeal(
+            mealType: _mealType,
+            foods: _mealFoods!,
+            glutenFree: _glutenFree,
+            ateOut: _ateOut,
+            notes: notes,
+          ),
         );
-        saved++;
       }
       if (_medAction != null) {
-        await repo.logMedication(
-          name: _medNameController.text.trim(),
-          dose: '',
-          status: quickNoteMedicationStatus(_medAction!),
-          notes: notes,
+        savedMedications.add(
+          await repo.logMedication(
+            name: _medNameController.text.trim(),
+            dose: '',
+            status: quickNoteMedicationStatus(_medAction!),
+            notes: notes,
+          ),
         );
-        saved++;
       }
     } catch (e) {
       if (!mounted) return;
@@ -428,14 +625,15 @@ class _QuickNotePageState extends State<QuickNotePage> {
     }
     if (!mounted) return;
     _clearAfterSave();
-    // Symptom saves confirm with the recorded-entry dialog
-    // (2026-12-04); a meal/medication-only note keeps the count
-    // snackbar.
-    if (savedSymptoms.isNotEmpty) {
-      await _showSaved(savedSymptoms);
-    } else {
-      showLogSnack(context, s.quickNoteSaved(saved));
-    }
+    // Every save pops up the log result card for accuracy
+    // review (owner spec, 2026-12-04) — symptoms, medication and
+    // meal alike, with the words they were parsed from.
+    await _showSaved(
+      symptoms: savedSymptoms,
+      medications: savedMedications,
+      meals: savedMeals,
+      sourceText: notes,
+    );
   }
 
   @override
@@ -448,19 +646,57 @@ class _QuickNotePageState extends State<QuickNotePage> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(24, 24, 24, pageBottomInset(context, 24)),
         children: [
-          Text(s.quickNoteTitle, style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 8),
           if (_showRecognizerCard) ...[
             _SpanishRecognizerCard(
               onClose: () => setState(() => _cardDismissed = true),
             ),
             const SizedBox(height: 12),
           ],
-          VoiceTextField(
+          // The voice toggle (owner UI spec, 2026-12-04): one
+          // large start/stop button for dictation, first on the
+          // page. While listening it reads as recording — tinted,
+          // filled mic, "listening" label.
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _toggleVoice,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 72),
+                backgroundColor: _listening
+                    ? theme.colorScheme.errorContainer
+                    : null,
+                foregroundColor: _listening
+                    ? theme.colorScheme.onErrorContainer
+                    : null,
+              ),
+              icon: Icon(
+                _listening ? Icons.mic : Icons.mic_none_outlined,
+                size: 28,
+              ),
+              label: Text(
+                _listening
+                    ? s.quickNoteStopDictation
+                    : s.quickNoteStartDictation,
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          // The transcription, front and center: the dictated
+          // words land here live, big enough to read at a glance,
+          // and stay fully editable before anything is saved.
+          // (A plain TextField, not the voice field: this page's
+          // toggle owns the one dictation session.)
+          TextField(
             controller: _noteController,
-            labelText: s.quickNoteTitle,
-            hintText: s.quickNoteHint,
-            maxLines: 4,
+            maxLines: 6,
+            minLines: 4,
+            style: theme.textTheme.titleMedium,
+            decoration: InputDecoration(
+              labelText: s.quickNoteTitle,
+              hintText: s.quickNoteHint,
+              alignLabelWithHint: true,
+            ),
           ),
           const SizedBox(height: 16),
           Text(s.quickNoteUnderstood, style: theme.textTheme.titleMedium),
@@ -524,6 +760,17 @@ class _QuickNotePageState extends State<QuickNotePage> {
               ),
               const SizedBox(height: 12),
             ],
+            if (_feelingWell) ...[
+              InputChip(
+                avatar: const Icon(Icons.check_circle_outline, size: 18),
+                label: Text(s.quickNoteFeelingWellChip),
+                onDeleted: () => setState(() {
+                  _feelingWellRemoved = true;
+                  _feelingWell = false;
+                }),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (_mealFoods != null) ...[
               InputChip(
                 avatar: const Icon(Icons.restaurant, size: 18),
@@ -572,13 +819,38 @@ class _QuickNotePageState extends State<QuickNotePage> {
             if (_medAction != null) ...[
               InputChip(
                 avatar: const Icon(Icons.medication_outlined, size: 18),
-                label: Text(quickNoteMedicationLabel(s, _medAction!)),
+                label: Text(
+                  _medNameController.text.trim().isEmpty
+                      ? quickNoteMedicationLabel(s, _medAction!)
+                      : '${quickNoteMedicationLabel(s, _medAction!)}: '
+                            '${_medNameController.text.trim()}',
+                ),
                 onDeleted: () => setState(() {
                   _medRemoved = true;
                   _medAction = null;
                 }),
               ),
               const SizedBox(height: 8),
+              if (_medMatches.length > 1 &&
+                  _medNameController.text.trim().isEmpty) ...[
+                Text(s.quickNoteMedWhichOne),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final match in _medMatches)
+                      ActionChip(
+                        label: Text(match),
+                        onPressed: () => setState(() {
+                          _medNameController.text = match;
+                          _autoMedName = match;
+                        }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
               TextField(
                 controller: _medNameController,
                 decoration: InputDecoration(labelText: s.quickNoteMedName),

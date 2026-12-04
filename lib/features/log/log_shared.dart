@@ -84,55 +84,6 @@ String symptomSeverityLine(AppStrings s, SymptomEntry entry) {
   return '$word · ${s.severityOf(entry.severity)}';
 }
 
-/// The recorded-entry confirmation (owner request, 2026-12-04):
-/// after a symptom save, a dialog the user can actually read back
-/// lists exactly what was recorded — name, severity, time, notes —
-/// replacing the 4-second snackbar that was the only feedback and
-/// left "did it save?" unanswerable. Returns true when the user
-/// picks "View log report", false/null when they dismiss it.
-Future<bool?> showSymptomSavedDialog(
-  BuildContext context, {
-  required List<SymptomEntry> entries,
-}) {
-  final s = context.strings;
-  return showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(s.symptomSavedTitle),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final entry in entries) ...[
-              Text(
-                symptomDisplayName(s, entry),
-                style: Theme.of(dialogContext).textTheme.titleMedium,
-              ),
-              Text(
-                '${formatLogTime(entry.timestamp)} · '
-                '${symptomSeverityLine(s, entry)}',
-              ),
-              if (entry.notes.isNotEmpty) Text(entry.notes),
-              const SizedBox(height: 12),
-            ],
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(s.doneAction),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(s.viewLogReportAction),
-        ),
-      ],
-    ),
-  );
-}
-
 /// A symptom save that failed (owner request, 2026-12-04): the
 /// failure is shown, with its reason — never a silent drop. Before
 /// this, the save paths had no error handling at all, so any throw

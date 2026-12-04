@@ -144,17 +144,33 @@ void main() {
     // The AppBar title and the section headline both carry it now
     // that the symptom form is its own page.
     expect(find.text('Registrar un síntoma'), findsWidgets);
-    // The celiac pack's first symptom, displayed in Spanish.
+    // Type-ahead (2026-12-04): the full list is no longer dumped;
+    // typing brings the celiac pack's first symptom up as a
+    // matching result, displayed in Spanish.
+    await tester.enterText(find.byType(TextField).first, 'hinch');
+    await tester.pumpAndSettle();
     expect(find.text('Hinchazón'), findsOneWidget);
     await tester.tap(find.text('Hinchazón'));
     await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(
-      find.widgetWithText(FilledButton, 'Registrar síntoma'),
-      200,
-      scrollable: find.byType(Scrollable).first,
+    // Probe: the pick must be in the to-log list before saving.
+    expect(
+      find.byKey(const ValueKey('selected-symptom-Bloating')),
+      findsOneWidget,
     );
+
+    // The save button ends the lazy list; scrollUntilVisible is
+    // unreliable reaching it (the tap lands off-screen), so jump
+    // straight to the end of the list first.
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Registrar síntoma'));
+    await tester.pumpAndSettle();
+    // Probe 2: the log result card must have popped.
+    expect(find.text('Log result'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Done'));
     await tester.pumpAndSettle();
 
     final symptoms = await repository.symptoms();
@@ -276,13 +292,13 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save check-in'));
     await tester.pumpAndSettle();
 
-    // The save confirms with the recorded-entry dialog
-    // (2026-12-04); Done dismisses it and the page pops. A single
+    // The save pops up the log result card (2026-12-04);
+    // Done dismisses it and the page pops. A single
     // pump only: this harness hosts the page as the root, so the
     // page's own pop cannot complete — pumpAndSettle would spin
     // on it. The unmount at the end lets the page's drift cleanup
     // timer fire inside the test.
-    expect(find.text('Symptom recorded'), findsOneWidget);
+    expect(find.text('Log result'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await tester.pump();
 
@@ -329,13 +345,13 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save check-in'));
     await tester.pumpAndSettle();
 
-    // The save confirms with the recorded-entry dialog
-    // (2026-12-04); Done dismisses it and the page pops. A single
+    // The save pops up the log result card (2026-12-04);
+    // Done dismisses it and the page pops. A single
     // pump only: this harness hosts the page as the root, so the
     // page's own pop cannot complete — pumpAndSettle would spin
     // on it. The unmount at the end lets the page's drift cleanup
     // timer fire inside the test.
-    expect(find.text('Symptom recorded'), findsOneWidget);
+    expect(find.text('Log result'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await tester.pump();
 

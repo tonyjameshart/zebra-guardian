@@ -12,13 +12,15 @@ import '../../theme/zara_alive.dart';
 import '../../theme/zara_mirror.dart';
 import '../packs/condition_pack.dart';
 import '../voice/voice_text_field.dart';
+import 'daily_report_page.dart';
 import 'log_flow.dart';
+import 'log_result_card.dart';
 import 'log_shared.dart';
 import 'photo_attach_field.dart';
-import 'symptom_log_report_page.dart';
 
-/// Log symptoms: pick any number from the pack's chips (or type
-/// your own), rate each one's severity, add factors, save — every
+/// Log symptoms: type to search the pack's symptoms and pick any
+/// number of matches (or add your own words), rate each one's
+/// severity, add factors, save — every
 /// picked symptom becomes its own entry (owner report, 2026-12-04:
 /// the old single-pick page silently replaced the previous pick
 /// when a second chip was tapped). One of the four per-type log
@@ -115,18 +117,17 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
       if (mounted && guided) setState(() => _guided = true);
     });
     _refreshActivePacks(_profile.packId);
-    // Keystroke-rebuild fix (v17 change set 3): this listener used
-    // to setState on EVERY keystroke, rebuilding the whole form per
-    // character. The custom symptom text feeds chip selection states
-    // and the save button's enabled state through its emptiness, so
-    // the page rebuilds only when that derived value actually changes.
+    // Keystroke-rebuild note: the v17 fix rebuilt only when the
+    // field's emptiness flipped, which was enough when the text
+    // only fed chip states and the save button. Type-ahead
+    // suggestions (2026-12-04) depend on the text itself, so the
+    // page rebuilds per keystroke again — the form is small and
+    // the suggestions must track every character.
     _customSymptomController.addListener(_customSymptomChanged);
   }
 
   void _customSymptomChanged() {
-    final empty = _customSymptomController.text.trim().isEmpty;
-    if (empty == _customSymptomEmpty) return;
-    _customSymptomEmpty = empty;
+    _customSymptomEmpty = _customSymptomController.text.trim().isEmpty;
     if (mounted) setState(() {});
   }
 
@@ -212,6 +213,31 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
   /// across all active packs (T2, scope §4.3).
   List<String> get _mergedSymptoms => mergedSymptomOptions(_activeIds);
 
+  /// Type-ahead matches for the symptom search field (owner
+  /// spec, 2026-12-04): picking is type-and-pick from matching
+  /// results, not a listing of every symptom. Matches come from
+  /// the pack vocabulary and the user's own logged-before list,
+  /// excluding what is already picked; the typed text is matched
+  /// against the English name and, in Spanish, the Spanish label.
+  List<String> get _suggestions {
+    final query = _customSymptomController.text.trim().toLowerCase();
+    if (query.isEmpty) return const [];
+    final spanish = context.appLanguage == AppLanguage.spanish;
+    final seen = <String>{};
+    final out = <String>[];
+    for (final name in [..._mergedSymptoms, ..._previousCustomSymptoms]) {
+      if (_selected.containsKey(name)) continue;
+      final label = spanish ? mergedSymptomLabelEs(_activeIds, name) : name;
+      if (!name.toLowerCase().contains(query) &&
+          !label.toLowerCase().contains(query)) {
+        continue;
+      }
+      if (seen.add(name.toLowerCase())) out.add(name);
+      if (out.length >= 8) break;
+    }
+    return out;
+  }
+
   /// Symptoms the user has logged before that are not in the
   /// merged chip list, most recent first. These are the custom
   /// symptoms — and, once packs can toggle off, the symptoms from
@@ -253,20 +279,16 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
     }
   }
 
-  /// The recorded-entry confirmation (2026-12-04): shows exactly
-  /// what was saved, and offers the day's log report.
+  /// The post-save landing (owner spec, 2026-12-04): every save
+  /// pops up the log result card, where exactly what was
+  /// recorded can be reviewed, corrected, or removed. The
+  /// per-day report stays one tap away in the app bar.
   Future<void> _showSaved(List<SymptomEntry> entries) async {
-    final viewReport = await showSymptomSavedDialog(context, entries: entries);
-    if (viewReport == true && mounted) {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => SymptomLogReportPage(
-            repository: widget.repository,
-            day: entries.first.timestamp,
-          ),
-        ),
-      );
-    }
+    await showLogResultCard(
+      context,
+      repository: widget.repository,
+      symptoms: entries,
+    );
   }
 
   void _addCustomFactor() {
@@ -473,23 +495,54 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
             style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
           ),
           const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          // Symptom picking is type-ahead (owner spec,
+          // 2026-12-04): type, then pick from the matching
+          // results below the field. The full vocabulary is no
+          // longer listed up front; a symptom that matches
+          // nothing can still be added in the user's own words
+          // with Add (or Enter), exactly as before.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final symptom in _mergedSymptoms)
-                ChoiceChip(
-                  label: Text(
-                    spanish
-                        ? mergedSymptomLabelEs(_activeIds, symptom)
-                        : symptom,
-                  ),
-                  selected: _selected.containsKey(symptom),
-                  onSelected: (picked) => _toggleSymptom(symptom, picked),
+              Expanded(
+                child: VoiceTextField(
+                  controller: _customSymptomController,
+                  labelText: s.symptomSearchLabel,
+                  hintText: s.notListedHint,
+                  onSubmitted: (_) => _addTypedSymptom(),
                 ),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: _customSymptomEmpty ? null : _addTypedSymptom,
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: Text(s.addAction),
+              ),
             ],
           ),
-          if (_previousCustomSymptoms.isNotEmpty) ...[
+          if (_suggestions.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final symptom in _suggestions)
+                  ChoiceChip(
+                    label: Text(
+                      spanish
+                          ? mergedSymptomLabelEs(_activeIds, symptom)
+                          : symptom,
+                    ),
+                    selected: false,
+                    onSelected: (_) {
+                      _toggleSymptom(symptom, true);
+                      _customSymptomController.clear();
+                    },
+                  ),
+              ],
+            ),
+          ],
+          if (_customSymptomEmpty && _previousCustomSymptoms.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(s.loggedBefore),
             const SizedBox(height: 4),
@@ -507,26 +560,6 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
               ],
             ),
           ],
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: VoiceTextField(
-                  controller: _customSymptomController,
-                  labelText: s.notListedSymptom,
-                  hintText: s.notListedHint,
-                  onSubmitted: (_) => _addTypedSymptom(),
-                ),
-              ),
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: _customSymptomEmpty ? null : _addTypedSymptom,
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                child: Text(s.addAction),
-              ),
-            ],
-          ),
           const SizedBox(height: 4),
           Text(s.typedSymptomNote),
           if (_selected.isNotEmpty) ...[

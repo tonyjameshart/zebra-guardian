@@ -116,7 +116,7 @@ void main() {
     addTearDown(db.close);
 
     await pumpPage(tester, repository);
-    await tester.enterText(fieldByLabel('Quick Note'), 'headache 7/10');
+    await tester.enterText(fieldByLabel('Voice log'), 'headache 7/10');
     await tester.pumpAndSettle();
 
     // 7/10 maps onto the app's 1-5 scale as 4, with the severity
@@ -124,7 +124,7 @@ void main() {
     expect(find.textContaining('Headache'), findsOneWidget);
     expect(find.textContaining('4 · Strong'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Save Quick Note'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save voice log'));
     await tester.pumpAndSettle();
 
     final symptoms = await repository.symptoms();
@@ -135,7 +135,7 @@ void main() {
     expect(symptoms.single.notes, 'headache 7/10');
     // Symptom saves confirm with the recorded-entry dialog
     // (2026-12-04), not the old count snackbar.
-    expect(find.text('Symptom recorded'), findsOneWidget);
+    expect(find.text('Log result'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
@@ -148,7 +148,7 @@ void main() {
     addTearDown(db.close);
 
     await pumpPage(tester, repository);
-    await tester.enterText(fieldByLabel('Quick Note'), 'nausea');
+    await tester.enterText(fieldByLabel('Voice log'), 'nausea');
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Nausea'), findsOneWidget);
@@ -165,12 +165,12 @@ void main() {
     addTearDown(db.close);
 
     await pumpPage(tester, repository);
-    await tester.enterText(fieldByLabel('Quick Note'), 'lunch: rice and beans');
+    await tester.enterText(fieldByLabel('Voice log'), 'lunch: rice and beans');
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Lunch: rice, beans'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Save Quick Note'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save voice log'));
     await tester.pumpAndSettle();
 
     final meals = await repository.meals();
@@ -191,13 +191,13 @@ void main() {
     addTearDown(db.close);
 
     await pumpPage(tester, repository);
-    await tester.enterText(fieldByLabel('Quick Note'), 'took my pill');
+    await tester.enterText(fieldByLabel('Voice log'), 'took my pill');
     await tester.pumpAndSettle();
 
     expect(find.text('Taken'), findsOneWidget);
 
     // No name yet: save is refused, nothing is written.
-    await tester.tap(find.widgetWithText(FilledButton, 'Save Quick Note'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save voice log'));
     await tester.pumpAndSettle();
     expect(
       find.text('Add a medication name to save that one.'),
@@ -207,7 +207,7 @@ void main() {
 
     // With a name it saves as taken.
     await tester.enterText(fieldByLabel('Medication name'), 'Metformin');
-    await tester.tap(find.widgetWithText(FilledButton, 'Save Quick Note'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save voice log'));
     await tester.pumpAndSettle();
     final meds = await repository.medications();
     expect(meds.length, 1);
@@ -224,7 +224,7 @@ void main() {
 
     await pumpPage(tester, repository);
     await tester.enterText(
-      fieldByLabel('Quick Note'),
+      fieldByLabel('Voice log'),
       'headache 7/10 and nausea',
     );
     await tester.pumpAndSettle();
@@ -244,7 +244,7 @@ void main() {
     expect(find.textContaining('Headache'), findsNothing);
     expect(find.textContaining('Nausea'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Save Quick Note'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save voice log'));
     await tester.pumpAndSettle();
     final symptoms = await repository.symptoms();
     expect(symptoms.length, 1);
@@ -261,7 +261,7 @@ void main() {
     addTearDown(db.close);
 
     await pumpPage(tester, repository);
-    await tester.enterText(fieldByLabel('Quick Note'), 'hello there');
+    await tester.enterText(fieldByLabel('Voice log'), 'hello there');
     await tester.pumpAndSettle();
 
     expect(
@@ -276,10 +276,10 @@ void main() {
     // keeps the words unsaved — the user's call, never a silent
     // discard.
     final saveButton = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Save Quick Note'),
+      find.widgetWithText(FilledButton, 'Save voice log'),
     );
     expect(saveButton.onPressed, isNotNull);
-    await tester.tap(find.widgetWithText(FilledButton, 'Save Quick Note'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save voice log'));
     await tester.pumpAndSettle();
     expect(find.text("I didn't recognize that"), findsOneWidget);
     await tester.tap(find.text('Cancel'));
@@ -305,7 +305,7 @@ void main() {
     );
 
     await tester.enterText(
-      fieldByLabel('Nota rápida'),
+      fieldByLabel('Registro por voz'),
       'dolor de cabeza 7/10 esta mañana',
     );
     await tester.pumpAndSettle();
@@ -315,7 +315,9 @@ void main() {
     expect(find.textContaining('Dolor de cabeza'), findsOneWidget);
     expect(find.textContaining('4 · Fuerte'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Guardar nota rápida'));
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Guardar registro por voz'),
+    );
     await tester.pumpAndSettle();
     final symptoms = await repository.symptoms();
     expect(symptoms.length, 1);
@@ -382,7 +384,10 @@ void main() {
       );
 
       // Typing more does not bring it back.
-      await tester.enterText(fieldByLabel('Nota rápida'), 'dolor de cabeza');
+      await tester.enterText(
+        fieldByLabel('Registro por voz'),
+        'dolor de cabeza',
+      );
       await tester.pumpAndSettle();
       expect(
         find.text('La entrada por voz en español no está instalada'),

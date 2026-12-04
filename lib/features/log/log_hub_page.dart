@@ -86,9 +86,7 @@ class _LogHubPageState extends State<LogHubPage> {
             ];
           },
           loadAutoGroup: () async =>
-              await widget.repository.getSetting(
-                'yao_episode_auto_group',
-              ) ==
+              await widget.repository.getSetting('yao_episode_auto_group') ==
               'true',
         ),
       ),
@@ -111,14 +109,17 @@ class _LogHubPageState extends State<LogHubPage> {
     return ListView(
       padding: EdgeInsets.fromLTRB(24, 24, 24, pageBottomInset(context, 24)),
       children: [
-        // Quick Note first: one plain sentence, typed or dictated,
-        // parsed into log entries with confirm-before-save chips.
-        // It is not a log type, so it sits above the four type
-        // entries instead of joining their guided order.
+        // Voice log first: the one voice-capture entry for every
+        // kind of log (owner amendment, 2026-12-04) — one plain
+        // sentence, typed or dictated, parsed into entries of any
+        // type with confirm-before-save chips. It is not a log
+        // type, so it sits above the four type entries instead of
+        // joining their guided order.
         Card(
           child: ListTile(
-            leading: const Icon(Icons.note_add),
+            leading: const Icon(Icons.mic),
             title: Text(s.quickNoteTitle),
+            subtitle: Text(s.quickNoteHint),
             trailing: const Icon(Icons.chevron_right),
             onTap: _openQuickNote,
           ),

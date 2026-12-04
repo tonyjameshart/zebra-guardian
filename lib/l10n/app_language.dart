@@ -121,6 +121,21 @@ class AppStrings {
     required this.feelingWellAction,
     required this.feelingWellLogged,
     required this.symptomSavedTitle,
+    required this.logResultTitle,
+    required this.logResultIntro,
+    required this.logResultFromVoice,
+    required this.logResultEditTitle,
+    required this.logResultRemoveTitle,
+    required this.logResultRemoveBody,
+    required this.logResultEmpty,
+    required this.dailyReportTitle,
+    required this.dailySummaryTitle,
+    required this.dailyReportEmpty,
+    required this.dailyShareAction,
+    required this.dailySymptomsTitle,
+    required this.dailyMedicationsTitle,
+    required this.dailyMealsTitle,
+    required this.dailyVitalsTitle,
     required this.symptomSaveFailedTitle,
     required this.viewLogReportAction,
     required this.doneAction,
@@ -175,6 +190,7 @@ class AppStrings {
     required this.selectedSymptomsLabel,
     required this.removeAction,
     required this.notListedSymptom,
+    required this.symptomSearchLabel,
     required this.notListedHint,
     required this.typedSymptomNote,
     required this.factorsLabel,
@@ -218,6 +234,11 @@ class AppStrings {
     required this.quickNoteSeverityHint,
     required this.quickNoteMedName,
     required this.quickNoteMedNameNeeded,
+    required this.quickNoteFeelingWellChip,
+    required this.quickNoteMedWhichOne,
+    required this.quickNoteStartDictation,
+    required this.quickNoteStopDictation,
+    required this.quickNoteVoiceUnavailable,
     required this.quickNoteSave,
     required this.quickNoteNothingToSave,
     required this.quickNoteUnrecognizedTitle,
@@ -703,6 +724,21 @@ class AppStrings {
   final String feelingWellAction;
   final String feelingWellLogged;
   final String symptomSavedTitle;
+  final String logResultTitle;
+  final String logResultIntro;
+  final String logResultFromVoice;
+  final String logResultEditTitle;
+  final String logResultRemoveTitle;
+  final String logResultRemoveBody;
+  final String logResultEmpty;
+  final String dailyReportTitle;
+  final String dailySummaryTitle;
+  final String dailyReportEmpty;
+  final String dailyShareAction;
+  final String dailySymptomsTitle;
+  final String dailyMedicationsTitle;
+  final String dailyMealsTitle;
+  final String dailyVitalsTitle;
   final String symptomSaveFailedTitle;
   final String viewLogReportAction;
   final String doneAction;
@@ -766,6 +802,7 @@ class AppStrings {
   final String selectedSymptomsLabel;
   final String removeAction;
   final String notListedSymptom;
+  final String symptomSearchLabel;
   final String notListedHint;
   final String typedSymptomNote;
   final String factorsLabel;
@@ -811,6 +848,11 @@ class AppStrings {
   final String quickNoteSeverityHint;
   final String quickNoteMedName;
   final String quickNoteMedNameNeeded;
+  final String quickNoteFeelingWellChip;
+  final String quickNoteMedWhichOne;
+  final String quickNoteStartDictation;
+  final String quickNoteStopDictation;
+  final String quickNoteVoiceUnavailable;
   final String quickNoteSave;
   final String quickNoteNothingToSave;
   final String quickNoteUnrecognizedTitle;
@@ -1562,24 +1604,22 @@ class AppStrings {
       ? 'Duración promedio: $days días.'
       : 'Average length: $days days.';
 
-  String episodesInsightsPreceded(String factor, int hits, int of) =>
-      isSpanish
-          ? '$factor precedieron a $hits de $of episodios '
-              '(en las 48 horas previas).'
-          : '$factor came before $hits of $of episodes '
-              '(in the prior 48 hours).';
+  String episodesInsightsPreceded(String factor, int hits, int of) => isSpanish
+      ? '$factor precedieron a $hits de $of episodios '
+            '(en las 48 horas previas).'
+      : '$factor came before $hits of $of episodes '
+            '(in the prior 48 hours).';
 
   String episodesInsightsMedLine(
     String name,
     int helped,
     int noEffect,
     int worse,
-  ) =>
-      isSpanish
-          ? '$name: ayudó $helped, sin efecto $noEffect, '
-              'lo empeoró $worse.'
-          : '$name: helped $helped, no effect $noEffect, '
-              'made it worse $worse.';
+  ) => isSpanish
+      ? '$name: ayudó $helped, sin efecto $noEffect, '
+            'lo empeoró $worse.'
+      : '$name: helped $helped, no effect $noEffect, '
+            'made it worse $worse.';
 
   String exposureScoreBody(String score, String factors) => isSpanish
       ? 'Puntuación $score de 1.00. $factors Una puntuación pesa cómo '
@@ -1861,6 +1901,23 @@ class AppStrings {
     feelingWellAction: 'Feeling well — no symptoms',
     feelingWellLogged: 'Logged: feeling well, no symptoms.',
     symptomSavedTitle: 'Symptom recorded',
+    logResultTitle: 'Log result',
+    logResultIntro:
+        'Here is exactly what was recorded. Fix anything that is '
+        'wrong, or remove it — this is your chance to check.',
+    logResultFromVoice: 'From your voice log',
+    logResultEditTitle: 'Edit entry',
+    logResultRemoveTitle: 'Remove this entry?',
+    logResultRemoveBody: 'It will be deleted from your log.',
+    logResultEmpty: 'Nothing is logged here now.',
+    dailyReportTitle: 'Daily report',
+    dailySummaryTitle: 'Day summary',
+    dailyReportEmpty: 'Nothing was logged this day.',
+    dailyShareAction: 'Share or print',
+    dailySymptomsTitle: 'Symptoms',
+    dailyMedicationsTitle: 'Medications',
+    dailyMealsTitle: 'Meals',
+    dailyVitalsTitle: 'Vitals',
     symptomSaveFailedTitle: 'The symptom was not recorded',
     viewLogReportAction: 'View log report',
     doneAction: 'Done',
@@ -1931,6 +1988,7 @@ class AppStrings {
     selectedSymptomsLabel: 'Symptoms to log',
     removeAction: 'Remove',
     notListedSymptom: 'Not listed? Type your own symptom',
+    symptomSearchLabel: 'Type a symptom',
     notListedHint: 'e.g. ringing in my ears, jaw tightness',
     typedSymptomNote:
         'A symptom you type is logged in your words, and it joins '
@@ -1970,8 +2028,10 @@ class AppStrings {
     vitalsNotesHint: 'e.g. after climbing stairs, just woke up',
     logVitalsAction: 'Log vitals',
     enterVitalFirst: 'Enter at least one value: heart rate or blood pressure.',
-    quickNoteTitle: 'Quick Note',
-    quickNoteHint: 'Type or dictate a note — one sentence is enough',
+    quickNoteTitle: 'Voice log',
+    quickNoteHint:
+        'Say or type anything to log — symptoms, a medication, a meal, '
+        'or how you feel',
     quickNoteUnderstood: 'What was understood',
     quickNoteNothingUnderstood:
         'Nothing understood yet — type or dictate a note.',
@@ -1981,7 +2041,13 @@ class AppStrings {
     quickNoteSeverityHint: 'Tap a symptom to change its severity.',
     quickNoteMedName: 'Medication name',
     quickNoteMedNameNeeded: 'Add a medication name to save that one.',
-    quickNoteSave: 'Save Quick Note',
+    quickNoteFeelingWellChip: 'Feeling well',
+    quickNoteMedWhichOne: 'Which medication?',
+    quickNoteStartDictation: 'Tap to dictate',
+    quickNoteStopDictation: 'Listening… tap to stop',
+    quickNoteVoiceUnavailable:
+        'Voice input is not available right now. Typing works as usual.',
+    quickNoteSave: 'Save voice log',
     quickNoteNothingToSave: 'Nothing to save yet.',
     quickNoteUnrecognizedTitle: "I didn't recognize that",
     quickNoteSaveAsWrittenAction: 'Save as written',
@@ -2052,8 +2118,7 @@ class AppStrings {
     oneMoreTooltip: 'One more',
     runningLowTitle: 'Running low',
     useFirstTitle: 'Use first',
-    useFirstBody:
-        'Soonest expiry first, so nothing quietly goes out of date.',
+    useFirstBody: 'Soonest expiry first, so nothing quietly goes out of date.',
     expiringSoonLabel: 'Expiring soon',
     shoppingListTitle: 'Shopping List',
     shoppingListBody:
@@ -2552,7 +2617,8 @@ class AppStrings {
     episodesInsightsTitle: 'Your Yao episodes',
     episodesInsightsFactorNonGf: 'Non-gluten-free meals',
     episodesInsightsFactorRestaurant: 'Restaurant meals',
-    episodesInsightsNote: 'Counts from your log. "Came before" means '
+    episodesInsightsNote:
+        'Counts from your log. "Came before" means '
         'logged in the 48 hours before an episode started; it does '
         'not mean it caused the episode.',
     episodesTitle: 'Episodes',
@@ -2562,8 +2628,7 @@ class AppStrings {
     episodesFixDates: 'Fix dates',
     episodesNotAnEpisode: 'Not an episode',
     episodesAdd: 'Add an episode',
-    episodesEmpty:
-        'Episodes will appear here as symptoms are logged.',
+    episodesEmpty: 'Episodes will appear here as symptoms are logged.',
     episodesOngoing: 'Ongoing',
     episodesLoadError: "Couldn't load episodes.",
     episodesRetry: 'Retry',
@@ -2683,6 +2748,23 @@ class AppStrings {
     feelingWellAction: 'Me siento bien — sin síntomas',
     feelingWellLogged: 'Registrado: me siento bien, sin síntomas.',
     symptomSavedTitle: 'Síntoma registrado',
+    logResultTitle: 'Resultado del registro',
+    logResultIntro:
+        'Esto es exactamente lo que se registró. Corrige lo que '
+        'esté mal o elimínalo: es tu momento de revisarlo.',
+    logResultFromVoice: 'De tu registro por voz',
+    logResultEditTitle: 'Editar registro',
+    logResultRemoveTitle: '¿Eliminar este registro?',
+    logResultRemoveBody: 'Se eliminará de tu registro.',
+    logResultEmpty: 'Ya no hay nada registrado aquí.',
+    dailyReportTitle: 'Informe diario',
+    dailySummaryTitle: 'Resumen del día',
+    dailyReportEmpty: 'No se registró nada este día.',
+    dailyShareAction: 'Compartir o imprimir',
+    dailySymptomsTitle: 'Síntomas',
+    dailyMedicationsTitle: 'Medicamentos',
+    dailyMealsTitle: 'Comidas',
+    dailyVitalsTitle: 'Signos vitales',
     symptomSaveFailedTitle: 'El síntoma no se registró',
     viewLogReportAction: 'Ver el informe del registro',
     doneAction: 'Listo',
@@ -2756,6 +2838,7 @@ class AppStrings {
     selectedSymptomsLabel: 'Síntomas a registrar',
     removeAction: 'Eliminar',
     notListedSymptom: '¿No está en la lista? Escribe tu síntoma',
+    symptomSearchLabel: 'Escribe un síntoma',
     notListedHint: 'ej. zumbido en los oídos, mandíbula tensa',
     typedSymptomNote:
         'Un síntoma que escribes se guarda con tus palabras, y la '
@@ -2797,8 +2880,10 @@ class AppStrings {
     logVitalsAction: 'Registrar signos',
     enterVitalFirst:
         'Escribe al menos un valor: ritmo cardíaco o presión arterial.',
-    quickNoteTitle: 'Nota rápida',
-    quickNoteHint: 'Escribe o dicta una nota; una frase basta',
+    quickNoteTitle: 'Registro por voz',
+    quickNoteHint:
+        'Di o escribe lo que quieras registrar: síntomas, un '
+        'medicamento, una comida o cómo te sientes',
     quickNoteUnderstood: 'Lo que se entendió',
     quickNoteNothingUnderstood:
         'Aún no se entendió nada; escribe o dicta una nota.',
@@ -2808,7 +2893,14 @@ class AppStrings {
     quickNoteSeverityHint: 'Toca un síntoma para cambiar su gravedad.',
     quickNoteMedName: 'Nombre del medicamento',
     quickNoteMedNameNeeded: 'Añade el nombre del medicamento para guardar ese.',
-    quickNoteSave: 'Guardar nota rápida',
+    quickNoteFeelingWellChip: 'Me siento bien',
+    quickNoteMedWhichOne: '¿Cuál medicamento?',
+    quickNoteStartDictation: 'Toca para dictar',
+    quickNoteStopDictation: 'Escuchando… toca para detener',
+    quickNoteVoiceUnavailable:
+        'La entrada por voz no está disponible ahora. '
+        'Escribir funciona como siempre.',
+    quickNoteSave: 'Guardar registro por voz',
     quickNoteNothingToSave: 'Aún no hay nada que guardar.',
     quickNoteUnrecognizedTitle: 'No reconocí eso',
     quickNoteSaveAsWrittenAction: 'Guardar tal cual',
@@ -3402,7 +3494,8 @@ class AppStrings {
     episodesInsightsTitle: 'Tus episodios de Yao',
     episodesInsightsFactorNonGf: 'Comidas con gluten',
     episodesInsightsFactorRestaurant: 'Comidas en restaurantes',
-    episodesInsightsNote: 'Conteos de tu registro. «Precedió» '
+    episodesInsightsNote:
+        'Conteos de tu registro. «Precedió» '
         'significa registrado en las 48 horas antes de que empezara '
         'un episodio; no significa que lo causó.',
     episodesTitle: 'Episodios',

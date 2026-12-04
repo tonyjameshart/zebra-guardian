@@ -6,6 +6,7 @@ import 'package:zebra_guardian/core/database/app_database.dart';
 import 'package:zebra_guardian/core/database/log_repository.dart';
 import 'package:zebra_guardian/core/models/log_entries.dart';
 import 'package:zebra_guardian/features/log/conversational_capture_parser.dart';
+import 'package:zebra_guardian/features/log/log_result_card.dart';
 import 'package:zebra_guardian/features/log/log_shared.dart';
 import 'package:zebra_guardian/features/log/quick_note_page.dart';
 import 'package:zebra_guardian/features/log/symptom_log_report_page.dart';
@@ -27,7 +28,8 @@ class FakeSpeechService implements SpeechInputService {
   Future<bool> start({
     required SpeechResultCallback onResult,
     required SpeechSessionEndCallback onSessionEnd,
-  }) async => false;
+  }) async =>
+      false;
 
   @override
   Future<void> stop() async {}
@@ -55,13 +57,14 @@ void main() {
     required int severity,
     String notes = '',
     required DateTime at,
-  }) => SymptomEntry(
-    id: 'id-$symptom-${at.millisecondsSinceEpoch}',
-    timestamp: at,
-    symptom: symptom,
-    severity: severity,
-    notes: notes,
-  );
+  }) =>
+      SymptomEntry(
+        id: 'id-$symptom-${at.millisecondsSinceEpoch}',
+        timestamp: at,
+        symptom: symptom,
+        severity: severity,
+        notes: notes,
+      );
 
   group('symptomEntrySource', () {
     final at = DateTime(2026, 12, 4, 9);
@@ -122,62 +125,59 @@ void main() {
 
     tearDown(() async => db.close());
 
-    test(
-      'the day report matches what was entered, well entry included',
-      () async {
-        final day = DateTime(2026, 12, 4);
-        await repo.logSymptom(
-          symptom: 'Headache',
-          severity: 3,
-          notes: 'After lunch',
-          at: DateTime(2026, 12, 4, 12, 30),
-        );
-        await repo.logSymptom(
-          symptom: 'Fatigue',
-          severity: 2,
-          notes: 'Check-in: Feeling rough',
-          at: DateTime(2026, 12, 4, 9, 0),
-        );
-        await repo.logSymptom(
-          symptom: kFeelingWellSymptom,
-          severity: 0,
-          at: DateTime(2026, 12, 4, 18, 45),
-        );
-        // Another day's entry must not leak into the report.
-        await repo.logSymptom(
-          symptom: 'Nausea',
-          severity: 1,
-          at: DateTime(2026, 12, 3, 22, 0),
-        );
+    test('the day report matches what was entered, well entry included',
+        () async {
+      final day = DateTime(2026, 12, 4);
+      await repo.logSymptom(
+        symptom: 'Headache',
+        severity: 3,
+        notes: 'After lunch',
+        at: DateTime(2026, 12, 4, 12, 30),
+      );
+      await repo.logSymptom(
+        symptom: 'Fatigue',
+        severity: 2,
+        notes: 'Check-in: Feeling rough',
+        at: DateTime(2026, 12, 4, 9, 0),
+      );
+      await repo.logSymptom(
+        symptom: kFeelingWellSymptom,
+        severity: 0,
+        at: DateTime(2026, 12, 4, 18, 45),
+      );
+      // Another day's entry must not leak into the report.
+      await repo.logSymptom(
+        symptom: 'Nausea',
+        severity: 1,
+        at: DateTime(2026, 12, 3, 22, 0),
+      );
 
-        final rows = symptomEntriesForDay(await repo.symptoms(), day);
+      final rows = symptomEntriesForDay(await repo.symptoms(), day);
 
-        expect(rows, hasLength(3));
-        // Chronological, as recorded.
-        expect(rows.map((e) => e.symptom), [
-          'Fatigue',
-          'Headache',
-          kFeelingWellSymptom,
-        ]);
-        expect(rows.map((e) => e.severity), [2, 3, 0]);
-        expect(rows.map(symptomEntrySource), [
-          SymptomEntrySource.checkIn,
-          SymptomEntrySource.manual,
-          SymptomEntrySource.feelingWell,
-        ]);
-        expect(rows[1].notes, 'After lunch');
-        expect(rows[1].timestamp, DateTime(2026, 12, 4, 12, 30));
-      },
-    );
+      expect(rows, hasLength(3));
+      // Chronological, as recorded.
+      expect(rows.map((e) => e.symptom), [
+        'Fatigue',
+        'Headache',
+        kFeelingWellSymptom,
+      ]);
+      expect(rows.map((e) => e.severity), [2, 3, 0]);
+      expect(rows.map(symptomEntrySource), [
+        SymptomEntrySource.checkIn,
+        SymptomEntrySource.manual,
+        SymptomEntrySource.feelingWell,
+      ]);
+      expect(rows[1].notes, 'After lunch');
+      expect(rows[1].timestamp, DateTime(2026, 12, 4, 12, 30));
+    });
   });
 
   // The suite's plain harness: no language scope means the
   // English strings, the same default the other log-page tests use.
   Widget harness(Widget child) => MaterialApp(home: child);
 
-  testWidgets('the report page lists the stored entries with sources', (
-    tester,
-  ) async {
+  testWidgets('the report page lists the stored entries with sources',
+      (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repo = LogRepository(db);
     addTearDown(db.close);
@@ -224,9 +224,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   });
 
-  testWidgets('the saved dialog shows exactly what was recorded', (
-    tester,
-  ) async {
+  testWidgets('the log result card shows exactly what was recorded',
+      (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repo = LogRepository(db);
+    addTearDown(db.close);
     final saved = entry(
       symptom: 'Headache',
       severity: 3,
@@ -237,7 +239,11 @@ void main() {
       harness(
         Builder(
           builder: (context) => TextButton(
-            onPressed: () => showSymptomSavedDialog(context, entries: [saved]),
+            onPressed: () => showLogResultCard(
+              context,
+              repository: repo,
+              symptoms: [saved],
+            ),
             child: const Text('open'),
           ),
         ),
@@ -246,16 +252,15 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Symptom recorded'), findsOneWidget);
+    expect(find.text('Log result'), findsOneWidget);
     expect(find.text('Headache'), findsOneWidget);
     expect(find.textContaining('2:30 PM'), findsOneWidget);
     expect(find.textContaining('severity 3 of 5'), findsOneWidget);
-    expect(find.text('After lunch'), findsOneWidget);
-    expect(find.text('View log report'), findsOneWidget);
+    expect(find.textContaining('After lunch'), findsOneWidget);
 
-    await tester.tap(find.text('Done'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Done'));
     await tester.pumpAndSettle();
-    expect(find.text('Symptom recorded'), findsNothing);
+    expect(find.text('Log result'), findsNothing);
   });
 
   group('voice path: conversational capture', () {
@@ -266,9 +271,8 @@ void main() {
     });
 
     test('the speech-to-text split "heart burn" parses too', () {
-      final result = ConversationalCaptureParser.parse(
-        'heart burn after dinner',
-      );
+      final result =
+          ConversationalCaptureParser.parse('heart burn after dinner');
       expect(result.symptoms.map((s) => s.name), ['acid_reflux']);
       // "after dinner" is a time phrase, never a meal.
       expect(result.meal, isNull);
@@ -276,14 +280,20 @@ void main() {
     });
   });
 
-  Future<void> pumpQuickNote(WidgetTester tester, LogRepository repo) async {
+  Future<void> pumpQuickNote(
+    WidgetTester tester,
+    LogRepository repo,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.data(AppThemeId.cuteSoft, Brightness.light),
         home: AppStringsScope(
           language: AppLanguage.english,
           child: Scaffold(
-            body: QuickNotePage(repository: repo, service: FakeSpeechService()),
+            body: QuickNotePage(
+              repository: repo,
+              service: FakeSpeechService(),
+            ),
           ),
         ),
       ),
@@ -297,50 +307,48 @@ void main() {
   }
 
   testWidgets(
-    'voice path: "heartburn" ends up stored, confirmed, and in the report',
-    (tester) async {
-      final db = AppDatabase(NativeDatabase.memory());
-      final repo = LogRepository(db);
-      addTearDown(db.close);
-      await pumpQuickNote(tester, repo);
+      'voice path: "heartburn" ends up stored, confirmed, and in the report',
+      (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repo = LogRepository(db);
+    addTearDown(db.close);
+    await pumpQuickNote(tester, repo);
 
-      // Speech-to-text output lands as text in the note field; from
-      // there the path is identical to typing.
-      await tester.enterText(find.byType(TextField).first, 'I have heartburn');
-      await tester.pumpAndSettle();
-      // The understood chip shows what will be saved (the chip's
-      // label is composite — name and severity in one text).
-      expect(find.textContaining('Acid reflux'), findsOneWidget);
+    // Speech-to-text output lands as text in the note field; from
+    // there the path is identical to typing.
+    await tester.enterText(find.byType(TextField).first, 'I have heartburn');
+    await tester.pumpAndSettle();
+    // The understood chip shows what will be saved (the chip's
+    // label is composite — name and severity in one text).
+    expect(find.textContaining('Acid reflux'), findsOneWidget);
 
-      await tester.scrollUntilVisible(
-        find.text('Save Quick Note'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('Save Quick Note'));
-      await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.widgetWithText(FilledButton, 'Save voice log'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Save voice log'));
+    await tester.pumpAndSettle();
 
-      // The recorded-entry confirmation shows what was stored.
-      expect(find.text('Symptom recorded'), findsOneWidget);
-      expect(find.textContaining('Acid reflux'), findsWidgets);
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
+    // The recorded-entry confirmation shows what was stored.
+    expect(find.text('Log result'), findsOneWidget);
+    expect(find.textContaining('Acid reflux'), findsWidgets);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
 
-      final stored = await repo.symptoms();
-      expect(stored, hasLength(1));
-      expect(stored.single.symptom, 'acid_reflux');
-      // And it appears in the day's report rows.
-      final rows = symptomEntriesForDay(stored, DateTime.now());
-      expect(rows, hasLength(1));
-      expect(symptomEntrySource(rows.single), SymptomEntrySource.manual);
+    final stored = await repo.symptoms();
+    expect(stored, hasLength(1));
+    expect(stored.single.symptom, 'acid_reflux');
+    // And it appears in the day's report rows.
+    final rows = symptomEntriesForDay(stored, DateTime.now());
+    expect(rows, hasLength(1));
+    expect(symptomEntrySource(rows.single), SymptomEntrySource.manual);
 
-      await unmount(tester);
-    },
-  );
+    await unmount(tester);
+  });
 
-  testWidgets('voice path: unrecognized words offer save-as-written', (
-    tester,
-  ) async {
+  testWidgets('voice path: unrecognized words offer save-as-written',
+      (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repo = LogRepository(db);
     addTearDown(db.close);
@@ -353,20 +361,23 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.text('Save Quick Note'),
+      find.widgetWithText(FilledButton, 'Save voice log'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Save Quick Note'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save voice log'));
     await tester.pumpAndSettle();
 
     // The user is shown exactly what was heard — nothing vanishes.
     expect(find.text("I didn't recognize that"), findsOneWidget);
-    expect(find.textContaining('my elbow feels weird today'), findsWidgets);
+    expect(
+      find.textContaining('my elbow feels weird today'),
+      findsWidgets,
+    );
     await tester.tap(find.text('Save as written'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Symptom recorded'), findsOneWidget);
+    expect(find.text('Log result'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
@@ -396,6 +407,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('The symptom was not recorded'), findsOneWidget);
-    expect(find.textContaining('database is closed'), findsOneWidget);
+    expect(
+      find.textContaining('database is closed'),
+      findsOneWidget,
+    );
   });
 }

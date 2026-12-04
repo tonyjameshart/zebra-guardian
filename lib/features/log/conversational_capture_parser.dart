@@ -9,6 +9,12 @@
 // - Severity is never invented: numeric (7/10, 4 out of 10) or a severity
 //   word next to the symptom (mild/leve 3, moderate/moderado 6, severe/severo/grave 9);
 //   otherwise severity stays null and the text is kept verbatim for review.
+// - Feeling well is a draft only when a well phrase appears AND no
+//   symptom matched (a well phrase never overrides a symptom).
+// - Medication NAMES are matched separately (matchMedicationNames)
+//   against the user's own medication list; the parser itself only
+//   detects the action. One clear name match fills the chip; zero
+//   or several matches ask instead of guessing.
 
 final Map<String, String> symptomMap = {
   'headache': 'headache',
@@ -138,6 +144,34 @@ class ParsedMeal {
   ParsedMeal(this.mealType, this.foods);
 }
 
+/// Feeling-well phrases: the dictation forms of a well check-in
+/// ("I feel fine today"). Matched as whole phrases so a symptom
+/// sentence that merely contains "fine" ("a fine rash") does not
+/// count. Spanish included, like every other map in this file.
+final List<String> feelingWellPhrases = [
+  'feeling well',
+  'feel well',
+  'feeling fine',
+  'feel fine',
+  'feeling good',
+  'feel good',
+  'feeling great',
+  'feel great',
+  'feeling okay',
+  'feel okay',
+  'feeling ok',
+  'feel ok',
+  'no symptoms',
+  'sin síntomas',
+  'me siento bien',
+  'estoy bien',
+];
+
+final RegExp feelingWellRegex = RegExp(
+  r'\b(feeling well|feel well|feeling fine|feel fine|feeling good|feel good|feeling great|feel great|feeling okay|feel okay|feeling ok|feel ok|no symptoms|sin síntomas|me siento bien|estoy bien)\b',
+  caseSensitive: false,
+);
+
 class QuickNoteDraft {
   final String originalText; // ALWAYS the verbatim input
   final List<ParsedSymptom> symptoms;
@@ -145,6 +179,7 @@ class QuickNoteDraft {
   final ParsedMeal? meal;
   final List<String> factors;
   final String? timeContext;
+  final bool feelingWell;
   final bool needsReview;
   final List<String> reviewReasons;
   // named-parameter constructor with all fields
@@ -155,6 +190,7 @@ class QuickNoteDraft {
     required this.meal,
     required this.factors,
     required this.timeContext,
+    required this.feelingWell,
     required this.needsReview,
     required this.reviewReasons,
   });
@@ -171,6 +207,7 @@ class ConversationalCaptureResult {
   final String? meal;
   final List<String> foods;
   final String? timeContext;
+  final bool feelingWell;
   final bool needsReview;
   final List<String> reviewReasons;
 
@@ -181,6 +218,7 @@ class ConversationalCaptureResult {
     required this.meal,
     required this.foods,
     required this.timeContext,
+    required this.feelingWell,
     required this.needsReview,
     required this.reviewReasons,
   });
@@ -199,10 +237,64 @@ class ConversationalCaptureParser {
       meal: draft.meal?.mealType,
       foods: draft.meal?.foods ?? const <String>[],
       timeContext: draft.timeContext,
+      feelingWell: draft.feelingWell,
       needsReview: draft.needsReview,
       reviewReasons: draft.reviewReasons,
     );
   }
+}
+
+/// The medication names a dictation refers to, chosen from the
+/// user's OWN list ([knownNames]) — the voice flow never invents a
+/// medication. A name matches when its token sequence appears
+/// consecutively in the text, token by token: equal, or the spoken
+/// token is a prefix of the name token (speech-to-text hears
+/// "vitamin d" for "Vitamin D3"). Non-final name tokens need a
+/// prefix of at least two letters; the final token may be a
+/// one-letter prefix, because that is how lettered doses are said
+/// ("vitamin d", "vitamin b") — the full-sequence constraint keeps
+/// that from matching a different lettered name. Returns matches in
+/// [knownNames] order; the caller treats exactly-one as a match
+/// and anything else as "ask" (the dose-by-bottle rule: one clear
+/// match logs, no clear match asks).
+List<String> matchMedicationNames(String text, List<String> knownNames) {
+  List<String> tokensOf(String value) => value
+      .toLowerCase()
+      .split(RegExp(r'[^a-z0-9à-ÿ]+'))
+      .where((t) => t.isNotEmpty)
+      .toList();
+  final textTokens = tokensOf(text);
+  final matches = <String>[];
+  for (final name in knownNames) {
+    final nameTokens = tokensOf(name);
+    if (nameTokens.isEmpty || nameTokens.length > textTokens.length) {
+      continue;
+    }
+    var found = false;
+    for (
+      var start = 0;
+      start + nameTokens.length <= textTokens.length && !found;
+      start++
+    ) {
+      var ok = true;
+      for (var i = 0; i < nameTokens.length; i++) {
+        final spoken = textTokens[start + i];
+        final wanted = nameTokens[i];
+        final isFinal = i == nameTokens.length - 1;
+        final tokenOk =
+            spoken == wanted ||
+            (wanted.startsWith(spoken) &&
+                (isFinal ? spoken.isNotEmpty : spoken.length >= 2));
+        if (!tokenOk) {
+          ok = false;
+          break;
+        }
+      }
+      found = ok;
+    }
+    if (found) matches.add(name);
+  }
+  return matches;
 }
 
 final List<String> timePhrases = [
@@ -404,10 +496,19 @@ QuickNoteDraft parseQuickNote(String text) {
     symptoms.add(ParsedSymptom(canonicalName, severity));
   }
 
+  // Feeling well counts only when no symptom was found: "I feel
+  // fine but my head hurts" is a symptom log, not a well check-in,
+  // and logging both would put a severity-0 "Feeling well" entry
+  // next to the headache it contradicts.
+  final bool feelingWell = symptoms.isEmpty && feelingWellRegex.hasMatch(text);
+
   // Determine needsReview
   bool needsReview = false;
   final List<String> reviewReasons = [];
-  if (symptoms.isEmpty && medicationAction == null && meal == null) {
+  if (symptoms.isEmpty &&
+      medicationAction == null &&
+      meal == null &&
+      !feelingWell) {
     needsReview = true;
     reviewReasons.add('No symptoms, no medication, and no meal');
   }
@@ -419,6 +520,7 @@ QuickNoteDraft parseQuickNote(String text) {
     meal: meal,
     factors: factors,
     timeContext: timeContext,
+    feelingWell: feelingWell,
     needsReview: needsReview,
     reviewReasons: reviewReasons,
   );

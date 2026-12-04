@@ -64,12 +64,12 @@ void main() {
     // The field sits below the feeling-well button (2026-12-04),
     // outside the lazy list's first built window: scroll it in.
     await tester.scrollUntilVisible(
-      fieldByLabel('Not listed? Type your own symptom'),
+      fieldByLabel('Type a symptom'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(
-      fieldByLabel('Not listed? Type your own symptom'),
+      fieldByLabel('Type a symptom'),
       findsOneWidget,
     );
     await tester.scrollUntilVisible(
@@ -91,7 +91,7 @@ void main() {
     expect(find.byType(MealLogPage), findsOneWidget);
     expect(fieldByLabel('Foods (comma separated)'), findsOneWidget);
     expect(
-      fieldByLabel('Not listed? Type your own symptom'),
+      fieldByLabel('Type a symptom'),
       findsNothing,
     );
     await tester.scrollUntilVisible(

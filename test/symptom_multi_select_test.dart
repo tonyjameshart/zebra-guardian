@@ -37,13 +37,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> scrollToTop(WidgetTester tester) async {
-    final position =
-        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
-    position.jumpTo(0);
-    await tester.pumpAndSettle();
-  }
-
   Future<void> unmount(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 100));
@@ -65,7 +58,7 @@ void main() {
 
     // Add three symptoms in own words, one after another — under
     // the old page the second pick replaced the first.
-    final field = fieldByLabel('Not listed? Type your own symptom');
+    final field = fieldByLabel('Type a symptom');
     for (final name in ['jaw tightness', 'brain fog', 'knee ache']) {
       await scrollTo(tester, field);
       await tester.enterText(field, name);
@@ -106,7 +99,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // The confirmation lists every symptom saved in the session.
-    expect(find.text('Symptom recorded'), findsOneWidget);
+    expect(find.text('Log result'), findsOneWidget);
     expect(find.text('jaw tightness'), findsOneWidget);
     expect(find.text('brain fog'), findsOneWidget);
     expect(find.text('knee ache'), findsOneWidget);
@@ -126,7 +119,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('pack chips toggle: two picked, one unpicked, one saved',
+  testWidgets('type-ahead picks: two picked, one removed, one saved',
       (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
@@ -137,48 +130,44 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Read the first two pack chip labels off the tree (severity
-    // chips carry '·' in their labels; pack chips do not). The
-    // celiac set leads with Bloating, per the Spanish-chips test
-    // in localization_accessibility. Chips are addressed by label
-    // from here on: tree indices shift as the lazy list scrolls.
-    final packLabels = <String>[];
-    for (final chip
-        in tester.widgetList<ChoiceChip>(find.byType(ChoiceChip))) {
-      final label = chip.label;
-      if (label is Text &&
-          label.data != null &&
-          !label.data!.contains('·')) {
-        packLabels.add(label.data!);
-      }
-    }
-    expect(packLabels.length, greaterThanOrEqualTo(2));
-    final first = packLabels[0];
-    final second = packLabels[1];
+    // Type-ahead (owner spec, 2026-12-04): the full vocabulary is
+    // NOT listed up front — no Bloating chip exists until the
+    // user types for it.
+    expect(find.widgetWithText(ChoiceChip, 'Bloating'), findsNothing);
+    expect(find.widgetWithText(ChoiceChip, 'Diarrhea'), findsNothing);
+
+    final field = fieldByLabel('Type a symptom');
     Finder chipByName(String name) =>
         find.widgetWithText(ChoiceChip, name);
 
-    await tester.tap(chipByName(first));
+    // Type, then pick from the matching results.
+    await tester.enterText(field, 'bloat');
     await tester.pumpAndSettle();
-    await tester.tap(chipByName(second));
+    await tester.tap(chipByName('Bloating'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field, 'fati');
+    await tester.pumpAndSettle();
+    await tester.tap(chipByName('Fatigue'));
     await tester.pumpAndSettle();
 
-    // Both stay picked — the second tap no longer replaces the
-    // first — and both appear in the to-log list (scroll it into
+    // Both stay picked — the second pick no longer replaces the
+    // first — and both appear in the to-log list.
+    await scrollTo(tester, selectedRow('Bloating'));
+    expect(selectedRow('Bloating'), findsOneWidget);
+    await scrollTo(tester, selectedRow('Fatigue'));
+    expect(selectedRow('Fatigue'), findsOneWidget);
+
+    // A pick is removed from its own row (scroll it back into
     // the lazy list's built window first).
-    expect(tester.widget<ChoiceChip>(chipByName(first)).selected, isTrue);
-    expect(tester.widget<ChoiceChip>(chipByName(second)).selected, isTrue);
-    await scrollTo(tester, selectedRow(first));
-    expect(selectedRow(first), findsOneWidget);
-    await scrollTo(tester, selectedRow(second));
-    expect(selectedRow(second), findsOneWidget);
-
-    // Tapping a picked chip again unpicks it.
-    await scrollToTop(tester);
-    await tester.tap(chipByName(first));
+    await scrollTo(tester, selectedRow('Bloating'));
+    await tester.tap(
+      find.descendant(
+        of: selectedRow('Bloating'),
+        matching: find.byIcon(Icons.close),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(tester.widget<ChoiceChip>(chipByName(first)).selected, isFalse);
-    expect(selectedRow(first), findsNothing);
+    expect(selectedRow('Bloating'), findsNothing);
 
     await scrollTo(
       tester,
@@ -186,13 +175,13 @@ void main() {
     );
     await tester.tap(find.widgetWithText(FilledButton, 'Log symptom'));
     await tester.pumpAndSettle();
-    expect(find.text('Symptom recorded'), findsOneWidget);
+    expect(find.text('Log result'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
     final symptoms = await repository.symptoms();
     expect(symptoms, hasLength(1));
-    expect(symptoms.single.symptom, second);
+    expect(symptoms.single.symptom, 'Fatigue');
 
     await unmount(tester);
   });
@@ -208,8 +197,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // One chip pick (starts at the default severity 3)…
-    await tester.tap(find.byType(ChoiceChip).at(0));
+    // One type-ahead pick (starts at the default severity 3)…
+    final searchField = fieldByLabel('Type a symptom');
+    await tester.enterText(searchField, 'bloat');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Bloating'));
     await tester.pumpAndSettle();
     await scrollTo(tester, selectedRow('Bloating'));
     expect(selectedRow('Bloating'), findsOneWidget);
@@ -227,7 +219,7 @@ void main() {
     // The typed symptom that is never added to the list saves at
     // the page severity (still the default 3), so the two entries
     // prove their severities are independent.
-    final field = fieldByLabel('Not listed? Type your own symptom');
+    final field = fieldByLabel('Type a symptom');
     await scrollTo(tester, field);
     await tester.enterText(field, 'elbow pain');
     await tester.pumpAndSettle();
