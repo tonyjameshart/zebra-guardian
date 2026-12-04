@@ -662,6 +662,12 @@ class _QuickNotePageState extends State<QuickNotePage> {
               onPressed: _toggleVoice,
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, 72),
+                // The label size rides in textStyle, NOT a style on
+                // the Text itself: an explicit Text style carries the
+                // theme's ink color and overrode the button's
+                // foreground, rendering dark text on the red button
+                // (seen on-glass, 2026-12-04).
+                textStyle: theme.textTheme.titleMedium,
                 backgroundColor: _listening
                     ? theme.colorScheme.errorContainer
                     : null,
@@ -677,7 +683,6 @@ class _QuickNotePageState extends State<QuickNotePage> {
                 _listening
                     ? s.quickNoteStopDictation
                     : s.quickNoteStartDictation,
-                style: theme.textTheme.titleMedium,
               ),
             ),
           ),
