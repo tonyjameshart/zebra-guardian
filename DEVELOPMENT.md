@@ -5,8 +5,7 @@ illness community, with focus on the rare-disease ("zebra") community:
 the diagnosis journey, day-to-day management of care, and the challenge
 of living with these illnesses.
 
-Product plan: \~/workspace/zebra-guardians/product-plan-versatile-app-2026-10-27.mdPC control agent test. Cosmo can see and drive this desktop now.
-(also in Drive, "Cosmo designs"). Competitive analyses beside it.
+Product plan: \~/workspace/zebra-guardians/product-plan-versatile-app-2026-10-27.md (also in Drive, "Cosmo designs"). Competitive analyses beside it.
 
 ## Architecture
 
@@ -20,18 +19,33 @@ matching.
 (condition\_pack.dart, celiac flagship); evidence (doctor\_report.dart);
 pantry (placeholder model, Phase 2 folds Celiac Pantry in here).
 
-## Next build steps, in order
+## Build-step status (updated 2026-12-04)
 
-1. Persistence: Drift + SQLCipher following the GG\_PRO pattern, behind
-the core models. Encrypted from day one, not bolted on later.
-2. Logging flows: 10-second symptom log (severity chips), meal log with
-barcode scan, med log. Wire the Log page chips to real entry.
-3. Insights: run the detector over stored entries; weekly pattern
-postcard; flare cards (plan addendum, 2026-10-27).
-4. Evidence: Doctor Report rendering to PDF; FHIR R4 export ported from
-the GG\_PRO FhirExportService (branch cosmo/hardening-2026-10-26).
-5. Health Connect sync (Android), then HealthKit with the iOS build.
-6. Play closed test: 12+ testers for 14 days before production.
+1. DONE - Persistence: Drift + SQLCipher, encrypted from day one (schema v12).
+2. DONE - Logging flows: symptom / meal / medication / vital logging, voice-first with confirm-before-save.
+3. DONE - Insights: pattern detector over stored entries, weekly digest, flare cards.
+4. DONE - Evidence: Doctor Report PDF; FHIR export.
+5. Roadmap, with user approval: Health Connect sync (Android), then HealthKit with the iOS build.
+6. Roadmap: Play closed test: 12+ testers for 14 days before production (needs the owner's Play developer account and fee approval).
+
+## Release checklist (public builds)
+
+Tester builds deliberately ship with the billing bypass flags ON;
+a public build must not. Before any public release build:
+
+1. In `lib/features/billing/entitlement.dart`, set BOTH flags to false:
+   - `kPacksFreeForNow` (every Stripe pack free)
+   - `kForceLifetimeEntitlement` (every install reads as Lifetime)
+   Update the pinned expectations in `test/release_flags_guard_test.dart`
+   in the same commit - the suite fails loudly until the pin matches,
+   which is the point. At startup the app also logs a debugPrint
+   warning naming any flag still on (`releaseFlagWarnings()`).
+2. Confirm the store product IDs exist in Play Console / App Store
+   Connect before the build that sells them: `plus_yearly`,
+   `lifetime`, and the per-Stripe products. Purchasing code is
+   dormant until the stores have the products.
+3. Bump the pubspec version (+build number) and record the new
+   version in the progress log below.
 
 ## Progress log
 
@@ -62,133 +76,6 @@ lockfile, because it relies on the same shim-era pattern.
 comments, UI copy, and store listings alike.
 * No medical advice. Flare cards are general information only.
 
+## Progress log (continued)
 
-
-
-
-### Upgrade Notes:
-
-Flutter is already up to date on channel stable
-
-Flutter 3.47.8 • channel stable • https://github.com/flutter/flutter.git
-
-Framework • revision 737ba8f885 (5 days ago) • 2026-10-22 21:37:31 -0700
-
-Engine • hash dfd2e6cb7d319db05e3bf1503f3e2ac60f6288a2 (revision cf636b1dfb) (4 days ago) • 2026-10-23 02:13:38.000Z
-
-Tools • Dart 3.13.7 • DevTools 2.60.0
-
-PS D:\\code\\Mobile\_Apps\\flutter\_app\\Zebra\_Guardian> flutter pub get
-
-Resolving dependencies... 
-
-Downloading packages... 
-
-&#x20; clock 1.1.2 (1.1.3 available)
-
-&#x20; cupertino\_icons 1.0.9 (2.0.0 available)
-
-> matcher 0.12.20 (was 0.12.19)
-
-&#x20; material\_color\_utilities 0.13.0 (0.13.1 available)
-
-> meta 1.19.0 (was 1.17.0)
-
-&#x20; stack\_trace 1.12.1 (1.12.2 available)
-
-> test\_api 0.7.12 (was 0.7.10) (0.7.15 available)
-
-> vector\_math 2.4.4 (was 2.2.0)
-
-Changed 4 dependencies!
-
-5 packages have newer versions incompatible with dependency constraints.
-
-Try `flutter pub outdated` for more information.
-
-Upgrading analysis\_options.yaml to exclude build and platform directories.
-
-PS D:\\code\\Mobile\_Apps\\flutter\_app\\Zebra\_Guardian> flutter pub outdated
-
-Showing outdated packages.
-
-\[\*] indicates versions that are not the latest available.
-
-
-
-Package Name              Current  Upgradable  Resolvable  Latest  
-
-
-
-direct dependencies:     
-
-cupertino\_icons           \*1.0.9   \*1.0.9      2.0.0       2.0.0   
-
-
-
-dev\_dependencies: all up-to-date.
-
-
-
-transitive dependencies: 
-
-material\_color\_utilities  \*0.13.0  \*0.13.0     \*0.13.0     0.13.1  
-
-
-
-transitive dev\_dependencies:
-
-clock                     \*1.1.2   1.1.3       1.1.3       1.1.3   
-
-stack\_trace               \*1.12.1  1.12.2      1.12.2      1.12.2  
-
-test\_api                  \*0.7.12  \*0.7.12     \*0.7.12     0.7.15  
-
-
-
-2 upgradable dependencies are locked (in pubspec.lock) to older versions.
-
-To update these dependencies, use `flutter pub upgrade`.
-
-
-
-1 dependency is constrained to a version that is older than a resolvable version.
-
-To update it, edit pubspec.yaml, or run `flutter pub upgrade --major-versions`.
-
-PS D:\\code\\Mobile\_Apps\\flutter\_app\\Zebra\_Guardian> flutter analyze     
-
-Analyzing Zebra\_Guardian...                                             
-
-No issues found! (ran in 4.2s)
-
-PS D:\\code\\Mobile\_Apps\\flutter\_app\\Zebra\_Guardian> flutter doctor
-
-Doctor summary (to see all details, run flutter doctor -v):
-
-\[√] Flutter (Channel stable, 3.47.8, on Microsoft Windows \[Version 10.0.28020.3292], locale en-US)
-
-\[√] Windows Version (Windows 11 or higher, 26H1, 2009)
-
-\[!] Android toolchain - develop for Android devices (Android SDK version 37.0.0)
-
-&#x20;   ! Some Android licenses not accepted. To resolve this, run: flutter doctor --android-licenses
-
-\[√] Chrome - develop for the web
-
-\[X] Visual Studio - develop Windows apps
-
-&#x20;   X Visual Studio not installed; this is necessary to develop Windows apps.
-
-&#x20;     Download at https://visualstudio.microsoft.com/downloads/.
-
-&#x20;     Please install the "Desktop development with C++" workload, including all of its default components
-
-\[√] Connected device (4 available)
-
-\[√] Network resources
-
-
-
-! Doctor found issues in 2 categories.
-
+- 2026-12-04 - Fresh-look audit (code, data, product/UX) and the fix-soon pass: Brave backup scan work committed; stale privacy comments corrected; release-flag guard added (checklist above + guard test + startup warning); 31 editor backup files deleted and gitignored; real migration test (v11 store upgraded to v12, data survives) and a pre-upgrade safety copy of the encrypted file before any version-bump migration; Today due-meds promotion and direct voice-log entry; symptom form first screenful reclaimed and disabled-Add contrast raised; Brave name-only banner on the verdict card; Insights payoff timeline stated plainly. Suite 590/590, analyze clean.

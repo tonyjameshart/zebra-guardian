@@ -1,0 +1,17 @@
+# Zebra Guardian CI: static analysis and the full test suite on
+# every push. Uses the Cirrus Labs Flutter image (stable channel).
+# NOTE (2026-12-04): added with the fix-soon pass; YAML validated
+# locally but the pipeline itself has not been observed running on
+# GitLab yet — first push after this file lands is its first run.
+
+image: ghcr.io/cirruslabs/flutter:stable
+
+stages:
+  - verify
+
+analyze_and_test:
+  stage: verify
+  script:
+    - flutter pub get
+    - flutter analyze
+    - flutter test
