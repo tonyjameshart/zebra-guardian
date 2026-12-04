@@ -31,6 +31,14 @@ import 'theme/zebra_mascot.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Release-flag guard (fresh-look audit, 2026-12-04): tester
+  // builds ship with the entitlement override flags ON on
+  // purpose; name them in the log at every startup so no build
+  // ever carries them silently. See releaseFlagWarnings() and
+  // the release checklist in DEVELOPMENT.md.
+  for (final warning in releaseFlagWarnings()) {
+    debugPrint('Zebra Guardian: $warning');
+  }
   final database = await AppDatabase.openEncrypted();
   final repository = LogRepository(database);
   // Pack demo mode's sandboxed store: a separate encrypted

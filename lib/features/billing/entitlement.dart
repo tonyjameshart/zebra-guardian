@@ -210,6 +210,25 @@ StripeTrialStatus stripeTrialStatus({
 /// and is dormant behind this flag, not deleted.
 const bool kPacksFreeForNow = true;
 
+/// RELEASE GUARD (fresh-look audit, 2026-12-04): the two flags
+/// above — [kForceLifetimeEntitlement] and [kPacksFreeForNow] —
+/// are ON deliberately for tester builds, and a public build
+/// shipped with either still on would give away the store. This
+/// returns one loud warning per flag that is on; main() prints
+/// them at every startup, and test/release_flags_guard_test.dart
+/// pins the current values so flipping a flag without updating
+/// the test and the DEVELOPMENT.md release checklist in the same
+/// commit fails the suite. Do NOT flip the flags in a tester
+/// build; flipping them is a release-day act, done on purpose.
+List<String> releaseFlagWarnings() => [
+      if (kForceLifetimeEntitlement)
+        'RELEASE FLAG ON: kForceLifetimeEntitlement grants Lifetime '
+            'to every install. Must be false for any public build.',
+      if (kPacksFreeForNow)
+        'RELEASE FLAG ON: kPacksFreeForNow makes every pack free. '
+            'Must be false for any public build.',
+    ];
+
 /// [canUsePack] over a set of active packs: a pack already in the
 /// active set stays usable if an entitlement lapses, so a
 /// subscription ending mid-care never strands logged data behind a
