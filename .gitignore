@@ -48,3 +48,15 @@ app.*.map.json
 key.properties
 *.jks
 *.keystore
+
+# Editor backup copies (fresh-look audit 2026-12-04): these pile up
+# in lib/ and test/ and confuse every reader of the tree. Never
+# commit them; delete freely.
+*.bak*
+*.pre-*
+
+# AI / editor tool working folders
+.cursor/
+.qwen/
+.scratch/
+.android-studio/
