@@ -15,14 +15,14 @@ import 'package:zebra_guardian/features/log/symptom_log_page.dart';
 /// part of the next PC build's test run.
 void main() {
   Finder fieldByLabel(String label) => find.byWidgetPredicate(
-        (w) => w is TextField && w.decoration?.labelText == label,
-      );
+    (w) => w is TextField && w.decoration?.labelText == label,
+  );
 
   // Several sections share the label "Notes (optional)"; the hint is
   // unique per section, so notes fields are found by hint.
   Finder fieldByHint(String hint) => find.byWidgetPredicate(
-        (w) => w is TextField && w.decoration?.hintText == hint,
-      );
+    (w) => w is TextField && w.decoration?.hintText == hint,
+  );
 
   Future<void> scrollTo(WidgetTester tester, Finder finder) async {
     await tester.scrollUntilVisible(
@@ -33,8 +33,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a symptom that is not listed can be logged in own words',
-      (tester) async {
+  testWidgets('a symptom that is not listed can be logged in own words', (
+    tester,
+  ) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);
@@ -75,6 +76,12 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Log symptom'));
     await tester.pumpAndSettle();
 
+    // The save confirms with the recorded-entry dialog
+    // (2026-12-04); dismiss it before scrolling the page again.
+    expect(find.text('Symptom recorded'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
     final symptoms = await repository.symptoms();
     expect(symptoms, hasLength(1));
     expect(symptoms.single.symptom, 'ringing in my ears');
@@ -88,8 +95,9 @@ void main() {
     // toward the end of a list, so jump back to the top first —
     // then scroll down to it: the feeling-well button (2026-12-04)
     // pushed it just past the first built window.
-    final scrollableState =
-        tester.state<ScrollableState>(find.byType(Scrollable).first);
+    final scrollableState = tester.state<ScrollableState>(
+      find.byType(Scrollable).first,
+    );
     scrollableState.position.jumpTo(0);
     await tester.pumpAndSettle();
     await scrollTo(tester, find.text('Symptoms you have logged before'));
@@ -105,8 +113,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   });
 
-  testWidgets('meal and medication logs keep their free-text notes',
-      (tester) async {
+  testWidgets('meal and medication logs keep their free-text notes', (
+    tester,
+  ) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);

@@ -75,8 +75,10 @@ void main() {
       expect(AppStrings.es.pantryFacets.first, 'Todo');
       expect(AppStrings.es.safeListTitle, 'Con tu confianza');
       expect(AppStrings.es.trustThisProduct, 'Confío en este producto');
-      expect(AppStrings.es.cameraUnsupported,
-          isNot(AppStrings.en.cameraUnsupported));
+      expect(
+        AppStrings.es.cameraUnsupported,
+        isNot(AppStrings.en.cameraUnsupported),
+      );
       // v17: the import card opens the universal import, so the
       // label is the records door, not the MyChart name.
       expect(AppStrings.es.importFromMychart, 'Importar registros');
@@ -93,8 +95,11 @@ void main() {
           expect(label, isNotEmpty, reason: '${pack.id} factor label');
         }
         for (final category in pack.triggerCategories) {
-          expect(category.nameEs, isNotEmpty,
-              reason: '${pack.id} category name');
+          expect(
+            category.nameEs,
+            isNotEmpty,
+            reason: '${pack.id} category name',
+          );
           expect(
             category.triggersEs,
             hasLength(category.triggers.length),
@@ -114,19 +119,14 @@ void main() {
       expect(AppLanguage.fromStorage('es'), AppLanguage.spanish);
       expect(AppLanguage.fromStorage('en'), AppLanguage.english);
       expect(AppLanguage.fromStorage(null), AppLanguage.english);
-      expect(
-        AppLanguage.fromPlatform(const Locale('es')),
-        AppLanguage.spanish,
-      );
-      expect(
-        AppLanguage.fromPlatform(const Locale('fr')),
-        AppLanguage.english,
-      );
+      expect(AppLanguage.fromPlatform(const Locale('es')), AppLanguage.spanish);
+      expect(AppLanguage.fromPlatform(const Locale('fr')), AppLanguage.english);
     });
   });
 
-  testWidgets('Spanish Log page shows Spanish chips but saves canonical',
-      (tester) async {
+  testWidgets('Spanish Log page shows Spanish chips but saves canonical', (
+    tester,
+  ) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);
@@ -171,8 +171,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   });
 
-  testWidgets('Spanish Pantry shows Spanish chrome and the safe list',
-      (tester) async {
+  testWidgets('Spanish Pantry shows Spanish chrome and the safe list', (
+    tester,
+  ) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);
@@ -219,8 +220,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   });
 
-  testWidgets('Spanish Log shows Spanish factor chips from pack data',
-      (tester) async {
+  testWidgets('Spanish Log shows Spanish factor chips from pack data', (
+    tester,
+  ) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);
@@ -274,16 +276,30 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save check-in'));
     await tester.pumpAndSettle();
 
+    // The save confirms with the recorded-entry dialog
+    // (2026-12-04); Done dismisses it and the page pops. A single
+    // pump only: this harness hosts the page as the root, so the
+    // page's own pop cannot complete — pumpAndSettle would spin
+    // on it. The unmount at the end lets the page's drift cleanup
+    // timer fire inside the test.
+    expect(find.text('Symptom recorded'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+
     final symptoms = await repository.symptoms();
     expect(symptoms, hasLength(1));
     expect(symptoms.single.symptom, 'Feeling bad');
     // Picking "Bad" pre-sets severity to Strong (4 of 5).
     expect(symptoms.single.severity, 4);
     expect(symptoms.single.notes, contains('Check-in: Feeling bad'));
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 100));
   });
 
-  testWidgets('flare check-in logs one entry per picked symptom',
-      (tester) async {
+  testWidgets('flare check-in logs one entry per picked symptom', (
+    tester,
+  ) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);
@@ -313,31 +329,44 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save check-in'));
     await tester.pumpAndSettle();
 
+    // The save confirms with the recorded-entry dialog
+    // (2026-12-04); Done dismisses it and the page pops. A single
+    // pump only: this harness hosts the page as the root, so the
+    // page's own pop cannot complete — pumpAndSettle would spin
+    // on it. The unmount at the end lets the page's drift cleanup
+    // timer fire inside the test.
+    expect(find.text('Symptom recorded'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+
     final symptoms = await repository.symptoms();
     // One entry per remaining symptom (order between simultaneous
     // entries is not a contract), each carrying the check-in's
     // severity and note.
     expect(symptoms, hasLength(2));
-    expect(
-      symptoms.map((e) => e.symptom).toSet(),
-      {'Bloating', 'Abdominal pain'},
-    );
+    expect(symptoms.map((e) => e.symptom).toSet(), {
+      'Bloating',
+      'Abdominal pain',
+    });
     expect(symptoms.every((e) => e.severity == 3), isTrue);
-    expect(
-      symptoms.every((e) => e.notes.contains('Check-in:')),
-      isTrue,
-    );
+    expect(symptoms.every((e) => e.notes.contains('Check-in:')), isTrue);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 100));
   });
 
-  testWidgets('guided mode walks the log types one page at a time',
-      (tester) async {
+  testWidgets('guided mode walks the log types one page at a time', (
+    tester,
+  ) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);
     await repository.setSetting('guided_mode', 'true');
 
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: LogHubPage(repository: repository))),
+      MaterialApp(
+        home: Scaffold(body: LogHubPage(repository: repository)),
+      ),
     );
     await tester.pumpAndSettle();
 

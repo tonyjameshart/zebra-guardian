@@ -120,6 +120,17 @@ class AppStrings {
     required this.markAllDueTakenAction,
     required this.feelingWellAction,
     required this.feelingWellLogged,
+    required this.symptomSavedTitle,
+    required this.symptomSaveFailedTitle,
+    required this.viewLogReportAction,
+    required this.doneAction,
+    required this.symptomReportTitle,
+    required this.symptomReportEmpty,
+    required this.sourceManualLabel,
+    required this.sourceFeelingWellLabel,
+    required this.severityNoneWord,
+    required this.reportPreviousDay,
+    required this.reportNextDay,
     required this.skipAction,
     required this.takenState,
     required this.skippedState,
@@ -207,6 +218,8 @@ class AppStrings {
     required this.quickNoteMedNameNeeded,
     required this.quickNoteSave,
     required this.quickNoteNothingToSave,
+    required this.quickNoteUnrecognizedTitle,
+    required this.quickNoteSaveAsWrittenAction,
     required this.quickNoteWhen,
     required this.quickNoteMealType,
     required this.quickNoteMedLate,
@@ -666,6 +679,17 @@ class AppStrings {
   final String markAllDueTakenAction;
   final String feelingWellAction;
   final String feelingWellLogged;
+  final String symptomSavedTitle;
+  final String symptomSaveFailedTitle;
+  final String viewLogReportAction;
+  final String doneAction;
+  final String symptomReportTitle;
+  final String symptomReportEmpty;
+  final String sourceManualLabel;
+  final String sourceFeelingWellLabel;
+  final String severityNoneWord;
+  final String reportPreviousDay;
+  final String reportNextDay;
   final String skipAction;
   final String takenState;
   final String skippedState;
@@ -764,6 +788,8 @@ class AppStrings {
   final String quickNoteMedNameNeeded;
   final String quickNoteSave;
   final String quickNoteNothingToSave;
+  final String quickNoteUnrecognizedTitle;
+  final String quickNoteSaveAsWrittenAction;
   final String quickNoteWhen;
   final String quickNoteMealType;
   final String quickNoteMedLate;
@@ -1375,6 +1401,61 @@ class AppStrings {
   String checkInSaved(String feeling) =>
       isSpanish ? 'Registro guardado: $feeling' : 'Check-in saved: $feeling';
 
+  /// The save-failure message (2026-12-04): plain about what
+  /// happened, with the app's reported reason attached. Wording
+  /// covers a partial multi-entry save too — it says the save did
+  /// not finish, never that nothing was saved.
+  String symptomSaveFailedMessage(String reason) => isSpanish
+      ? 'El guardado no se completó. La aplicación informó: $reason'
+      : 'The save did not finish. The app reported: $reason';
+
+  /// The Quick Note never-vanish dialog (2026-12-04): the exact
+  /// words heard, and the save-as-written offer.
+  String quickNoteUnrecognizedBody(String text) => isSpanish
+      ? 'Escuché: "$text". Nada coincidió con un síntoma, una comida '
+            'o un medicamento conocidos, así que todavía no se guardó '
+            'nada. Puedes guardarlo como un síntoma, exactamente como '
+            'está escrito.'
+      : 'I heard: "$text". Nothing in it matched a known symptom, '
+            'meal, or medication, so nothing has been saved yet. You '
+            'can save it as a symptom, exactly as written.';
+
+  /// The symptom log report's day header ("Dec 4, 2026" /
+  /// "4 de dic de 2026").
+  String reportDayLabel(DateTime day) {
+    const monthsEn = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sept',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    const monthsEs = [
+      'ene',
+      'feb',
+      'mar',
+      'abr',
+      'may',
+      'jun',
+      'jul',
+      'ago',
+      'sept',
+      'oct',
+      'nov',
+      'dic',
+    ];
+    return isSpanish
+        ? '${day.day} de ${monthsEs[day.month - 1]} de ${day.year}'
+        : '${monthsEn[day.month - 1]} ${day.day}, ${day.year}';
+  }
+
   String guidedStep(int step, int total) =>
       isSpanish ? 'Paso $step de $total' : 'Step $step of $total';
 
@@ -1733,6 +1814,17 @@ class AppStrings {
     markAllDueTakenAction: 'Mark all due as taken',
     feelingWellAction: 'Feeling well — no symptoms',
     feelingWellLogged: 'Logged: feeling well, no symptoms.',
+    symptomSavedTitle: 'Symptom recorded',
+    symptomSaveFailedTitle: 'The symptom was not recorded',
+    viewLogReportAction: 'View log report',
+    doneAction: 'Done',
+    symptomReportTitle: 'Symptom log report',
+    symptomReportEmpty: 'No symptoms recorded for this day.',
+    sourceManualLabel: 'Symptom log',
+    sourceFeelingWellLabel: 'Feeling well',
+    severityNoneWord: 'None',
+    reportPreviousDay: 'Previous day',
+    reportNextDay: 'Next day',
     skipAction: 'Skip',
     takenState: 'Taken',
     skippedState: 'Skipped',
@@ -1843,6 +1935,8 @@ class AppStrings {
     quickNoteMedNameNeeded: 'Add a medication name to save that one.',
     quickNoteSave: 'Save Quick Note',
     quickNoteNothingToSave: 'Nothing to save yet.',
+    quickNoteUnrecognizedTitle: "I didn't recognize that",
+    quickNoteSaveAsWrittenAction: 'Save as written',
     quickNoteWhen: 'When',
     quickNoteMealType: 'Meal type',
     quickNoteMedLate: 'Late',
@@ -2510,6 +2604,17 @@ class AppStrings {
     markAllDueTakenAction: 'Marcar todas las debidas como tomadas',
     feelingWellAction: 'Me siento bien — sin síntomas',
     feelingWellLogged: 'Registrado: me siento bien, sin síntomas.',
+    symptomSavedTitle: 'Síntoma registrado',
+    symptomSaveFailedTitle: 'El síntoma no se registró',
+    viewLogReportAction: 'Ver el informe del registro',
+    doneAction: 'Listo',
+    symptomReportTitle: 'Informe del registro de síntomas',
+    symptomReportEmpty: 'No se registraron síntomas en este día.',
+    sourceManualLabel: 'Registro de síntomas',
+    sourceFeelingWellLabel: 'Me siento bien',
+    severityNoneWord: 'Ninguna',
+    reportPreviousDay: 'Día anterior',
+    reportNextDay: 'Día siguiente',
     skipAction: 'Omitir',
     takenState: 'Tomado',
     skippedState: 'Omitido',
@@ -2622,10 +2727,11 @@ class AppStrings {
         'arriba y no se guardó nada.',
     quickNoteSeverityHint: 'Toca un síntoma para cambiar su gravedad.',
     quickNoteMedName: 'Nombre del medicamento',
-    quickNoteMedNameNeeded:
-        'Añade el nombre del medicamento para guardar ese.',
+    quickNoteMedNameNeeded: 'Añade el nombre del medicamento para guardar ese.',
     quickNoteSave: 'Guardar nota rápida',
     quickNoteNothingToSave: 'Aún no hay nada que guardar.',
+    quickNoteUnrecognizedTitle: 'No reconocí eso',
+    quickNoteSaveAsWrittenAction: 'Guardar tal cual',
     quickNoteWhen: 'Cuándo',
     quickNoteMealType: 'Tipo de comida',
     quickNoteMedLate: 'Tarde',

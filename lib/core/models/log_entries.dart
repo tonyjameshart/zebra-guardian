@@ -14,6 +14,49 @@ library;
 /// day was recorded.
 const String kFeelingWellSymptom = 'Feeling well';
 
+/// Where a symptom entry came from, derived from the stored entry
+/// itself (no schema change, so every entry ever logged classifies
+/// the same way): the feeling-well entry by its canonical name,
+/// a flare check-in by the canonical 'Check-in: ' prefix it writes
+/// into its notes, and everything else the symptom log page (typed
+/// or tapped by hand). The symptom log report (2026-12-04) labels
+/// each entry with its source so what was recorded can be checked
+/// against what was entered.
+enum SymptomEntrySource { manual, checkIn, feelingWell }
+
+/// Classifies [entry] by source. The feeling-well test runs first:
+/// a feeling-well check-in carries BOTH marks (the canonical name
+/// and a 'Check-in: ' note), and it is a feeling-well log.
+SymptomEntrySource symptomEntrySource(SymptomEntry entry) {
+  if (entry.symptom == kFeelingWellSymptom) {
+    return SymptomEntrySource.feelingWell;
+  }
+  if (entry.notes.startsWith('Check-in: ')) {
+    return SymptomEntrySource.checkIn;
+  }
+  return SymptomEntrySource.manual;
+}
+
+/// The entries recorded on [day] (local calendar day), oldest
+/// first — the per-day symptom log report's rows, in the order
+/// they were recorded.
+List<SymptomEntry> symptomEntriesForDay(
+  List<SymptomEntry> entries,
+  DateTime day,
+) {
+  final result =
+      entries
+          .where(
+            (e) =>
+                e.timestamp.year == day.year &&
+                e.timestamp.month == day.month &&
+                e.timestamp.day == day.day,
+          )
+          .toList()
+        ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+  return result;
+}
+
 class SymptomEntry {
   const SymptomEntry({
     required this.id,
@@ -38,22 +81,22 @@ class SymptomEntry {
   final String? photoId;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'symptom': symptom,
-        'severity': severity,
-        'notes': notes,
-        'photoId': photoId,
-      };
+    'id': id,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'symptom': symptom,
+    'severity': severity,
+    'notes': notes,
+    'photoId': photoId,
+  };
 
   factory SymptomEntry.fromJson(Map<String, dynamic> json) => SymptomEntry(
-        id: json['id'] as String,
-        timestamp: DateTime.parse(json['timestamp'] as String),
-        symptom: json['symptom'] as String,
-        severity: json['severity'] as int,
-        notes: (json['notes'] as String?) ?? '',
-        photoId: json['photoId'] as String?,
-      );
+    id: json['id'] as String,
+    timestamp: DateTime.parse(json['timestamp'] as String),
+    symptom: json['symptom'] as String,
+    severity: json['severity'] as int,
+    notes: (json['notes'] as String?) ?? '',
+    photoId: json['photoId'] as String?,
+  );
 }
 
 class MealEntry {
@@ -82,26 +125,26 @@ class MealEntry {
   final String? photoId;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'mealType': mealType,
-        'foods': foods,
-        'glutenFree': glutenFree,
-        'ateOut': ateOut,
-        'notes': notes,
-        'photoId': photoId,
-      };
+    'id': id,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'mealType': mealType,
+    'foods': foods,
+    'glutenFree': glutenFree,
+    'ateOut': ateOut,
+    'notes': notes,
+    'photoId': photoId,
+  };
 
   factory MealEntry.fromJson(Map<String, dynamic> json) => MealEntry(
-        id: json['id'] as String,
-        timestamp: DateTime.parse(json['timestamp'] as String),
-        mealType: json['mealType'] as String,
-        foods: (json['foods'] as List).cast<String>(),
-        glutenFree: json['glutenFree'] as bool,
-        ateOut: json['ateOut'] as bool,
-        notes: (json['notes'] as String?) ?? '',
-        photoId: json['photoId'] as String?,
-      );
+    id: json['id'] as String,
+    timestamp: DateTime.parse(json['timestamp'] as String),
+    mealType: json['mealType'] as String,
+    foods: (json['foods'] as List).cast<String>(),
+    glutenFree: json['glutenFree'] as bool,
+    ateOut: json['ateOut'] as bool,
+    notes: (json['notes'] as String?) ?? '',
+    photoId: json['photoId'] as String?,
+  );
 }
 
 /// A vitals reading: heart rate and blood pressure captured with the
@@ -148,26 +191,26 @@ class VitalsEntry {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'position': position,
-        'heartRate': heartRate,
-        'systolic': systolic,
-        'diastolic': diastolic,
-        'notes': notes,
-        'photoId': photoId,
-      };
+    'id': id,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'position': position,
+    'heartRate': heartRate,
+    'systolic': systolic,
+    'diastolic': diastolic,
+    'notes': notes,
+    'photoId': photoId,
+  };
 
   factory VitalsEntry.fromJson(Map<String, dynamic> json) => VitalsEntry(
-        id: json['id'] as String,
-        timestamp: DateTime.parse(json['timestamp'] as String),
-        position: (json['position'] as String?) ?? 'Sitting',
-        heartRate: json['heartRate'] as int?,
-        systolic: json['systolic'] as int?,
-        diastolic: json['diastolic'] as int?,
-        notes: (json['notes'] as String?) ?? '',
-        photoId: json['photoId'] as String?,
-      );
+    id: json['id'] as String,
+    timestamp: DateTime.parse(json['timestamp'] as String),
+    position: (json['position'] as String?) ?? 'Sitting',
+    heartRate: json['heartRate'] as int?,
+    systolic: json['systolic'] as int?,
+    diastolic: json['diastolic'] as int?,
+    notes: (json['notes'] as String?) ?? '',
+    photoId: json['photoId'] as String?,
+  );
 }
 
 class MedicationEntry {
@@ -196,14 +239,14 @@ class MedicationEntry {
   final String? photoId;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'timestamp': timestamp.toUtc().toIso8601String(),
-        'name': name,
-        'dose': dose,
-        'notes': notes,
-        'status': status,
-        'photoId': photoId,
-      };
+    'id': id,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'name': name,
+    'dose': dose,
+    'notes': notes,
+    'status': status,
+    'photoId': photoId,
+  };
 
   factory MedicationEntry.fromJson(Map<String, dynamic> json) =>
       MedicationEntry(

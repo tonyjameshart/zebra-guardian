@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
+import '../../core/models/log_entries.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../packs/condition_pack.dart';
@@ -11,6 +12,7 @@ import '../voice/speech_service.dart';
 import '../voice/voice_text_field.dart';
 import 'conversational_capture_parser.dart';
 import 'log_shared.dart';
+import 'symptom_log_report_page.dart';
 
 /// The parser's 10-point severity mapped onto the app's 1-5
 /// severity scale: ceil(value / 2), clamped to 1-5. 7/10 becomes 4,
@@ -186,6 +188,12 @@ class _QuickNotePageState extends State<QuickNotePage> {
   bool get _hasAnythingToSave =>
       _symptoms.isNotEmpty || _mealFoods != null || _medAction != null;
 
+  /// Save is also live when the field holds words the parser
+  /// could not match (2026-12-04): those words get the
+  /// save-as-written offer instead of a dead button.
+  bool get _canSave =>
+      _hasAnythingToSave || _noteController.text.trim().isNotEmpty;
+
   /// Live parse: runs on every text change, but the page rebuilds
   /// only when the derived chip state actually changes, so typing
   /// does not rebuild the form per character (v17 keystroke rule).
@@ -198,7 +206,8 @@ class _QuickNotePageState extends State<QuickNotePage> {
     final nextSymptoms = <_SymptomChipState>[];
     for (final parsed in result.symptoms) {
       if (_removedSymptoms.contains(parsed.name)) continue;
-      final severity = _severityOverrides[parsed.name] ??
+      final severity =
+          _severityOverrides[parsed.name] ??
           (parsed.severity == null
               ? 3
               : quickNoteSeverityToAppScale(parsed.severity!));
@@ -217,8 +226,9 @@ class _QuickNotePageState extends State<QuickNotePage> {
 
     final hasMed = result.medicationAction != null;
     if (!hasMed) _medRemoved = false;
-    final nextMedAction =
-        hasMed && !_medRemoved ? result.medicationAction : null;
+    final nextMedAction = hasMed && !_medRemoved
+        ? result.medicationAction
+        : null;
 
     final nextKey = _chipKey(
       nextSymptoms,
@@ -254,8 +264,9 @@ class _QuickNotePageState extends State<QuickNotePage> {
     String? timeContext,
     bool needsReview,
   ) {
-    final symptomPart =
-        symptoms.map((s) => '${s.name}:${s.severity}').join(',');
+    final symptomPart = symptoms
+        .map((s) => '${s.name}:${s.severity}')
+        .join(',');
     return '$symptomPart|${mealFoods?.join(',')}|$mealType|'
         '$medAction|$timeContext|$needsReview';
   }
@@ -281,10 +292,91 @@ class _QuickNotePageState extends State<QuickNotePage> {
     return words[0].toUpperCase() + words.substring(1);
   }
 
+  /// The never-vanish confirmation (2026-12-04): shows the user
+  /// the exact words that were heard when the parser matched
+  /// nothing, and offers to save them as a symptom as written.
+  Future<bool?> _confirmSaveAsWritten(String heard) {
+    final s = context.strings;
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(s.quickNoteUnrecognizedTitle),
+        content: Text(s.quickNoteUnrecognizedBody(heard)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(s.cancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(s.quickNoteSaveAsWrittenAction),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The recorded-entry confirmation (2026-12-04), shared with
+  /// the symptom and check-in pages: shows exactly what was
+  /// saved, and offers the day's log report.
+  Future<void> _showSaved(List<SymptomEntry> entries) async {
+    final viewReport = await showSymptomSavedDialog(context, entries: entries);
+    if (viewReport == true && mounted) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SymptomLogReportPage(
+            repository: widget.repository,
+            day: entries.first.timestamp,
+          ),
+        ),
+      );
+    }
+  }
+
+  /// The post-save reset both save paths share: clear the fields
+  /// and the confirm-chip state.
+  void _clearAfterSave() {
+    _noteController.clear();
+    _medNameController.clear();
+    setState(() {
+      _removedSymptoms.clear();
+      _severityOverrides.clear();
+      _mealRemoved = false;
+      _medRemoved = false;
+      _glutenFree = true;
+      _ateOut = false;
+    });
+  }
+
   Future<void> _save() async {
     final s = context.strings;
     if (!_hasAnythingToSave) {
-      showLogSnack(context, s.quickNoteNothingToSave);
+      final heard = _noteController.text.trim();
+      if (heard.isEmpty) {
+        showLogSnack(context, s.quickNoteNothingToSave);
+        return;
+      }
+      // Never vanish (2026-12-04): the parser matched nothing in
+      // the user's words. The old flow left Save disabled and the
+      // words had nowhere to go — a dictated "heartburn"
+      // disappeared exactly this way. Now the user sees what was
+      // heard and can save it as a symptom exactly as written;
+      // cancelling keeps the text in the field for editing.
+      final saveAsWritten = await _confirmSaveAsWritten(heard);
+      if (saveAsWritten != true || !mounted) return;
+      try {
+        final entry = await widget.repository.logSymptom(
+          symptom: heard,
+          severity: 3,
+          notes: heard,
+        );
+        if (!mounted) return;
+        _clearAfterSave();
+        await _showSaved([entry]);
+      } catch (e) {
+        if (!mounted) return;
+        await showSymptomSaveErrorDialog(context, '$e');
+      }
       return;
     }
     if (_medAction != null && _medNameController.text.trim().isEmpty) {
@@ -296,45 +388,54 @@ class _QuickNotePageState extends State<QuickNotePage> {
     // words the user actually said travel with the log.
     final notes = _noteController.text.trim();
     var saved = 0;
-    for (final symptom in _symptoms) {
-      await repo.logSymptom(
-        symptom: symptom.name,
-        severity: symptom.severity,
-        notes: notes,
-      );
-      saved++;
-    }
-    if (_mealFoods != null) {
-      await repo.logMeal(
-        mealType: _mealType,
-        foods: _mealFoods!,
-        glutenFree: _glutenFree,
-        ateOut: _ateOut,
-        notes: notes,
-      );
-      saved++;
-    }
-    if (_medAction != null) {
-      await repo.logMedication(
-        name: _medNameController.text.trim(),
-        dose: '',
-        status: quickNoteMedicationStatus(_medAction!),
-        notes: notes,
-      );
-      saved++;
+    final savedSymptoms = <SymptomEntry>[];
+    // A failure shows its reason (2026-12-04) instead of leaving
+    // the note half-saved with no message.
+    try {
+      for (final symptom in _symptoms) {
+        savedSymptoms.add(
+          await repo.logSymptom(
+            symptom: symptom.name,
+            severity: symptom.severity,
+            notes: notes,
+          ),
+        );
+        saved++;
+      }
+      if (_mealFoods != null) {
+        await repo.logMeal(
+          mealType: _mealType,
+          foods: _mealFoods!,
+          glutenFree: _glutenFree,
+          ateOut: _ateOut,
+          notes: notes,
+        );
+        saved++;
+      }
+      if (_medAction != null) {
+        await repo.logMedication(
+          name: _medNameController.text.trim(),
+          dose: '',
+          status: quickNoteMedicationStatus(_medAction!),
+          notes: notes,
+        );
+        saved++;
+      }
+    } catch (e) {
+      if (!mounted) return;
+      await showSymptomSaveErrorDialog(context, '$e');
+      return;
     }
     if (!mounted) return;
-    showLogSnack(context, s.quickNoteSaved(saved));
-    _noteController.clear();
-    _medNameController.clear();
-    setState(() {
-      _removedSymptoms.clear();
-      _severityOverrides.clear();
-      _mealRemoved = false;
-      _medRemoved = false;
-      _glutenFree = true;
-      _ateOut = false;
-    });
+    _clearAfterSave();
+    // Symptom saves confirm with the recorded-entry dialog
+    // (2026-12-04); a meal/medication-only note keeps the count
+    // snackbar.
+    if (savedSymptoms.isNotEmpty) {
+      await _showSaved(savedSymptoms);
+    } else {
+      showLogSnack(context, s.quickNoteSaved(saved));
+    }
   }
 
   @override
@@ -449,9 +550,8 @@ class _QuickNotePageState extends State<QuickNotePage> {
                           child: Text(s.mealTypes[i]),
                         ),
                     ],
-                    onChanged: (value) => setState(
-                      () => _mealType = value ?? _mealType,
-                    ),
+                    onChanged: (value) =>
+                        setState(() => _mealType = value ?? _mealType),
                   ),
                 ],
               ),
@@ -494,7 +594,7 @@ class _QuickNotePageState extends State<QuickNotePage> {
             ],
           ],
           FilledButton(
-            onPressed: _hasAnythingToSave ? _save : null,
+            onPressed: _canSave ? _save : null,
             style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
             child: Text(s.quickNoteSave),
           ),
@@ -528,10 +628,7 @@ class _SpanishRecognizerCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.warning_amber,
-            color: theme.colorScheme.onErrorContainer,
-          ),
+          Icon(Icons.warning_amber, color: theme.colorScheme.onErrorContainer),
           const SizedBox(width: 8),
           Expanded(
             child: Column(

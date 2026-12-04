@@ -49,6 +49,14 @@ final Map<String, String> symptomMap = {
   'constipation': 'constipation',
   'indigestion': 'indigestion',
   'acid reflux': 'acid_reflux',
+  // The lay word for acid reflux — the term people actually say
+  // into the microphone. It was missing, so a dictated "heartburn"
+  // matched nothing and the Quick Note discarded it (owner report,
+  // 2026-12-04). 'heart burn' is the common speech-to-text split.
+  'heartburn': 'acid_reflux',
+  'heart burn': 'acid_reflux',
+  'acidez': 'acid_reflux',
+  'ardor de estómago': 'acid_reflux',
   'swelling': 'swelling',
   'rash': 'rash',
   'itching': 'itching',
@@ -131,9 +139,9 @@ class ParsedMeal {
 }
 
 class QuickNoteDraft {
-  final String originalText;            // ALWAYS the verbatim input
+  final String originalText; // ALWAYS the verbatim input
   final List<ParsedSymptom> symptoms;
-  final String? medicationAction;       // 'took' | 'late' | 'skipped' | 'held' | null
+  final String? medicationAction; // 'took' | 'late' | 'skipped' | 'held' | null
   final ParsedMeal? meal;
   final List<String> factors;
   final String? timeContext;
@@ -221,7 +229,9 @@ final RegExp timePhraseRegex = RegExp(
   caseSensitive: false,
 );
 
-final RegExp numericSeverityRegex = RegExp(r'(\d{1,2})\s*/\s*10|(\d{1,2})\s+out of\s+10');
+final RegExp numericSeverityRegex = RegExp(
+  r'(\d{1,2})\s*/\s*10|(\d{1,2})\s+out of\s+10',
+);
 
 final RegExp severityWordRegex = RegExp(
   r'\b(mild|moderate|severe|leve|moderado|severo|grave)\b',
@@ -272,7 +282,10 @@ QuickNoteDraft parseQuickNote(String text) {
   // Find all symptom matches with positions
   final List<Match> symptomMatches = [];
   for (final entry in symptomMap.entries) {
-    final RegExp regExp = RegExp(r'\b' + entry.key + r'\b', caseSensitive: false);
+    final RegExp regExp = RegExp(
+      r'\b' + entry.key + r'\b',
+      caseSensitive: false,
+    );
     final Iterable<Match> matches = regExp.allMatches(text);
     for (final match in matches) {
       symptomMatches.add(match);
@@ -369,7 +382,9 @@ QuickNoteDraft parseQuickNote(String text) {
     // Search for numeric severity in afterWindow
     final Match? numericMatch = numericSeverityRegex.firstMatch(afterWindow);
     if (numericMatch != null) {
-      severity = int.tryParse(numericMatch.group(1) ?? numericMatch.group(2) ?? '');
+      severity = int.tryParse(
+        numericMatch.group(1) ?? numericMatch.group(2) ?? '',
+      );
     }
 
     // If not found, search for word severity in beforeWindow first, then afterWindow

@@ -15,6 +15,7 @@ import '../voice/voice_text_field.dart';
 import 'log_flow.dart';
 import 'log_shared.dart';
 import 'photo_attach_field.dart';
+import 'symptom_log_report_page.dart';
 
 /// Log a symptom: pick from the pack's chips (or type your own),
 /// rate severity, add factors, save. One of the four per-type log
@@ -51,10 +52,8 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
   final Set<String> _factors = {};
   final TextEditingController _customSymptomController =
       TextEditingController();
-  final TextEditingController _customFactorController =
-      TextEditingController();
-  final TextEditingController _symptomNotesController =
-      TextEditingController();
+  final TextEditingController _customFactorController = TextEditingController();
+  final TextEditingController _symptomNotesController = TextEditingController();
   List<SymptomEntry> _symptomHistory = const [];
   StreamSubscription<List<SymptomEntry>>? _symptomsSub;
 
@@ -184,14 +183,39 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
   /// [kFeelingWellSymptom] entry at severity 0 ("none"), so the
   /// day shows in history and counts toward logging streaks
   /// without ever reading as a symptom to patterns or reports.
+  /// The save confirms with the recorded-entry dialog and a
+  /// failure shows its reason (2026-12-04 fix): the old snackbar-
+  /// only feedback left "did it save?" unanswerable, and an
+  /// unhandled throw left no trace at all.
   Future<void> _saveFeelingWell() async {
-    await widget.repository.logSymptom(
-      symptom: kFeelingWellSymptom,
-      severity: 0,
-    );
-    if (!mounted) return;
-    showLogSnack(context, context.strings.feelingWellLogged);
-    setState(() => _restAfterSave = false);
+    try {
+      final entry = await widget.repository.logSymptom(
+        symptom: kFeelingWellSymptom,
+        severity: 0,
+      );
+      if (!mounted) return;
+      setState(() => _restAfterSave = false);
+      await _showSaved([entry]);
+    } catch (e) {
+      if (!mounted) return;
+      await showSymptomSaveErrorDialog(context, '$e');
+    }
+  }
+
+  /// The recorded-entry confirmation (2026-12-04): shows exactly
+  /// what was saved, and offers the day's log report.
+  Future<void> _showSaved(List<SymptomEntry> entries) async {
+    final viewReport = await showSymptomSavedDialog(context, entries: entries);
+    if (viewReport == true && mounted) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SymptomLogReportPage(
+            repository: widget.repository,
+            day: entries.first.timestamp,
+          ),
+        ),
+      );
+    }
   }
 
   void _addCustomFactor() {
@@ -214,24 +238,32 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
       if (factors.isNotEmpty) 'Factors: ${factors.join(', ')}',
       if (extra.isNotEmpty) extra,
     ].join('; ');
-    await repo.logSymptom(
-      symptom: symptom,
-      severity: _severity,
-      notes: notes,
-      photoId: await storePendingLogPhoto(repo, _symptomPhotoBytes),
-    );
-    if (!mounted) return;
-    final message = context.strings.symptomLogged(symptom, _severity);
-    // showLogSnack announces as well as showing (2026-11-09).
-    showLogSnack(context, message);
-    setState(() {
-      _restAfterSave = savedSeverity >= 3;
-      _symptom = null;
-      _factors.clear();
-      _customSymptomController.clear();
-      _symptomNotesController.clear();
-      _symptomPhotoBytes = null;
-    });
+    // The save confirms with the recorded-entry dialog and a
+    // failure shows its reason (2026-12-04 fix). Before this, the
+    // only feedback was a 4-second snackbar, and any throw — the
+    // photo store runs before the insert — dropped the entry
+    // silently: no record, no message.
+    try {
+      final entry = await repo.logSymptom(
+        symptom: symptom,
+        severity: _severity,
+        notes: notes,
+        photoId: await storePendingLogPhoto(repo, _symptomPhotoBytes),
+      );
+      if (!mounted) return;
+      setState(() {
+        _restAfterSave = savedSeverity >= 3;
+        _symptom = null;
+        _factors.clear();
+        _customSymptomController.clear();
+        _symptomNotesController.clear();
+        _symptomPhotoBytes = null;
+      });
+      await _showSaved([entry]);
+    } catch (e) {
+      if (!mounted) return;
+      await showSymptomSaveErrorDialog(context, '$e');
+    }
   }
 
   /// Factor chips for the symptom log: the merged factors of all
@@ -274,7 +306,25 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
     final theme = Theme.of(context);
     final spanish = context.appLanguage == AppLanguage.spanish;
     return Scaffold(
-      appBar: AppBar(title: Text(s.logASymptom)),
+      appBar: AppBar(
+        title: Text(s.logASymptom),
+        actions: [
+          // The per-day symptom log report (2026-12-04): what was
+          // actually recorded, readable back any time.
+          IconButton(
+            icon: const Icon(Icons.fact_check_outlined),
+            tooltip: s.symptomReportTitle,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SymptomLogReportPage(
+                  repository: widget.repository,
+                  day: DateTime.now(),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(24, 24, 24, pageBottomInset(context, 24)),
         children: [
@@ -321,7 +371,8 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
                         ? mergedSymptomLabelEs(_activeIds, symptom)
                         : symptom,
                   ),
-                  selected: _symptom == symptom &&
+                  selected:
+                      _symptom == symptom &&
                       _customSymptomController.text.trim().isEmpty,
                   onSelected: (_) => setState(() {
                     _restAfterSave = false;
@@ -343,7 +394,8 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
                   ChoiceChip(
                     avatar: const Icon(Icons.history, size: 18),
                     label: Text(symptom),
-                    selected: _symptom == symptom &&
+                    selected:
+                        _symptom == symptom &&
                         _customSymptomController.text.trim().isEmpty,
                     onSelected: (_) => setState(() {
                       _restAfterSave = false;

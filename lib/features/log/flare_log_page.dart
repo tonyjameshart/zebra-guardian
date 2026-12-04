@@ -29,7 +29,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import '../../core/a11y.dart';
 import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
 import '../../core/models/log_entries.dart';
@@ -39,7 +38,9 @@ import '../../theme.dart';
 import '../../theme/zara_alive.dart';
 import '../packs/condition_pack.dart';
 import '../voice/voice_text_field.dart';
+import 'log_shared.dart';
 import 'photo_attach_field.dart';
+import 'symptom_log_report_page.dart';
 
 class FlareLogPage extends StatefulWidget {
   const FlareLogPage({super.key, required this.repository});
@@ -138,8 +139,11 @@ class _FlareLogPageState extends State<FlareLogPage> {
   /// across all active packs (T2, scope §4.3).
   List<String> get _mergedSymptoms => mergedSymptomOptions(_activeIds);
 
-  List<String> _feelingLabels(AppStrings s) =>
-      [s.feelingOkay, s.feelingNotGreat, s.feelingBad];
+  List<String> _feelingLabels(AppStrings s) => [
+    s.feelingOkay,
+    s.feelingNotGreat,
+    s.feelingBad,
+  ];
 
   Future<void> _save(AppStrings s) async {
     // One entry per picked symptom, in the merged packs' display
@@ -157,9 +161,8 @@ class _FlareLogPageState extends State<FlareLogPage> {
     final symptomsToLog = wellCheckIn
         ? const [kFeelingWellSymptom]
         : picked.isEmpty
-            ? [_feelingSymptoms[_feeling]]
-            : picked;
-    final feelingLabel = _feelingLabels(s)[_feeling];
+        ? [_feelingSymptoms[_feeling]]
+        : picked;
     final extra = _notesController.text.trim();
     final notes = [
       // Canonical English in the stored note, whichever language
@@ -168,30 +171,48 @@ class _FlareLogPageState extends State<FlareLogPage> {
       if (extra.isNotEmpty) extra,
     ].join('; ');
     final now = DateTime.now();
-    String? photoId;
-    final bytes = _photoBytes;
-    if (bytes != null) {
-      final stored = await PhotoStore(widget.repository).savePhoto(bytes);
-      photoId = stored?.id;
+    final at = _earlierToday ? DateTime(now.year, now.month, now.day, 9) : now;
+    // The save confirms with the recorded-entry dialog and a
+    // failure shows its reason (2026-12-04 fix). Before this, the
+    // only feedback was a snackbar, and any throw in the save —
+    // photo store or insert — left the page sitting there with
+    // nothing recorded and no message at all.
+    try {
+      String? photoId;
+      final bytes = _photoBytes;
+      if (bytes != null) {
+        final stored = await PhotoStore(widget.repository).savePhoto(bytes);
+        photoId = stored?.id;
+      }
+      final saved = <SymptomEntry>[];
+      for (final symptom in symptomsToLog) {
+        saved.add(
+          await widget.repository.logSymptom(
+            symptom: symptom,
+            severity: wellCheckIn ? 0 : _severity,
+            notes: notes,
+            photoId: photoId,
+            at: at,
+          ),
+        );
+      }
+      if (!mounted) return;
+      final viewReport = await showSymptomSavedDialog(context, entries: saved);
+      if (!mounted) return;
+      if (viewReport == true) {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                SymptomLogReportPage(repository: widget.repository, day: at),
+          ),
+        );
+        if (!mounted) return;
+      }
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      await showSymptomSaveErrorDialog(context, '$e');
     }
-    final at = _earlierToday
-        ? DateTime(now.year, now.month, now.day, 9)
-        : now;
-    for (final symptom in symptomsToLog) {
-      await widget.repository.logSymptom(
-        symptom: symptom,
-        severity: wellCheckIn ? 0 : _severity,
-        notes: notes,
-        photoId: photoId,
-        at: at,
-      );
-    }
-    if (!mounted) return;
-    announceForScreenReader(context, s.checkInSaved(feelingLabel));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(s.checkInSaved(feelingLabel))),
-    );
-    Navigator.of(context).pop();
   }
 
   @override
@@ -202,7 +223,12 @@ class _FlareLogPageState extends State<FlareLogPage> {
     return Scaffold(
       appBar: AppBar(title: Text(s.flareTitle)),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, pageBottomInset(context, AppSpacing.lg)),
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.lg,
+          pageBottomInset(context, AppSpacing.lg),
+        ),
         children: [
           Text(s.howDoYouFeel, style: theme.textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.md),
@@ -265,9 +291,7 @@ class _FlareLogPageState extends State<FlareLogPage> {
               symptomLabels: [
                 for (final picked in _symptoms)
                   if (_mergedSymptoms.contains(picked))
-                    spanish
-                        ? mergedSymptomLabelEs(_activeIds, picked)
-                        : picked,
+                    spanish ? mergedSymptomLabelEs(_activeIds, picked) : picked,
               ],
               severity: _severity,
             ),
@@ -319,9 +343,7 @@ class _FlareLogPageState extends State<FlareLogPage> {
           const SizedBox(height: AppSpacing.lg),
           FilledButton(
             onPressed: () => _save(s),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 56),
-            ),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
             child: Text(s.flareSave),
           ),
         ],
@@ -355,9 +377,7 @@ class _FlareLogPageState extends State<FlareLogPage> {
             vertical: AppSpacing.md,
           ),
           decoration: BoxDecoration(
-            color: selected
-                ? tokens.terracotta
-                : scheme.surfaceContainerLowest,
+            color: selected ? tokens.terracotta : scheme.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(tokens.cardRadius),
             border: Border.all(
               color: selected ? tokens.terracotta : tokens.outline,

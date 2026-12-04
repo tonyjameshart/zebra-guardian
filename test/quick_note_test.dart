@@ -24,8 +24,7 @@ class FakeSpeechService implements SpeechInputService {
   Future<bool> start({
     required SpeechResultCallback onResult,
     required SpeechSessionEndCallback onSessionEnd,
-  }) async =>
-      false;
+  }) async => false;
 
   @override
   Future<void> stop() async {}
@@ -68,10 +67,7 @@ void main() {
       expect(quickNoteMedicationLabel(AppStrings.es, 'took'), 'Tomado');
       expect(quickNoteMedicationLabel(AppStrings.es, 'late'), 'Tarde');
       expect(quickNoteMedicationLabel(AppStrings.es, 'skipped'), 'Omitido');
-      expect(
-        quickNoteMedicationLabel(AppStrings.es, 'held'),
-        'Suspendido',
-      );
+      expect(quickNoteMedicationLabel(AppStrings.es, 'held'), 'Suspendido');
     });
   });
 
@@ -109,11 +105,12 @@ void main() {
   }
 
   Finder fieldByLabel(String label) => find.byWidgetPredicate(
-        (w) => w is TextField && w.decoration?.labelText == label,
-      );
+    (w) => w is TextField && w.decoration?.labelText == label,
+  );
 
-  testWidgets('typing a symptom shows its chip and saving logs it',
-      (tester) async {
+  testWidgets('typing a symptom shows its chip and saving logs it', (
+    tester,
+  ) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);
@@ -136,13 +133,16 @@ void main() {
     expect(symptoms.single.severity, 4);
     // The verbatim note travels with the entry.
     expect(symptoms.single.notes, 'headache 7/10');
-    expect(find.text('Quick Note saved: 1 entries'), findsOneWidget);
+    // Symptom saves confirm with the recorded-entry dialog
+    // (2026-12-04), not the old count snackbar.
+    expect(find.text('Symptom recorded'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
 
     await unmount(tester);
   });
 
-  testWidgets('a symptom with no stated severity starts at 3',
-      (tester) async {
+  testWidgets('a symptom with no stated severity starts at 3', (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);
@@ -157,17 +157,15 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('typing a meal shows its chip and saving logs it',
-      (tester) async {
+  testWidgets('typing a meal shows its chip and saving logs it', (
+    tester,
+  ) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);
 
     await pumpPage(tester, repository);
-    await tester.enterText(
-      fieldByLabel('Quick Note'),
-      'lunch: rice and beans',
-    );
+    await tester.enterText(fieldByLabel('Quick Note'), 'lunch: rice and beans');
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Lunch: rice, beans'), findsOneWidget);
@@ -185,8 +183,9 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('a medication action needs a name before it saves',
-      (tester) async {
+  testWidgets('a medication action needs a name before it saves', (
+    tester,
+  ) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);
@@ -238,10 +237,9 @@ void main() {
       of: find.textContaining('Headache'),
       matching: find.byType(InputChip),
     );
-    await tester.tap(find.descendant(
-      of: headacheChip,
-      matching: find.byIcon(Icons.clear),
-    ));
+    await tester.tap(
+      find.descendant(of: headacheChip, matching: find.byIcon(Icons.clear)),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('Headache'), findsNothing);
     expect(find.textContaining('Nausea'), findsOneWidget);
@@ -255,8 +253,9 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('an unparseable note shows its review notice, unsaved',
-      (tester) async {
+  testWidgets('an unparseable note shows its review notice, unsaved', (
+    tester,
+  ) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);
@@ -272,17 +271,27 @@ void main() {
       ),
       findsOneWidget,
     );
-    // Save is disabled with nothing to save.
-    final saveButton =
-        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save Quick Note'));
-    expect(saveButton.onPressed, isNull);
+    // Save stays live for unparsed words (2026-12-04): tapping it
+    // shows what was heard and offers save-as-written. Cancelling
+    // keeps the words unsaved — the user's call, never a silent
+    // discard.
+    final saveButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Save Quick Note'),
+    );
+    expect(saveButton.onPressed, isNotNull);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save Quick Note'));
+    await tester.pumpAndSettle();
+    expect(find.text("I didn't recognize that"), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
     expect(await repository.symptoms(), isEmpty);
 
     await unmount(tester);
   });
 
-  testWidgets('Spanish note parses and saves the same as English',
-      (tester) async {
+  testWidgets('Spanish note parses and saves the same as English', (
+    tester,
+  ) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
     addTearDown(db.close);
@@ -306,9 +315,7 @@ void main() {
     expect(find.textContaining('Dolor de cabeza'), findsOneWidget);
     expect(find.textContaining('4 · Fuerte'), findsOneWidget);
 
-    await tester.tap(
-      find.widgetWithText(FilledButton, 'Guardar nota rápida'),
-    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Guardar nota rápida'));
     await tester.pumpAndSettle();
     final symptoms = await repository.symptoms();
     expect(symptoms.length, 1);
@@ -319,8 +326,9 @@ void main() {
   });
 
   group('Spanish recognizer card', () {
-    testWidgets('shows in Spanish when no Spanish recognizer is loaded',
-        (tester) async {
+    testWidgets('shows in Spanish when no Spanish recognizer is loaded', (
+      tester,
+    ) async {
       final db = AppDatabase(NativeDatabase.memory());
       final repository = LogRepository(db);
       addTearDown(db.close);
@@ -349,8 +357,7 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('closes and stays closed for the session',
-        (tester) async {
+    testWidgets('closes and stays closed for the session', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       final repository = LogRepository(db);
       addTearDown(db.close);
@@ -385,8 +392,7 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('hidden when a Spanish recognizer is loaded',
-        (tester) async {
+    testWidgets('hidden when a Spanish recognizer is loaded', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       final repository = LogRepository(db);
       addTearDown(db.close);
