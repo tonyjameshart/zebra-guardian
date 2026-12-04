@@ -22,14 +22,13 @@ enum ReportLanguage {
   /// The single-language instances this choice renders, in order.
   /// [both] renders English first, then Spanish.
   List<ReportLanguage> get parts => switch (this) {
-        ReportLanguage.english => const [ReportLanguage.english],
-        ReportLanguage.spanish => const [ReportLanguage.spanish],
-        ReportLanguage.both => const [
-            ReportLanguage.english,
-            ReportLanguage.spanish,
-          ],
-      };
-
+    ReportLanguage.english => const [ReportLanguage.english],
+    ReportLanguage.spanish => const [ReportLanguage.spanish],
+    ReportLanguage.both => const [
+      ReportLanguage.english,
+      ReportLanguage.spanish,
+    ],
+  };
 }
 
 /// The report's fixed words in one language. Section titles are a
@@ -138,13 +137,12 @@ class ReportStrings {
   /// episodes among them, and meals.
   String digestLine(int symptoms, int episodes, int meals) => isSpanish
       ? 'Últimos 7 días: $symptoms síntomas registrados, $episodes '
-          'episodios importantes, $meals comidas registradas.'
+            'episodios importantes, $meals comidas registradas.'
       : 'Last 7 days: $symptoms symptoms logged, $episodes '
-          'significant episodes, $meals meals logged.';
+            'significant episodes, $meals meals logged.';
 
-  String digestTopLine(String summary) => isSpanish
-      ? 'Patrón principal: $summary'
-      : 'Top pattern: $summary';
+  String digestTopLine(String summary) =>
+      isSpanish ? 'Patrón principal: $summary' : 'Top pattern: $summary';
 
   /// The evidence line under a finding (v17 shown work): the counts
   /// and the confidence band, in the report's language. The finding
@@ -158,16 +156,15 @@ class ReportStrings {
     };
     return isSpanish
         ? 'Evidencia: apareció antes de ${finding.hits} de '
-            '${finding.episodes} episodios importantes ($percent%). '
-            '$band.'
+              '${finding.episodes} episodios importantes ($percent%). '
+              '$band.'
         : 'Evidence: appeared before ${finding.hits} of '
-            '${finding.episodes} significant episodes ($percent%). '
-            '$band.';
+              '${finding.episodes} significant episodes ($percent%). '
+              '$band.';
   }
 
-  String symptomsLogged(int count) => isSpanish
-      ? 'Síntomas registrados: $count'
-      : 'Symptoms logged: $count';
+  String symptomsLogged(int count) =>
+      isSpanish ? 'Síntomas registrados: $count' : 'Symptoms logged: $count';
 
   String episodesLine(int count) => isSpanish
       ? 'Episodios importantes (gravedad 3+): $count'
@@ -179,13 +176,51 @@ class ReportStrings {
   String severityOf5(int severity) =>
       isSpanish ? '$severity de 5' : '$severity of 5';
 
+  // Daily log report (2026-12-04): one day's entries as a
+  // presentable patient report, rendered through the same model
+  // and PDF as the Doctor Report. Methods rather than fields, so
+  // the two const instances above do not change.
+
+  String dailyTitle(String date) =>
+      isSpanish ? 'Informe diario: $date' : 'Daily log report: $date';
+
+  String dailyMedsTitle() => isSpanish ? 'Medicamentos' : 'Medications';
+
+  String dailyMedsLine(int taken, int skipped) => isSpanish
+      ? 'Medicamentos: $taken tomados, $skipped omitidos'
+      : 'Medications: $taken taken, $skipped skipped';
+
+  String dailyMedLine(String when, String name, String dose, bool taken) {
+    final status = isSpanish
+        ? (taken ? 'tomado' : 'omitido')
+        : (taken ? 'taken' : 'skipped');
+    final dosePart = dose.isEmpty ? '' : ' ($dose)';
+    return '$when: $name$dosePart — $status';
+  }
+
+  String dailyWellLine(bool logged) => isSpanish
+      ? 'Registro de bienestar: ${logged ? 'sí' : 'no'}'
+      : 'Feeling-well check-in: ${logged ? 'yes' : 'no'}';
+
+  String dailyVitalLine(String when, String reading, String position) =>
+      isSpanish
+      ? 'Signos vitales $when: $reading, $position'
+      : 'Vitals $when: $reading, $position';
+
+  String dailyPatternsNote() => isSpanish
+      ? 'Los patrones se calculan con el tiempo en el informe '
+            'completo para el médico; este informe enumera solo los '
+            'registros del día.'
+      : 'Patterns are computed over time in the full Doctor '
+            'Report; this daily report lists the day\'s entries only.';
+
   /// Display label for a stored medication-trial verdict.
   String yaoVerdictLabel(String verdict) => switch (verdict) {
-        EpisodeMedResponse.kVerdictHelped => yaoVerdictHelped,
-        EpisodeMedResponse.kVerdictNoEffect => yaoVerdictNoEffect,
-        EpisodeMedResponse.kVerdictWorse => yaoVerdictWorse,
-        _ => verdict,
-      };
+    EpisodeMedResponse.kVerdictHelped => yaoVerdictHelped,
+    EpisodeMedResponse.kVerdictNoEffect => yaoVerdictNoEffect,
+    EpisodeMedResponse.kVerdictWorse => yaoVerdictWorse,
+    _ => verdict,
+  };
 
   String yaoDaysLabel(int days) => isSpanish
       ? (days == 1 ? '1 día' : '$days días')
@@ -228,7 +263,8 @@ class ReportStrings {
     symptomHeader: 'Symptom',
     severityHeader: 'Severity',
     noPatterns: 'No candidate patterns detected yet.',
-    footer: 'Patterns are candidates for discussion, not a diagnosis. '
+    footer:
+        'Patterns are candidates for discussion, not a diagnosis. '
         'Generated on-device by Zebra Guardian from the patient log.',
     footerShort: 'Patterns are candidates for discussion, not a diagnosis.',
     noEntries: 'No entries logged yet',
@@ -240,7 +276,8 @@ class ReportStrings {
     confidenceStrong: 'Strong pattern so far',
     confidenceModerate: 'Moderate pattern so far',
     confidenceEarly: 'Early signal',
-    demoDataBanner: 'Demo data: generated from the modeled demo dataset, not from a real patient log.',
+    demoDataBanner:
+        'Demo data: generated from the modeled demo dataset, not from a real patient log.',
     yaoSectionTitle: 'Yao syndrome: episodes',
     yaoTrialsTitle: 'Medication trial history',
     yaoOngoing: 'ongoing',
@@ -266,7 +303,8 @@ class ReportStrings {
     symptomHeader: 'Síntoma',
     severityHeader: 'Gravedad',
     noPatterns: 'Aún no se detectaron patrones posibles.',
-    footer: 'Los patrones son temas para hablar, no un diagnóstico. '
+    footer:
+        'Los patrones son temas para hablar, no un diagnóstico. '
         'Generado en el dispositivo por Zebra Guardian desde el '
         'registro del paciente.',
     footerShort: 'Los patrones son temas para hablar, no un diagnóstico.',
@@ -279,7 +317,8 @@ class ReportStrings {
     confidenceStrong: 'Patrón fuerte hasta ahora',
     confidenceModerate: 'Patrón moderado hasta ahora',
     confidenceEarly: 'Señal temprana',
-    demoDataBanner: 'Datos de demostración: generados desde el conjunto de datos de demostración modelado, no desde el registro de un paciente real.',
+    demoDataBanner:
+        'Datos de demostración: generados desde el conjunto de datos de demostración modelado, no desde el registro de un paciente real.',
     yaoSectionTitle: 'Síndrome de Yao: episodios',
     yaoTrialsTitle: 'Historial de pruebas de medicación',
     yaoOngoing: 'en curso',

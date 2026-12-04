@@ -448,10 +448,10 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
           // actually recorded, readable back any time.
           IconButton(
             icon: const Icon(Icons.fact_check_outlined),
-            tooltip: s.symptomReportTitle,
+            tooltip: s.dailyReportTitle,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => SymptomLogReportPage(
+                builder: (_) => DailyReportPage(
                   repository: widget.repository,
                   day: DateTime.now(),
                 ),
