@@ -3,7 +3,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zebra_guardian/core/database/app_database.dart';
 
-/// Schema v11 smoke test (Yao Stripe episode layer, 2026-11-23): the
+/// Schema smoke test (episode layer added in v11, 2026-11-23;
+/// the version pin moves with the schema — v12, documents,
+/// 2026-12-04): the
 /// three new tables exist, accept rows, and read them back — including
 /// a medication trial response with no episode (Q12.4: trials can
 /// stand alone) and a detached membership override (Q12.5).
@@ -18,8 +20,8 @@ void main() {
     await db.close();
   });
 
-  test('schema v11 round-trips the episode tables', () async {
-    expect(db.schemaVersion, 11);
+  test('schema v12 round-trips the episode tables', () async {
+    expect(db.schemaVersion, 12);
 
     const episodeId = 'ep-001';
     final now = DateTime(2026, 11, 20, 9, 30);

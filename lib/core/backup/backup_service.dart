@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 
 import '../database/log_repository.dart';
+import '../documents/document_store.dart';
+import '../models/document_record.dart';
 import '../models/stored_photo.dart';
 import '../photos/photo_store.dart';
 
@@ -31,6 +33,7 @@ class BackupInspection {
     required this.photoBytes,
     required this.photoCount,
     required this.photoTotalBytes,
+    this.documentBytes = const {},
   });
 
   final DateTime? exportedAt;
@@ -44,6 +47,11 @@ class BackupInspection {
 
   final int photoCount;
   final int photoTotalBytes;
+
+  /// Document id to base64 PDF bytes, for the imported documents
+  /// whose files were embedded in the backup (schema v12). Empty
+  /// for backups made before documents existed.
+  final Map<String, String> documentBytes;
 }
 
 /// Password-protected backup and restore for device transfers.
@@ -82,6 +90,7 @@ class BackupService {
     LogRepository repository,
     String password, {
     PhotoStore? photoStore,
+    DocumentStore? documentStore,
   }) async {
     if (password.isEmpty) {
       throw const BackupException('Choose a password for the backup.');
@@ -95,11 +104,21 @@ class BackupService {
     final photoBytes = <String, String>{};
     if (photoStore != null) {
       for (final raw in (data['photos'] as List?) ?? const []) {
-        final meta = StoredPhoto.fromJson(
-          (raw as Map).cast<String, dynamic>(),
-        );
+        final meta = StoredPhoto.fromJson((raw as Map).cast<String, dynamic>());
         final bytes = await photoStore.bytesFor(meta.id);
         if (bytes != null) photoBytes[meta.id] = base64Encode(bytes);
+      }
+    }
+    // Imported documents ride the same way (v12): the record
+    // without its PDF would be a title pointing at nothing.
+    final documentBytes = <String, String>{};
+    if (documentStore != null) {
+      for (final raw in (data['documents'] as List?) ?? const []) {
+        final doc = DocumentRecord.fromJson(
+          (raw as Map).cast<String, dynamic>(),
+        );
+        final bytes = await documentStore.bytesFor(doc.fileName);
+        if (bytes != null) documentBytes[doc.id] = base64Encode(bytes);
       }
     }
     final payload = <String, dynamic>{
@@ -108,6 +127,7 @@ class BackupService {
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
       'data': data,
       if (photoBytes.isNotEmpty) 'photoBytes': photoBytes,
+      if (documentBytes.isNotEmpty) 'documentBytes': documentBytes,
     };
     final plain = utf8.encode(jsonEncode(payload));
 
@@ -150,12 +170,17 @@ class BackupService {
       for (final e in ((payload['photoBytes'] as Map?) ?? const {}).entries)
         e.key as String: e.value as String,
     };
+    final documentBytes = <String, String>{
+      for (final e in ((payload['documentBytes'] as Map?) ?? const {}).entries)
+        e.key as String: e.value as String,
+    };
     return BackupInspection(
       exportedAt: DateTime.tryParse(payload['exportedAt'] as String? ?? ''),
       data: data,
       photoBytes: photoBytes,
       photoCount: photos.length,
       photoTotalBytes: photos.fold<int>(0, (sum, p) => sum + p.byteSize),
+      documentBytes: documentBytes,
     );
   }
 
@@ -167,19 +192,32 @@ class BackupService {
     LogRepository repository,
     BackupInspection inspection, {
     PhotoStore? photoStore,
+    DocumentStore? documentStore,
   }) async {
     await repository.restoreAllData(inspection.data);
     if (photoStore != null && inspection.photoBytes.isNotEmpty) {
       for (final raw in (inspection.data['photos'] as List?) ?? const []) {
-        final meta = StoredPhoto.fromJson(
-          (raw as Map).cast<String, dynamic>(),
-        );
+        final meta = StoredPhoto.fromJson((raw as Map).cast<String, dynamic>());
         final encoded = inspection.photoBytes[meta.id];
         if (encoded == null) continue;
         try {
           await photoStore.restoreFile(meta, base64Decode(encoded));
         } catch (_) {
           // Damaged photo bytes never block the record restore.
+        }
+      }
+    }
+    if (documentStore != null && inspection.documentBytes.isNotEmpty) {
+      for (final raw in (inspection.data['documents'] as List?) ?? const []) {
+        final doc = DocumentRecord.fromJson(
+          (raw as Map).cast<String, dynamic>(),
+        );
+        final encoded = inspection.documentBytes[doc.id];
+        if (encoded == null) continue;
+        try {
+          await documentStore.restoreFile(doc.fileName, base64Decode(encoded));
+        } catch (_) {
+          // Damaged document bytes never block the record restore.
         }
       }
     }
@@ -190,9 +228,15 @@ class BackupService {
     Uint8List bytes,
     String password, {
     PhotoStore? photoStore,
+    DocumentStore? documentStore,
   }) async {
     final inspection = await inspectBackup(bytes, password);
-    await restoreInspected(repository, inspection, photoStore: photoStore);
+    await restoreInspected(
+      repository,
+      inspection,
+      photoStore: photoStore,
+      documentStore: documentStore,
+    );
   }
 
   /// The decrypt-and-validate half of import, unchanged since format
@@ -243,8 +287,7 @@ class BackupService {
 
     Map<String, dynamic> payload;
     try {
-      payload = (jsonDecode(utf8.decode(plain)) as Map)
-          .cast<String, dynamic>();
+      payload = (jsonDecode(utf8.decode(plain)) as Map).cast<String, dynamic>();
     } catch (_) {
       throw const BackupException('The backup file is damaged.');
     }

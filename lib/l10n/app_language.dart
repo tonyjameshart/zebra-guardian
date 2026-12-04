@@ -479,6 +479,27 @@ class AppStrings {
     required this.badgePharmacy,
     required this.badgeMychart,
     required this.badgeDocument,
+    required this.importSourceReportTitle,
+    required this.importSourceReportBody,
+    required this.documentReviewTitle,
+    required this.documentTitleLabel,
+    required this.documentDateLabel,
+    required this.heartRateLabel,
+    required this.rhythmLabel,
+    required this.prIntervalLabel,
+    required this.qrsDurationLabel,
+    required this.qtcIntervalLabel,
+    required this.axisLabel,
+    required this.interpretationLabel,
+    required this.extractedTextLabel,
+    required this.documentReviewNote,
+    required this.noTextFoundNote,
+    required this.savedDocumentsTitle,
+    required this.ekgKindLabel,
+    required this.reportKindLabel,
+    required this.documentSavedSnack,
+    required this.documentSaveFailed,
+    required this.deleteDocumentTitle,
     required this.pharmacyRole,
     required this.keepLabelPhotoLabel,
     required this.photoOfBottleAction,
@@ -1122,6 +1143,27 @@ class AppStrings {
   final String badgePharmacy;
   final String badgeMychart;
   final String badgeDocument;
+  final String importSourceReportTitle;
+  final String importSourceReportBody;
+  final String documentReviewTitle;
+  final String documentTitleLabel;
+  final String documentDateLabel;
+  final String heartRateLabel;
+  final String rhythmLabel;
+  final String prIntervalLabel;
+  final String qrsDurationLabel;
+  final String qtcIntervalLabel;
+  final String axisLabel;
+  final String interpretationLabel;
+  final String extractedTextLabel;
+  final String documentReviewNote;
+  final String noTextFoundNote;
+  final String savedDocumentsTitle;
+  final String ekgKindLabel;
+  final String reportKindLabel;
+  final String documentSavedSnack;
+  final String documentSaveFailed;
+  final String deleteDocumentTitle;
   final String pharmacyRole;
   final String keepLabelPhotoLabel;
 
@@ -2355,6 +2397,36 @@ class AppStrings {
     badgePharmacy: 'Pharmacy sheet',
     badgeMychart: 'Portal PDF',
     badgeDocument: 'Document',
+    importSourceReportTitle: 'Report PDF (EKG, labs, letters)',
+    importSourceReportBody:
+        'The original PDF is stored with your records and its text '
+        'is read on this device. For an EKG, the machine values are '
+        'pulled out for you to check before anything is saved.',
+    documentReviewTitle: 'Review document',
+    documentTitleLabel: 'Title',
+    documentDateLabel: 'Document date',
+    heartRateLabel: 'Heart rate (bpm)',
+    rhythmLabel: 'Rhythm',
+    prIntervalLabel: 'PR interval (ms)',
+    qrsDurationLabel: 'QRS duration (ms)',
+    qtcIntervalLabel: 'QTc interval (ms)',
+    axisLabel: 'QRS axis (degrees)',
+    interpretationLabel: 'Machine interpretation',
+    extractedTextLabel: 'Text read from the PDF',
+    documentReviewNote:
+        'Check the values and fix anything that looks wrong. '
+        'Nothing is saved until you tap Save.',
+    noTextFoundNote:
+        'No readable text was found in this PDF — it may be a '
+        'scanned image. The original file is still stored.',
+    savedDocumentsTitle: 'Saved documents',
+    ekgKindLabel: 'EKG report',
+    reportKindLabel: 'Report',
+    documentSavedSnack: 'Document saved to your records',
+    documentSaveFailed:
+        'The document could not be saved: its file could not be '
+        'stored. Nothing was saved.',
+    deleteDocumentTitle: 'Delete this document?',
     pharmacyRole: 'Pharmacy',
     keepLabelPhotoLabel: 'Keep the label photo with this medication',
     photoOfBottleAction: 'Log with the bottle',
@@ -3170,6 +3242,36 @@ class AppStrings {
     badgePharmacy: 'Hoja de farmacia',
     badgeMychart: 'PDF del portal',
     badgeDocument: 'Documento',
+    importSourceReportTitle: 'PDF de informe (EKG, análisis, cartas)',
+    importSourceReportBody:
+        'El PDF original se guarda con tus registros y su texto se '
+        'lee en este dispositivo. Para un EKG, los valores de la '
+        'máquina se extraen para que los revises antes de guardar.',
+    documentReviewTitle: 'Revisar documento',
+    documentTitleLabel: 'Título',
+    documentDateLabel: 'Fecha del documento',
+    heartRateLabel: 'Frecuencia cardíaca (lpm)',
+    rhythmLabel: 'Ritmo',
+    prIntervalLabel: 'Intervalo PR (ms)',
+    qrsDurationLabel: 'Duración del QRS (ms)',
+    qtcIntervalLabel: 'Intervalo QTc (ms)',
+    axisLabel: 'Eje QRS (grados)',
+    interpretationLabel: 'Interpretación de la máquina',
+    extractedTextLabel: 'Texto leído del PDF',
+    documentReviewNote:
+        'Revisa los valores y corrige lo que se vea mal. No se '
+        'guarda nada hasta que toques Guardar.',
+    noTextFoundNote:
+        'No se encontró texto legible en este PDF: puede ser una '
+        'imagen escaneada. El archivo original se guarda igual.',
+    savedDocumentsTitle: 'Documentos guardados',
+    ekgKindLabel: 'Informe de EKG',
+    reportKindLabel: 'Informe',
+    documentSavedSnack: 'Documento guardado en tus registros',
+    documentSaveFailed:
+        'No se pudo guardar el documento: no se pudo almacenar '
+        'su archivo. No se guardó nada.',
+    deleteDocumentTitle: '¿Eliminar este documento?',
     pharmacyRole: 'Farmacia',
     keepLabelPhotoLabel: 'Guardar la foto de la etiqueta con este medicamento',
     photoOfBottleAction: 'Registrar con el frasco',

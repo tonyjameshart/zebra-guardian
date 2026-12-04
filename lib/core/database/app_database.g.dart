@@ -7935,6 +7935,964 @@ class EpisodeFlagOverrideRowsCompanion
   }
 }
 
+class $DocumentRecordRowsTable extends DocumentRecordRows
+    with TableInfo<$DocumentRecordRowsTable, DocumentRecordRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DocumentRecordRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceNameMeta = const VerificationMeta(
+    'sourceName',
+  );
+  @override
+  late final GeneratedColumn<String> sourceName = GeneratedColumn<String>(
+    'source_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _byteSizeMeta = const VerificationMeta(
+    'byteSize',
+  );
+  @override
+  late final GeneratedColumn<int> byteSize = GeneratedColumn<int>(
+    'byte_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _importedAtMeta = const VerificationMeta(
+    'importedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> importedAt = GeneratedColumn<DateTime>(
+    'imported_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _documentDateMeta = const VerificationMeta(
+    'documentDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> documentDate = GeneratedColumn<DateTime>(
+    'document_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _extractedTextMeta = const VerificationMeta(
+    'extractedText',
+  );
+  @override
+  late final GeneratedColumn<String> extractedText = GeneratedColumn<String>(
+    'extracted_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _heartRateBpmMeta = const VerificationMeta(
+    'heartRateBpm',
+  );
+  @override
+  late final GeneratedColumn<int> heartRateBpm = GeneratedColumn<int>(
+    'heart_rate_bpm',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _rhythmMeta = const VerificationMeta('rhythm');
+  @override
+  late final GeneratedColumn<String> rhythm = GeneratedColumn<String>(
+    'rhythm',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _prIntervalMsMeta = const VerificationMeta(
+    'prIntervalMs',
+  );
+  @override
+  late final GeneratedColumn<int> prIntervalMs = GeneratedColumn<int>(
+    'pr_interval_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _qrsDurationMsMeta = const VerificationMeta(
+    'qrsDurationMs',
+  );
+  @override
+  late final GeneratedColumn<int> qrsDurationMs = GeneratedColumn<int>(
+    'qrs_duration_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _qtcIntervalMsMeta = const VerificationMeta(
+    'qtcIntervalMs',
+  );
+  @override
+  late final GeneratedColumn<int> qtcIntervalMs = GeneratedColumn<int>(
+    'qtc_interval_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _axisDegreesMeta = const VerificationMeta(
+    'axisDegrees',
+  );
+  @override
+  late final GeneratedColumn<int> axisDegrees = GeneratedColumn<int>(
+    'axis_degrees',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _interpretationMeta = const VerificationMeta(
+    'interpretation',
+  );
+  @override
+  late final GeneratedColumn<String> interpretation = GeneratedColumn<String>(
+    'interpretation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    title,
+    sourceName,
+    fileName,
+    byteSize,
+    importedAt,
+    documentDate,
+    extractedText,
+    heartRateBpm,
+    rhythm,
+    prIntervalMs,
+    qrsDurationMs,
+    qtcIntervalMs,
+    axisDegrees,
+    interpretation,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'document_record_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DocumentRecordRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('source_name')) {
+      context.handle(
+        _sourceNameMeta,
+        sourceName.isAcceptableOrUnknown(data['source_name']!, _sourceNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceNameMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('byte_size')) {
+      context.handle(
+        _byteSizeMeta,
+        byteSize.isAcceptableOrUnknown(data['byte_size']!, _byteSizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_byteSizeMeta);
+    }
+    if (data.containsKey('imported_at')) {
+      context.handle(
+        _importedAtMeta,
+        importedAt.isAcceptableOrUnknown(data['imported_at']!, _importedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_importedAtMeta);
+    }
+    if (data.containsKey('document_date')) {
+      context.handle(
+        _documentDateMeta,
+        documentDate.isAcceptableOrUnknown(
+          data['document_date']!,
+          _documentDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('extracted_text')) {
+      context.handle(
+        _extractedTextMeta,
+        extractedText.isAcceptableOrUnknown(
+          data['extracted_text']!,
+          _extractedTextMeta,
+        ),
+      );
+    }
+    if (data.containsKey('heart_rate_bpm')) {
+      context.handle(
+        _heartRateBpmMeta,
+        heartRateBpm.isAcceptableOrUnknown(
+          data['heart_rate_bpm']!,
+          _heartRateBpmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('rhythm')) {
+      context.handle(
+        _rhythmMeta,
+        rhythm.isAcceptableOrUnknown(data['rhythm']!, _rhythmMeta),
+      );
+    }
+    if (data.containsKey('pr_interval_ms')) {
+      context.handle(
+        _prIntervalMsMeta,
+        prIntervalMs.isAcceptableOrUnknown(
+          data['pr_interval_ms']!,
+          _prIntervalMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('qrs_duration_ms')) {
+      context.handle(
+        _qrsDurationMsMeta,
+        qrsDurationMs.isAcceptableOrUnknown(
+          data['qrs_duration_ms']!,
+          _qrsDurationMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('qtc_interval_ms')) {
+      context.handle(
+        _qtcIntervalMsMeta,
+        qtcIntervalMs.isAcceptableOrUnknown(
+          data['qtc_interval_ms']!,
+          _qtcIntervalMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('axis_degrees')) {
+      context.handle(
+        _axisDegreesMeta,
+        axisDegrees.isAcceptableOrUnknown(
+          data['axis_degrees']!,
+          _axisDegreesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('interpretation')) {
+      context.handle(
+        _interpretationMeta,
+        interpretation.isAcceptableOrUnknown(
+          data['interpretation']!,
+          _interpretationMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DocumentRecordRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DocumentRecordRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      sourceName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_name'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      byteSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}byte_size'],
+      )!,
+      importedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}imported_at'],
+      )!,
+      documentDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}document_date'],
+      ),
+      extractedText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}extracted_text'],
+      )!,
+      heartRateBpm: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}heart_rate_bpm'],
+      ),
+      rhythm: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rhythm'],
+      ),
+      prIntervalMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pr_interval_ms'],
+      ),
+      qrsDurationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}qrs_duration_ms'],
+      ),
+      qtcIntervalMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}qtc_interval_ms'],
+      ),
+      axisDegrees: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}axis_degrees'],
+      ),
+      interpretation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}interpretation'],
+      ),
+    );
+  }
+
+  @override
+  $DocumentRecordRowsTable createAlias(String alias) {
+    return $DocumentRecordRowsTable(attachedDatabase, alias);
+  }
+}
+
+class DocumentRecordRow extends DataClass
+    implements Insertable<DocumentRecordRow> {
+  final String id;
+
+  /// 'ekg' or 'report' (DocumentRecord.kindEkg / kindReport).
+  final String kind;
+  final String title;
+
+  /// The picked file's original name, for provenance.
+  final String sourceName;
+
+  /// The stored file's name inside the documents folder.
+  final String fileName;
+  final int byteSize;
+  final DateTime importedAt;
+
+  /// The date printed on the document, when one could be read.
+  final DateTime? documentDate;
+
+  /// The full text extracted from the PDF ('' when none was
+  /// readable — a scanned image, most likely).
+  final String extractedText;
+  final int? heartRateBpm;
+  final String? rhythm;
+  final int? prIntervalMs;
+  final int? qrsDurationMs;
+  final int? qtcIntervalMs;
+  final int? axisDegrees;
+  final String? interpretation;
+  const DocumentRecordRow({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.sourceName,
+    required this.fileName,
+    required this.byteSize,
+    required this.importedAt,
+    this.documentDate,
+    required this.extractedText,
+    this.heartRateBpm,
+    this.rhythm,
+    this.prIntervalMs,
+    this.qrsDurationMs,
+    this.qtcIntervalMs,
+    this.axisDegrees,
+    this.interpretation,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['kind'] = Variable<String>(kind);
+    map['title'] = Variable<String>(title);
+    map['source_name'] = Variable<String>(sourceName);
+    map['file_name'] = Variable<String>(fileName);
+    map['byte_size'] = Variable<int>(byteSize);
+    map['imported_at'] = Variable<DateTime>(importedAt);
+    if (!nullToAbsent || documentDate != null) {
+      map['document_date'] = Variable<DateTime>(documentDate);
+    }
+    map['extracted_text'] = Variable<String>(extractedText);
+    if (!nullToAbsent || heartRateBpm != null) {
+      map['heart_rate_bpm'] = Variable<int>(heartRateBpm);
+    }
+    if (!nullToAbsent || rhythm != null) {
+      map['rhythm'] = Variable<String>(rhythm);
+    }
+    if (!nullToAbsent || prIntervalMs != null) {
+      map['pr_interval_ms'] = Variable<int>(prIntervalMs);
+    }
+    if (!nullToAbsent || qrsDurationMs != null) {
+      map['qrs_duration_ms'] = Variable<int>(qrsDurationMs);
+    }
+    if (!nullToAbsent || qtcIntervalMs != null) {
+      map['qtc_interval_ms'] = Variable<int>(qtcIntervalMs);
+    }
+    if (!nullToAbsent || axisDegrees != null) {
+      map['axis_degrees'] = Variable<int>(axisDegrees);
+    }
+    if (!nullToAbsent || interpretation != null) {
+      map['interpretation'] = Variable<String>(interpretation);
+    }
+    return map;
+  }
+
+  DocumentRecordRowsCompanion toCompanion(bool nullToAbsent) {
+    return DocumentRecordRowsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      title: Value(title),
+      sourceName: Value(sourceName),
+      fileName: Value(fileName),
+      byteSize: Value(byteSize),
+      importedAt: Value(importedAt),
+      documentDate: documentDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(documentDate),
+      extractedText: Value(extractedText),
+      heartRateBpm: heartRateBpm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heartRateBpm),
+      rhythm: rhythm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rhythm),
+      prIntervalMs: prIntervalMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(prIntervalMs),
+      qrsDurationMs: qrsDurationMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(qrsDurationMs),
+      qtcIntervalMs: qtcIntervalMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(qtcIntervalMs),
+      axisDegrees: axisDegrees == null && nullToAbsent
+          ? const Value.absent()
+          : Value(axisDegrees),
+      interpretation: interpretation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(interpretation),
+    );
+  }
+
+  factory DocumentRecordRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DocumentRecordRow(
+      id: serializer.fromJson<String>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      title: serializer.fromJson<String>(json['title']),
+      sourceName: serializer.fromJson<String>(json['sourceName']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      byteSize: serializer.fromJson<int>(json['byteSize']),
+      importedAt: serializer.fromJson<DateTime>(json['importedAt']),
+      documentDate: serializer.fromJson<DateTime?>(json['documentDate']),
+      extractedText: serializer.fromJson<String>(json['extractedText']),
+      heartRateBpm: serializer.fromJson<int?>(json['heartRateBpm']),
+      rhythm: serializer.fromJson<String?>(json['rhythm']),
+      prIntervalMs: serializer.fromJson<int?>(json['prIntervalMs']),
+      qrsDurationMs: serializer.fromJson<int?>(json['qrsDurationMs']),
+      qtcIntervalMs: serializer.fromJson<int?>(json['qtcIntervalMs']),
+      axisDegrees: serializer.fromJson<int?>(json['axisDegrees']),
+      interpretation: serializer.fromJson<String?>(json['interpretation']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'kind': serializer.toJson<String>(kind),
+      'title': serializer.toJson<String>(title),
+      'sourceName': serializer.toJson<String>(sourceName),
+      'fileName': serializer.toJson<String>(fileName),
+      'byteSize': serializer.toJson<int>(byteSize),
+      'importedAt': serializer.toJson<DateTime>(importedAt),
+      'documentDate': serializer.toJson<DateTime?>(documentDate),
+      'extractedText': serializer.toJson<String>(extractedText),
+      'heartRateBpm': serializer.toJson<int?>(heartRateBpm),
+      'rhythm': serializer.toJson<String?>(rhythm),
+      'prIntervalMs': serializer.toJson<int?>(prIntervalMs),
+      'qrsDurationMs': serializer.toJson<int?>(qrsDurationMs),
+      'qtcIntervalMs': serializer.toJson<int?>(qtcIntervalMs),
+      'axisDegrees': serializer.toJson<int?>(axisDegrees),
+      'interpretation': serializer.toJson<String?>(interpretation),
+    };
+  }
+
+  DocumentRecordRow copyWith({
+    String? id,
+    String? kind,
+    String? title,
+    String? sourceName,
+    String? fileName,
+    int? byteSize,
+    DateTime? importedAt,
+    Value<DateTime?> documentDate = const Value.absent(),
+    String? extractedText,
+    Value<int?> heartRateBpm = const Value.absent(),
+    Value<String?> rhythm = const Value.absent(),
+    Value<int?> prIntervalMs = const Value.absent(),
+    Value<int?> qrsDurationMs = const Value.absent(),
+    Value<int?> qtcIntervalMs = const Value.absent(),
+    Value<int?> axisDegrees = const Value.absent(),
+    Value<String?> interpretation = const Value.absent(),
+  }) => DocumentRecordRow(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    title: title ?? this.title,
+    sourceName: sourceName ?? this.sourceName,
+    fileName: fileName ?? this.fileName,
+    byteSize: byteSize ?? this.byteSize,
+    importedAt: importedAt ?? this.importedAt,
+    documentDate: documentDate.present ? documentDate.value : this.documentDate,
+    extractedText: extractedText ?? this.extractedText,
+    heartRateBpm: heartRateBpm.present ? heartRateBpm.value : this.heartRateBpm,
+    rhythm: rhythm.present ? rhythm.value : this.rhythm,
+    prIntervalMs: prIntervalMs.present ? prIntervalMs.value : this.prIntervalMs,
+    qrsDurationMs: qrsDurationMs.present
+        ? qrsDurationMs.value
+        : this.qrsDurationMs,
+    qtcIntervalMs: qtcIntervalMs.present
+        ? qtcIntervalMs.value
+        : this.qtcIntervalMs,
+    axisDegrees: axisDegrees.present ? axisDegrees.value : this.axisDegrees,
+    interpretation: interpretation.present
+        ? interpretation.value
+        : this.interpretation,
+  );
+  DocumentRecordRow copyWithCompanion(DocumentRecordRowsCompanion data) {
+    return DocumentRecordRow(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      title: data.title.present ? data.title.value : this.title,
+      sourceName: data.sourceName.present
+          ? data.sourceName.value
+          : this.sourceName,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      byteSize: data.byteSize.present ? data.byteSize.value : this.byteSize,
+      importedAt: data.importedAt.present
+          ? data.importedAt.value
+          : this.importedAt,
+      documentDate: data.documentDate.present
+          ? data.documentDate.value
+          : this.documentDate,
+      extractedText: data.extractedText.present
+          ? data.extractedText.value
+          : this.extractedText,
+      heartRateBpm: data.heartRateBpm.present
+          ? data.heartRateBpm.value
+          : this.heartRateBpm,
+      rhythm: data.rhythm.present ? data.rhythm.value : this.rhythm,
+      prIntervalMs: data.prIntervalMs.present
+          ? data.prIntervalMs.value
+          : this.prIntervalMs,
+      qrsDurationMs: data.qrsDurationMs.present
+          ? data.qrsDurationMs.value
+          : this.qrsDurationMs,
+      qtcIntervalMs: data.qtcIntervalMs.present
+          ? data.qtcIntervalMs.value
+          : this.qtcIntervalMs,
+      axisDegrees: data.axisDegrees.present
+          ? data.axisDegrees.value
+          : this.axisDegrees,
+      interpretation: data.interpretation.present
+          ? data.interpretation.value
+          : this.interpretation,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentRecordRow(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('sourceName: $sourceName, ')
+          ..write('fileName: $fileName, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('importedAt: $importedAt, ')
+          ..write('documentDate: $documentDate, ')
+          ..write('extractedText: $extractedText, ')
+          ..write('heartRateBpm: $heartRateBpm, ')
+          ..write('rhythm: $rhythm, ')
+          ..write('prIntervalMs: $prIntervalMs, ')
+          ..write('qrsDurationMs: $qrsDurationMs, ')
+          ..write('qtcIntervalMs: $qtcIntervalMs, ')
+          ..write('axisDegrees: $axisDegrees, ')
+          ..write('interpretation: $interpretation')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    title,
+    sourceName,
+    fileName,
+    byteSize,
+    importedAt,
+    documentDate,
+    extractedText,
+    heartRateBpm,
+    rhythm,
+    prIntervalMs,
+    qrsDurationMs,
+    qtcIntervalMs,
+    axisDegrees,
+    interpretation,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DocumentRecordRow &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.title == this.title &&
+          other.sourceName == this.sourceName &&
+          other.fileName == this.fileName &&
+          other.byteSize == this.byteSize &&
+          other.importedAt == this.importedAt &&
+          other.documentDate == this.documentDate &&
+          other.extractedText == this.extractedText &&
+          other.heartRateBpm == this.heartRateBpm &&
+          other.rhythm == this.rhythm &&
+          other.prIntervalMs == this.prIntervalMs &&
+          other.qrsDurationMs == this.qrsDurationMs &&
+          other.qtcIntervalMs == this.qtcIntervalMs &&
+          other.axisDegrees == this.axisDegrees &&
+          other.interpretation == this.interpretation);
+}
+
+class DocumentRecordRowsCompanion extends UpdateCompanion<DocumentRecordRow> {
+  final Value<String> id;
+  final Value<String> kind;
+  final Value<String> title;
+  final Value<String> sourceName;
+  final Value<String> fileName;
+  final Value<int> byteSize;
+  final Value<DateTime> importedAt;
+  final Value<DateTime?> documentDate;
+  final Value<String> extractedText;
+  final Value<int?> heartRateBpm;
+  final Value<String?> rhythm;
+  final Value<int?> prIntervalMs;
+  final Value<int?> qrsDurationMs;
+  final Value<int?> qtcIntervalMs;
+  final Value<int?> axisDegrees;
+  final Value<String?> interpretation;
+  final Value<int> rowid;
+  const DocumentRecordRowsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.title = const Value.absent(),
+    this.sourceName = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.byteSize = const Value.absent(),
+    this.importedAt = const Value.absent(),
+    this.documentDate = const Value.absent(),
+    this.extractedText = const Value.absent(),
+    this.heartRateBpm = const Value.absent(),
+    this.rhythm = const Value.absent(),
+    this.prIntervalMs = const Value.absent(),
+    this.qrsDurationMs = const Value.absent(),
+    this.qtcIntervalMs = const Value.absent(),
+    this.axisDegrees = const Value.absent(),
+    this.interpretation = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DocumentRecordRowsCompanion.insert({
+    required String id,
+    required String kind,
+    required String title,
+    required String sourceName,
+    required String fileName,
+    required int byteSize,
+    required DateTime importedAt,
+    this.documentDate = const Value.absent(),
+    this.extractedText = const Value.absent(),
+    this.heartRateBpm = const Value.absent(),
+    this.rhythm = const Value.absent(),
+    this.prIntervalMs = const Value.absent(),
+    this.qrsDurationMs = const Value.absent(),
+    this.qtcIntervalMs = const Value.absent(),
+    this.axisDegrees = const Value.absent(),
+    this.interpretation = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       kind = Value(kind),
+       title = Value(title),
+       sourceName = Value(sourceName),
+       fileName = Value(fileName),
+       byteSize = Value(byteSize),
+       importedAt = Value(importedAt);
+  static Insertable<DocumentRecordRow> custom({
+    Expression<String>? id,
+    Expression<String>? kind,
+    Expression<String>? title,
+    Expression<String>? sourceName,
+    Expression<String>? fileName,
+    Expression<int>? byteSize,
+    Expression<DateTime>? importedAt,
+    Expression<DateTime>? documentDate,
+    Expression<String>? extractedText,
+    Expression<int>? heartRateBpm,
+    Expression<String>? rhythm,
+    Expression<int>? prIntervalMs,
+    Expression<int>? qrsDurationMs,
+    Expression<int>? qtcIntervalMs,
+    Expression<int>? axisDegrees,
+    Expression<String>? interpretation,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (title != null) 'title': title,
+      if (sourceName != null) 'source_name': sourceName,
+      if (fileName != null) 'file_name': fileName,
+      if (byteSize != null) 'byte_size': byteSize,
+      if (importedAt != null) 'imported_at': importedAt,
+      if (documentDate != null) 'document_date': documentDate,
+      if (extractedText != null) 'extracted_text': extractedText,
+      if (heartRateBpm != null) 'heart_rate_bpm': heartRateBpm,
+      if (rhythm != null) 'rhythm': rhythm,
+      if (prIntervalMs != null) 'pr_interval_ms': prIntervalMs,
+      if (qrsDurationMs != null) 'qrs_duration_ms': qrsDurationMs,
+      if (qtcIntervalMs != null) 'qtc_interval_ms': qtcIntervalMs,
+      if (axisDegrees != null) 'axis_degrees': axisDegrees,
+      if (interpretation != null) 'interpretation': interpretation,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DocumentRecordRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? kind,
+    Value<String>? title,
+    Value<String>? sourceName,
+    Value<String>? fileName,
+    Value<int>? byteSize,
+    Value<DateTime>? importedAt,
+    Value<DateTime?>? documentDate,
+    Value<String>? extractedText,
+    Value<int?>? heartRateBpm,
+    Value<String?>? rhythm,
+    Value<int?>? prIntervalMs,
+    Value<int?>? qrsDurationMs,
+    Value<int?>? qtcIntervalMs,
+    Value<int?>? axisDegrees,
+    Value<String?>? interpretation,
+    Value<int>? rowid,
+  }) {
+    return DocumentRecordRowsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      title: title ?? this.title,
+      sourceName: sourceName ?? this.sourceName,
+      fileName: fileName ?? this.fileName,
+      byteSize: byteSize ?? this.byteSize,
+      importedAt: importedAt ?? this.importedAt,
+      documentDate: documentDate ?? this.documentDate,
+      extractedText: extractedText ?? this.extractedText,
+      heartRateBpm: heartRateBpm ?? this.heartRateBpm,
+      rhythm: rhythm ?? this.rhythm,
+      prIntervalMs: prIntervalMs ?? this.prIntervalMs,
+      qrsDurationMs: qrsDurationMs ?? this.qrsDurationMs,
+      qtcIntervalMs: qtcIntervalMs ?? this.qtcIntervalMs,
+      axisDegrees: axisDegrees ?? this.axisDegrees,
+      interpretation: interpretation ?? this.interpretation,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (sourceName.present) {
+      map['source_name'] = Variable<String>(sourceName.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (byteSize.present) {
+      map['byte_size'] = Variable<int>(byteSize.value);
+    }
+    if (importedAt.present) {
+      map['imported_at'] = Variable<DateTime>(importedAt.value);
+    }
+    if (documentDate.present) {
+      map['document_date'] = Variable<DateTime>(documentDate.value);
+    }
+    if (extractedText.present) {
+      map['extracted_text'] = Variable<String>(extractedText.value);
+    }
+    if (heartRateBpm.present) {
+      map['heart_rate_bpm'] = Variable<int>(heartRateBpm.value);
+    }
+    if (rhythm.present) {
+      map['rhythm'] = Variable<String>(rhythm.value);
+    }
+    if (prIntervalMs.present) {
+      map['pr_interval_ms'] = Variable<int>(prIntervalMs.value);
+    }
+    if (qrsDurationMs.present) {
+      map['qrs_duration_ms'] = Variable<int>(qrsDurationMs.value);
+    }
+    if (qtcIntervalMs.present) {
+      map['qtc_interval_ms'] = Variable<int>(qtcIntervalMs.value);
+    }
+    if (axisDegrees.present) {
+      map['axis_degrees'] = Variable<int>(axisDegrees.value);
+    }
+    if (interpretation.present) {
+      map['interpretation'] = Variable<String>(interpretation.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentRecordRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('sourceName: $sourceName, ')
+          ..write('fileName: $fileName, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('importedAt: $importedAt, ')
+          ..write('documentDate: $documentDate, ')
+          ..write('extractedText: $extractedText, ')
+          ..write('heartRateBpm: $heartRateBpm, ')
+          ..write('rhythm: $rhythm, ')
+          ..write('prIntervalMs: $prIntervalMs, ')
+          ..write('qrsDurationMs: $qrsDurationMs, ')
+          ..write('qtcIntervalMs: $qtcIntervalMs, ')
+          ..write('axisDegrees: $axisDegrees, ')
+          ..write('interpretation: $interpretation, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7971,6 +8929,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $EpisodeMedResponseRowsTable(this);
   late final $EpisodeFlagOverrideRowsTable episodeFlagOverrideRows =
       $EpisodeFlagOverrideRowsTable(this);
+  late final $DocumentRecordRowsTable documentRecordRows =
+      $DocumentRecordRowsTable(this);
   late final Index idxSymptomLogsTimestamp = Index(
     'idx_symptom_logs_timestamp',
     'CREATE INDEX idx_symptom_logs_timestamp ON symptom_logs (timestamp)',
@@ -8023,6 +8983,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     flareEpisodeRows,
     episodeMedResponseRows,
     episodeFlagOverrideRows,
+    documentRecordRows,
     idxSymptomLogsTimestamp,
     idxMealLogsTimestamp,
     idxMedicationLogsTimestamp,
@@ -12378,6 +13339,448 @@ typedef $$EpisodeFlagOverrideRowsTableProcessedTableManager =
       EpisodeFlagOverrideRow,
       PrefetchHooks Function()
     >;
+typedef $$DocumentRecordRowsTableCreateCompanionBuilder =
+    DocumentRecordRowsCompanion Function({
+      required String id,
+      required String kind,
+      required String title,
+      required String sourceName,
+      required String fileName,
+      required int byteSize,
+      required DateTime importedAt,
+      Value<DateTime?> documentDate,
+      Value<String> extractedText,
+      Value<int?> heartRateBpm,
+      Value<String?> rhythm,
+      Value<int?> prIntervalMs,
+      Value<int?> qrsDurationMs,
+      Value<int?> qtcIntervalMs,
+      Value<int?> axisDegrees,
+      Value<String?> interpretation,
+      Value<int> rowid,
+    });
+typedef $$DocumentRecordRowsTableUpdateCompanionBuilder =
+    DocumentRecordRowsCompanion Function({
+      Value<String> id,
+      Value<String> kind,
+      Value<String> title,
+      Value<String> sourceName,
+      Value<String> fileName,
+      Value<int> byteSize,
+      Value<DateTime> importedAt,
+      Value<DateTime?> documentDate,
+      Value<String> extractedText,
+      Value<int?> heartRateBpm,
+      Value<String?> rhythm,
+      Value<int?> prIntervalMs,
+      Value<int?> qrsDurationMs,
+      Value<int?> qtcIntervalMs,
+      Value<int?> axisDegrees,
+      Value<String?> interpretation,
+      Value<int> rowid,
+    });
+
+class $$DocumentRecordRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $DocumentRecordRowsTable> {
+  $$DocumentRecordRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceName => $composableBuilder(
+    column: $table.sourceName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get documentDate => $composableBuilder(
+    column: $table.documentDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get extractedText => $composableBuilder(
+    column: $table.extractedText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get heartRateBpm => $composableBuilder(
+    column: $table.heartRateBpm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rhythm => $composableBuilder(
+    column: $table.rhythm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get prIntervalMs => $composableBuilder(
+    column: $table.prIntervalMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get qrsDurationMs => $composableBuilder(
+    column: $table.qrsDurationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get qtcIntervalMs => $composableBuilder(
+    column: $table.qtcIntervalMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get axisDegrees => $composableBuilder(
+    column: $table.axisDegrees,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get interpretation => $composableBuilder(
+    column: $table.interpretation,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DocumentRecordRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DocumentRecordRowsTable> {
+  $$DocumentRecordRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceName => $composableBuilder(
+    column: $table.sourceName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get documentDate => $composableBuilder(
+    column: $table.documentDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get extractedText => $composableBuilder(
+    column: $table.extractedText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get heartRateBpm => $composableBuilder(
+    column: $table.heartRateBpm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rhythm => $composableBuilder(
+    column: $table.rhythm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get prIntervalMs => $composableBuilder(
+    column: $table.prIntervalMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get qrsDurationMs => $composableBuilder(
+    column: $table.qrsDurationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get qtcIntervalMs => $composableBuilder(
+    column: $table.qtcIntervalMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get axisDegrees => $composableBuilder(
+    column: $table.axisDegrees,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get interpretation => $composableBuilder(
+    column: $table.interpretation,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DocumentRecordRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DocumentRecordRowsTable> {
+  $$DocumentRecordRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceName => $composableBuilder(
+    column: $table.sourceName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<int> get byteSize =>
+      $composableBuilder(column: $table.byteSize, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get documentDate => $composableBuilder(
+    column: $table.documentDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get extractedText => $composableBuilder(
+    column: $table.extractedText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get heartRateBpm => $composableBuilder(
+    column: $table.heartRateBpm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get rhythm =>
+      $composableBuilder(column: $table.rhythm, builder: (column) => column);
+
+  GeneratedColumn<int> get prIntervalMs => $composableBuilder(
+    column: $table.prIntervalMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get qrsDurationMs => $composableBuilder(
+    column: $table.qrsDurationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get qtcIntervalMs => $composableBuilder(
+    column: $table.qtcIntervalMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get axisDegrees => $composableBuilder(
+    column: $table.axisDegrees,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get interpretation => $composableBuilder(
+    column: $table.interpretation,
+    builder: (column) => column,
+  );
+}
+
+class $$DocumentRecordRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DocumentRecordRowsTable,
+          DocumentRecordRow,
+          $$DocumentRecordRowsTableFilterComposer,
+          $$DocumentRecordRowsTableOrderingComposer,
+          $$DocumentRecordRowsTableAnnotationComposer,
+          $$DocumentRecordRowsTableCreateCompanionBuilder,
+          $$DocumentRecordRowsTableUpdateCompanionBuilder,
+          (
+            DocumentRecordRow,
+            BaseReferences<
+              _$AppDatabase,
+              $DocumentRecordRowsTable,
+              DocumentRecordRow
+            >,
+          ),
+          DocumentRecordRow,
+          PrefetchHooks Function()
+        > {
+  $$DocumentRecordRowsTableTableManager(
+    _$AppDatabase db,
+    $DocumentRecordRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DocumentRecordRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DocumentRecordRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DocumentRecordRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> sourceName = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<int> byteSize = const Value.absent(),
+                Value<DateTime> importedAt = const Value.absent(),
+                Value<DateTime?> documentDate = const Value.absent(),
+                Value<String> extractedText = const Value.absent(),
+                Value<int?> heartRateBpm = const Value.absent(),
+                Value<String?> rhythm = const Value.absent(),
+                Value<int?> prIntervalMs = const Value.absent(),
+                Value<int?> qrsDurationMs = const Value.absent(),
+                Value<int?> qtcIntervalMs = const Value.absent(),
+                Value<int?> axisDegrees = const Value.absent(),
+                Value<String?> interpretation = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentRecordRowsCompanion(
+                id: id,
+                kind: kind,
+                title: title,
+                sourceName: sourceName,
+                fileName: fileName,
+                byteSize: byteSize,
+                importedAt: importedAt,
+                documentDate: documentDate,
+                extractedText: extractedText,
+                heartRateBpm: heartRateBpm,
+                rhythm: rhythm,
+                prIntervalMs: prIntervalMs,
+                qrsDurationMs: qrsDurationMs,
+                qtcIntervalMs: qtcIntervalMs,
+                axisDegrees: axisDegrees,
+                interpretation: interpretation,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String kind,
+                required String title,
+                required String sourceName,
+                required String fileName,
+                required int byteSize,
+                required DateTime importedAt,
+                Value<DateTime?> documentDate = const Value.absent(),
+                Value<String> extractedText = const Value.absent(),
+                Value<int?> heartRateBpm = const Value.absent(),
+                Value<String?> rhythm = const Value.absent(),
+                Value<int?> prIntervalMs = const Value.absent(),
+                Value<int?> qrsDurationMs = const Value.absent(),
+                Value<int?> qtcIntervalMs = const Value.absent(),
+                Value<int?> axisDegrees = const Value.absent(),
+                Value<String?> interpretation = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentRecordRowsCompanion.insert(
+                id: id,
+                kind: kind,
+                title: title,
+                sourceName: sourceName,
+                fileName: fileName,
+                byteSize: byteSize,
+                importedAt: importedAt,
+                documentDate: documentDate,
+                extractedText: extractedText,
+                heartRateBpm: heartRateBpm,
+                rhythm: rhythm,
+                prIntervalMs: prIntervalMs,
+                qrsDurationMs: qrsDurationMs,
+                qtcIntervalMs: qtcIntervalMs,
+                axisDegrees: axisDegrees,
+                interpretation: interpretation,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DocumentRecordRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DocumentRecordRowsTable,
+      DocumentRecordRow,
+      $$DocumentRecordRowsTableFilterComposer,
+      $$DocumentRecordRowsTableOrderingComposer,
+      $$DocumentRecordRowsTableAnnotationComposer,
+      $$DocumentRecordRowsTableCreateCompanionBuilder,
+      $$DocumentRecordRowsTableUpdateCompanionBuilder,
+      (
+        DocumentRecordRow,
+        BaseReferences<
+          _$AppDatabase,
+          $DocumentRecordRowsTable,
+          DocumentRecordRow
+        >,
+      ),
+      DocumentRecordRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12429,4 +13832,6 @@ class $AppDatabaseManager {
         _db,
         _db.episodeFlagOverrideRows,
       );
+  $$DocumentRecordRowsTableTableManager get documentRecordRows =>
+      $$DocumentRecordRowsTableTableManager(_db, _db.documentRecordRows);
 }

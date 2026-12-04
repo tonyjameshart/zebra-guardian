@@ -141,11 +141,11 @@ class _ProfilePageState extends State<ProfilePage> {
         );
       }
     });
-    _yaoAutoGroupSub = _settings.watchSetting('yao_episode_auto_group').listen(
-      (v) {
-        if (mounted) setState(() => _yaoAutoGroup = v == 'true');
-      },
-    );
+    _yaoAutoGroupSub = _settings.watchSetting('yao_episode_auto_group').listen((
+      v,
+    ) {
+      if (mounted) setState(() => _yaoAutoGroup = v == 'true');
+    });
   }
 
   Future<void> _openPlus() =>
@@ -165,7 +165,9 @@ class _ProfilePageState extends State<ProfilePage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          result.careTeam > 0
+          result.documents > 0
+              ? context.strings.documentSavedSnack
+              : result.careTeam > 0
               ? context.strings.importedSnack(
                   result.medications,
                   result.careTeam,
@@ -304,8 +306,7 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    if (await widget.repository.getSetting(PackDemoData.markerKey) !=
-        'true') {
+    if (await widget.repository.getSetting(PackDemoData.markerKey) != 'true') {
       return;
     }
     await PackDemoData.resetToSeed(widget.repository);
@@ -687,10 +688,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: AppSpacing.sm),
               Text(pack.name, style: theme.textTheme.titleSmall),
               const SizedBox(height: AppSpacing.xs),
-              WatchlistSection(
-                repository: widget.repository,
-                pack: pack,
-              ),
+              WatchlistSection(repository: widget.repository, pack: pack),
             ],
           ],
           const SizedBox(height: AppSpacing.lg),

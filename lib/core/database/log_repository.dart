@@ -11,6 +11,7 @@ import '../../features/recipes/recipe.dart';
 import '../../features/scan/trusted_product.dart';
 import '../ids.dart';
 import '../models/allergy_profile.dart';
+import '../models/document_record.dart';
 import '../models/log_entries.dart';
 import '../models/product.dart';
 import '../models/stored_photo.dart';
@@ -19,6 +20,7 @@ import '../patterns/pattern_detector.dart';
 import '../patterns/streak.dart';
 import '../time_utils.dart';
 import 'app_database.dart';
+import 'document_repository.dart';
 import 'episode_repository.dart';
 import 'watch_combiner.dart';
 
@@ -122,6 +124,15 @@ class LogRepository {
   /// the UI uses, so pages never touch the database directly.
   EpisodeRepository get episodeRepository =>
       _episodeRepository ??= EpisodeRepository(_db);
+
+  DocumentRepository? _documentRepository;
+
+  /// The imported-documents domain (schema v12: DocumentRecord).
+  /// Its data lives in [DocumentRepository] — a separate file, per
+  /// the god-file rule — behind this accessor, like the episode
+  /// layer above.
+  DocumentRepository get documentRepository =>
+      _documentRepository ??= DocumentRepository(_db);
 
   // Symptoms ---------------------------------------------------------------
 
@@ -752,12 +763,9 @@ class LogRepository {
       _db.pantryItemRows,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
     if (row == null || row.quantity > kPantryLowStockThreshold) return;
-    await (_db.update(_db.pantryItemRows)..where((t) => t.id.equals(id)))
-        .write(
-          PantryItemRowsCompanion(
-            quantity: Value(kPantryLowStockThreshold + 1),
-          ),
-        );
+    await (_db.update(_db.pantryItemRows)..where((t) => t.id.equals(id))).write(
+      PantryItemRowsCompanion(quantity: Value(kPantryLowStockThreshold + 1)),
+    );
   }
 
   /// Files one confirmed receipt line into the pantry: an item
@@ -994,6 +1002,7 @@ class LogRepository {
     ) = await batchA.wait;
     final (recipeList, trustedList, careTeamList, photoList) =
         await batchB.wait;
+    final documentList = await documentRepository.documents();
 
     return {
       'symptoms': [for (final e in symptomList) e.toJson()],
@@ -1053,6 +1062,7 @@ class LogRepository {
       'trustedProducts': [for (final t in trustedList) t.toJson()],
       'careTeam': [for (final m in careTeamList) m.toJson()],
       'photos': [for (final p in photoList) p.toJson()],
+      'documents': [for (final d in documentList) d.toJson()],
     };
   }
 
@@ -1080,6 +1090,7 @@ class LogRepository {
       await _db.delete(_db.trustedProductRows).go();
       await _db.delete(_db.careTeamRows).go();
       await _db.delete(_db.photoRows).go();
+      await _db.delete(_db.documentRecordRows).go();
 
       for (final json in rows('symptoms')) {
         final e = SymptomEntry.fromJson(json);
@@ -1235,6 +1246,31 @@ class LogRepository {
                 fileName: photo.fileName,
                 byteSize: photo.byteSize,
                 createdAt: photo.createdAt,
+              ),
+            );
+      }
+      for (final json in rows('documents')) {
+        final doc = DocumentRecord.fromJson(json);
+        await _db
+            .into(_db.documentRecordRows)
+            .insert(
+              DocumentRecordRowsCompanion.insert(
+                id: doc.id,
+                kind: doc.kind,
+                title: doc.title,
+                sourceName: doc.sourceName,
+                fileName: doc.fileName,
+                byteSize: doc.byteSize,
+                importedAt: doc.importedAt,
+                extractedText: Value(doc.extractedText),
+                documentDate: Value(doc.documentDate),
+                heartRateBpm: Value(doc.heartRateBpm),
+                rhythm: Value(doc.rhythm),
+                prIntervalMs: Value(doc.prIntervalMs),
+                qrsDurationMs: Value(doc.qrsDurationMs),
+                qtcIntervalMs: Value(doc.qtcIntervalMs),
+                axisDegrees: Value(doc.axisDegrees),
+                interpretation: Value(doc.interpretation),
               ),
             );
       }
@@ -1555,11 +1591,11 @@ class LogRepository {
           meals: meals,
         );
         return TodayData(
-          todaySymptoms:
-              symptoms.where((e) => isToday(e.timestamp)).toList(),
+          todaySymptoms: symptoms.where((e) => isToday(e.timestamp)).toList(),
           todayMeals: meals.where((e) => isToday(e.timestamp)).toList(),
-          todayMedications:
-              medications.where((e) => isToday(e.timestamp)).toList(),
+          todayMedications: medications
+              .where((e) => isToday(e.timestamp))
+              .toList(),
           lastSymptom: symptoms.isEmpty ? null : symptoms.first,
           lastMeal: meals.isEmpty ? null : meals.first,
           streak: StreakCalculator.currentStreak(allTimes, now: now),
@@ -1588,36 +1624,35 @@ class LogRepository {
   }
 
   Stream<InsightsData> watchInsightsData() {
-    return combineWatch3(
-      watchSymptoms(),
-      watchMeals(),
-      watchMedications(),
-      (symptoms, meals, medications) {
-        final findings = PatternDetector().detect(
-          symptoms: symptoms,
-          meals: meals,
-        );
-        final episodes = symptoms
-            .where((s) => s.severity >= PatternDetector.minSeverity)
-            .length;
-        final allTimes = [
-          for (final e in symptoms) e.timestamp,
-          for (final e in meals) e.timestamp,
-          for (final e in medications) e.timestamp,
-        ];
-        return InsightsData(
-          findings: findings,
-          // Ailments only: severity 0 "feeling well" logs
-          // (2026-12-04) are check-ins, not symptoms.
-          symptomCount: symptoms.where((s) => s.severity > 0).length,
-          mealCount: meals.length,
-          episodeCount: episodes,
-          weekCounts: StreakCalculator.countsPerDay(allTimes, days: 7),
-          symptoms: symptoms,
-          meals: meals,
-          medications: medications,
-        );
-      },
-    );
+    return combineWatch3(watchSymptoms(), watchMeals(), watchMedications(), (
+      symptoms,
+      meals,
+      medications,
+    ) {
+      final findings = PatternDetector().detect(
+        symptoms: symptoms,
+        meals: meals,
+      );
+      final episodes = symptoms
+          .where((s) => s.severity >= PatternDetector.minSeverity)
+          .length;
+      final allTimes = [
+        for (final e in symptoms) e.timestamp,
+        for (final e in meals) e.timestamp,
+        for (final e in medications) e.timestamp,
+      ];
+      return InsightsData(
+        findings: findings,
+        // Ailments only: severity 0 "feeling well" logs
+        // (2026-12-04) are check-ins, not symptoms.
+        symptomCount: symptoms.where((s) => s.severity > 0).length,
+        mealCount: meals.length,
+        episodeCount: episodes,
+        weekCounts: StreakCalculator.countsPerDay(allTimes, days: 7),
+        symptoms: symptoms,
+        meals: meals,
+        medications: medications,
+      );
+    });
   }
 }

@@ -4,10 +4,13 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../core/models/document_record.dart';
 import '../../core/photos/photo_store.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import 'document_import.dart';
+import 'document_review_page.dart';
+import 'ekg_parser.dart';
 import 'mychart_care_team.dart';
 import 'mychart_medications.dart';
 import 'pdf_text.dart';
@@ -19,16 +22,16 @@ import 'pill_bottle.dart';
 /// Where an import's data came from. Every review row carries its
 /// source as a badge, so a mixed import never hides which document
 /// a row was read from.
-enum ImportSource { mychartPdf, pillBottle, pharmacySheet, document }
+enum ImportSource { mychartPdf, pillBottle, pharmacySheet, document, reportPdf }
 
 /// The source badge label for a review row.
-String importSourceBadge(AppStrings s, ImportSource source) =>
-    switch (source) {
-      ImportSource.mychartPdf => s.badgeMychart,
-      ImportSource.pillBottle => s.badgeBottle,
-      ImportSource.pharmacySheet => s.badgePharmacy,
-      ImportSource.document => s.badgeDocument,
-    };
+String importSourceBadge(AppStrings s, ImportSource source) => switch (source) {
+  ImportSource.mychartPdf => s.badgeMychart,
+  ImportSource.pillBottle => s.badgeBottle,
+  ImportSource.pharmacySheet => s.badgePharmacy,
+  ImportSource.document => s.badgeDocument,
+  ImportSource.reportPdf => s.badgeDocument,
+};
 
 /// One medication on its way to the review screen.
 class ImportMedication {
@@ -63,10 +66,16 @@ class UniversalImportResult {
   const UniversalImportResult({
     required this.medications,
     required this.careTeam,
+    this.documents = 0,
   });
 
   final int medications;
   final int careTeam;
+
+  /// Documents saved through the report-PDF flow (2026-12-04):
+  /// a saved document pops the import with this set and no
+  /// medication/team counts.
+  final int documents;
 }
 
 /// Universal import (v17 change set 1): one door for every paper and
@@ -129,7 +138,10 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
 
   // -- Source flows ---------------------------------------------------
 
-  Future<List<String>?> _pickPdfLines() async {
+  /// Picks a PDF and returns its bytes, its file name, and its
+  /// extracted text lines.
+  Future<({Uint8List bytes, String name, List<String> lines})?>
+  _pickPdf() async {
     final s = context.strings;
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
@@ -137,13 +149,46 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
       withData: true,
     );
     if (result == null || result.files.isEmpty) return null;
-    final bytes = result.files.single.bytes;
+    final file = result.files.single;
+    final bytes = file.bytes;
     if (bytes == null) {
       setState(() => _error = s.importFileUnreadable);
       return null;
     }
-    return extractPdfLines(bytes);
+    return (bytes: bytes, name: file.name, lines: await extractPdfLines(bytes));
   }
+
+  Future<List<String>?> _pickPdfLines() async {
+    final picked = await _pickPdf();
+    return picked?.lines;
+  }
+
+  /// The report-PDF flow (2026-12-04): any report PDF — an EKG,
+  /// a lab result, a letter — imports as a stored document. The
+  /// EKG parser takes its structured pass; either way the user
+  /// reviews and confirms on the document review screen before
+  /// anything is saved, and a confirmed save ends the import.
+  Future<void> _reportPdf() => _runFlow(() async {
+    final picked = await _pickPdf();
+    if (picked == null || !mounted) return;
+    final draft = ImportedPdfDraft(
+      bytes: picked.bytes,
+      sourceName: picked.name,
+      lines: picked.lines,
+      ekg: parseEkgReport(picked.lines),
+    );
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) =>
+            DocumentReviewPage(repository: widget.repository, draft: draft),
+      ),
+    );
+    if (saved == true && mounted) {
+      Navigator.of(context).pop(
+        const UniversalImportResult(medications: 0, careTeam: 0, documents: 1),
+      );
+    }
+  });
 
   Future<void> _runFlow(Future<void> Function() flow) async {
     setState(() {
@@ -161,35 +206,35 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
   }
 
   Future<void> _mychartPdf() => _runFlow(() async {
-        final lines = await _pickPdfLines();
-        if (lines == null || !mounted) return;
-        final meds = parseMyChartMedications(lines);
-        final team = parseMyChartCareTeam(lines);
-        _toReview(
-          meds: [
-            for (final m in meds)
-              ImportMedication(med: m, source: ImportSource.mychartPdf),
-          ],
-          team: [
-            for (final t in team)
-              ImportTeamMember(member: t, source: ImportSource.mychartPdf),
-          ],
-        );
-      });
+    final lines = await _pickPdfLines();
+    if (lines == null || !mounted) return;
+    final meds = parseMyChartMedications(lines);
+    final team = parseMyChartCareTeam(lines);
+    _toReview(
+      meds: [
+        for (final m in meds)
+          ImportMedication(med: m, source: ImportSource.mychartPdf),
+      ],
+      team: [
+        for (final t in team)
+          ImportTeamMember(member: t, source: ImportSource.mychartPdf),
+      ],
+    );
+  });
 
   Future<void> _pharmacyPhoto(CapturedPhoto photo) => _runFlow(() async {
-        final lines = await recognizePhotoLines(
-          photo.bytes,
-          extension: photo.extension,
-        );
-        _reviewPharmacyLines(lines);
-      });
+    final lines = await recognizePhotoLines(
+      photo.bytes,
+      extension: photo.extension,
+    );
+    _reviewPharmacyLines(lines);
+  });
 
   Future<void> _pharmacyPdf() => _runFlow(() async {
-        final lines = await _pickPdfLines();
-        if (lines == null || !mounted) return;
-        _reviewPharmacyLines(lines);
-      });
+    final lines = await _pickPdfLines();
+    if (lines == null || !mounted) return;
+    _reviewPharmacyLines(lines);
+  });
 
   void _reviewPharmacyLines(List<String> lines) {
     final meds = parsePharmacyMedications(lines);
@@ -210,18 +255,18 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
   }
 
   Future<void> _documentPhoto(CapturedPhoto photo) => _runFlow(() async {
-        final lines = await recognizePhotoLines(
-          photo.bytes,
-          extension: photo.extension,
-        );
-        _reviewDocumentLines(lines);
-      });
+    final lines = await recognizePhotoLines(
+      photo.bytes,
+      extension: photo.extension,
+    );
+    _reviewDocumentLines(lines);
+  });
 
   Future<void> _documentPdf() => _runFlow(() async {
-        final lines = await _pickPdfLines();
-        if (lines == null || !mounted) return;
-        _reviewDocumentLines(lines);
-      });
+    final lines = await _pickPdfLines();
+    if (lines == null || !mounted) return;
+    _reviewDocumentLines(lines);
+  });
 
   void _reviewDocumentLines(List<String> lines) {
     final kind = classifyDocument(lines);
@@ -242,19 +287,16 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
   }
 
   Future<void> _readBottlePhotos() => _runFlow(() async {
-        final lines = <String>[];
-        for (final photo in _bottlePhotos) {
-          lines.addAll(
-            await recognizePhotoLines(
-              photo.bytes,
-              extension: photo.extension,
-            ),
-          );
-        }
-        if (!mounted) return;
-        _labelPhotoBytes = _bottlePhotos.first.bytes;
-        _reviewBottleLines(lines);
-      });
+    final lines = <String>[];
+    for (final photo in _bottlePhotos) {
+      lines.addAll(
+        await recognizePhotoLines(photo.bytes, extension: photo.extension),
+      );
+    }
+    if (!mounted) return;
+    _labelPhotoBytes = _bottlePhotos.first.bytes;
+    _reviewBottleLines(lines);
+  });
 
   void _reviewBottleLines(List<String> lines) {
     final result = parsePillBottleLabel(lines);
@@ -322,9 +364,7 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
     final meds = _meds;
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          meds == null ? s.importTitle : s.importReviewTitle,
-        ),
+        title: Text(meds == null ? s.importTitle : s.importReviewTitle),
       ),
       body: SafeArea(
         child: meds == null
@@ -371,8 +411,7 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
             icon: Icons.local_pharmacy_outlined,
             title: s.importSourcePharmacyTitle,
             body: s.importSourcePharmacyBody,
-            onTap: () =>
-                setState(() => _source = ImportSource.pharmacySheet),
+            onTap: () => setState(() => _source = ImportSource.pharmacySheet),
           ),
           _sourceCard(
             context,
@@ -381,6 +420,14 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
             body: s.importSourceDocumentBody,
             onTap: () => setState(() => _source = ImportSource.document),
           ),
+          _sourceCard(
+            context,
+            icon: Icons.monitor_heart_outlined,
+            title: s.importSourceReportTitle,
+            body: s.importSourceReportBody,
+            onTap: () => setState(() => _source = ImportSource.reportPdf),
+          ),
+          _savedDocumentsSection(context),
         ] else ...[
           TextButton.icon(
             onPressed: () => setState(() => _source = null),
@@ -390,31 +437,42 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
           const SizedBox(height: AppSpacing.sm),
           switch (source) {
             ImportSource.mychartPdf => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(s.importFromMychartBody),
-                  const SizedBox(height: AppSpacing.lg),
-                  FilledButton.icon(
-                    onPressed: _mychartPdf,
-                    icon: const Icon(Icons.upload_file),
-                    label: Text(s.chooseMychartPdfAction),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                    ),
-                  ),
-                ],
-              ),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.importFromMychartBody),
+                const SizedBox(height: AppSpacing.lg),
+                FilledButton.icon(
+                  onPressed: _mychartPdf,
+                  icon: const Icon(Icons.upload_file),
+                  label: Text(s.chooseMychartPdfAction),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                ),
+              ],
+            ),
             ImportSource.pillBottle => _bottleCaptureView(context),
             ImportSource.pharmacySheet => _photoOrPdfView(
-                context,
-                onPhoto: _pharmacyPhoto,
-                onPdf: _pharmacyPdf,
-              ),
+              context,
+              onPhoto: _pharmacyPhoto,
+              onPdf: _pharmacyPdf,
+            ),
             ImportSource.document => _photoOrPdfView(
-                context,
-                onPhoto: _documentPhoto,
-                onPdf: _documentPdf,
-              ),
+              context,
+              onPhoto: _documentPhoto,
+              onPdf: _documentPdf,
+            ),
+            ImportSource.reportPdf => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.importSourceReportBody),
+                const SizedBox(height: AppSpacing.lg),
+                FilledButton.icon(
+                  onPressed: _reportPdf,
+                  icon: const Icon(Icons.upload_file),
+                  label: Text(s.choosePdfAction),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                ),
+              ],
+            ),
           },
         ],
         if (_error != null) ...[
@@ -443,6 +501,55 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
         trailing: const Icon(Icons.chevron_right),
         onTap: onTap,
       ),
+    );
+  }
+
+  /// The documents saved through the report-PDF flow, newest
+  /// first: each opens its detail page (confirmed fields, full
+  /// text, delete). Renders nothing until one exists.
+  Widget _savedDocumentsSection(BuildContext context) {
+    final s = context.strings;
+    return StreamBuilder<List<DocumentRecord>>(
+      stream: widget.repository.documentRepository.watchDocuments(),
+      builder: (context, snapshot) {
+        final docs = snapshot.data ?? const <DocumentRecord>[];
+        if (docs.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              s.savedDocumentsTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            for (final doc in docs)
+              Card(
+                child: ListTile(
+                  leading: Icon(
+                    doc.isEkg
+                        ? Icons.monitor_heart_outlined
+                        : Icons.description_outlined,
+                  ),
+                  title: Text(doc.title),
+                  subtitle: Text(
+                    '${doc.isEkg ? s.ekgKindLabel : s.reportKindLabel}'
+                    ' · ${MaterialLocalizations.of(context).formatMediumDate(doc.documentDate ?? doc.importedAt)}',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DocumentDetailPage(
+                        repository: widget.repository,
+                        record: doc,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 
@@ -475,17 +582,13 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
               },
               icon: const Icon(Icons.photo_library_outlined),
               label: Text(s.chooseFromGalleryAction),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 48),
-              ),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
             ),
             OutlinedButton.icon(
               onPressed: onPdf,
               icon: const Icon(Icons.picture_as_pdf_outlined),
               label: Text(s.choosePdfAction),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 48),
-              ),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
             ),
           ],
         ),
@@ -531,9 +634,7 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
               },
               icon: const Icon(Icons.photo_library_outlined),
               label: Text(s.chooseFromGalleryAction),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 48),
-              ),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
             ),
           ],
         ),
@@ -608,16 +709,18 @@ class _UniversalReviewViewState extends State<UniversalReviewView> {
         for (final item in meds)
           _MedRow(
             item: item,
-            duplicate:
-                existingMeds.contains(item.med.name.trim().toLowerCase()),
+            duplicate: existingMeds.contains(
+              item.med.name.trim().toLowerCase(),
+            ),
           ),
       ];
       _teamRows = [
         for (final item in widget.careTeam)
           _TeamRow(
             item: item,
-            duplicate: existingTeam
-                .contains(item.member.name.trim().toLowerCase()),
+            duplicate: existingTeam.contains(
+              item.member.name.trim().toLowerCase(),
+            ),
           ),
       ];
     });
@@ -643,11 +746,13 @@ class _UniversalReviewViewState extends State<UniversalReviewView> {
     // The bottle label photo is stored at most once, on Save, and
     // shared by the bottle rows that asked to keep it.
     String? labelPhotoId;
-    final wantsPhoto = (_medRows ?? const <_MedRow>[])
-        .any((r) => r.include && r.keepPhoto);
+    final wantsPhoto = (_medRows ?? const <_MedRow>[]).any(
+      (r) => r.include && r.keepPhoto,
+    );
     if (wantsPhoto && widget.labelPhotoBytes != null) {
-      final stored = await PhotoStore(widget.repository)
-          .savePhoto(widget.labelPhotoBytes!);
+      final stored = await PhotoStore(
+        widget.repository,
+      ).savePhoto(widget.labelPhotoBytes!);
       labelPhotoId = stored?.id;
     }
     var medCount = 0;
@@ -804,9 +909,7 @@ class _UniversalReviewViewState extends State<UniversalReviewView> {
             Wrap(
               spacing: AppSpacing.sm,
               children: [
-                Chip(
-                  label: Text(importSourceBadge(s, item.source)),
-                ),
+                Chip(label: Text(importSourceBadge(s, item.source))),
                 if (item.weak) Chip(label: Text(s.chipCheckThis)),
                 if (row.duplicate) Chip(label: Text(s.chipAlreadySaved)),
                 if (med.asNeeded) Chip(label: Text(s.chipAsNeeded)),
@@ -823,8 +926,7 @@ class _UniversalReviewViewState extends State<UniversalReviewView> {
                 contentPadding: EdgeInsets.zero,
                 title: Text(s.keepLabelPhotoLabel),
                 value: row.keepPhoto,
-                onChanged: (v) =>
-                    setState(() => row.keepPhoto = v ?? false),
+                onChanged: (v) => setState(() => row.keepPhoto = v ?? false),
               ),
           ],
         ),
@@ -893,12 +995,11 @@ class _UniversalReviewViewState extends State<UniversalReviewView> {
 
 class _MedRow {
   _MedRow({required this.item, required this.duplicate})
-      : include = !duplicate,
-        keepPhoto = item.source == ImportSource.pillBottle,
-        nameController = TextEditingController(text: item.med.name),
-        doseController = TextEditingController(text: item.med.dose),
-        timesController =
-            TextEditingController(text: item.med.times.join(', '));
+    : include = !duplicate,
+      keepPhoto = item.source == ImportSource.pillBottle,
+      nameController = TextEditingController(text: item.med.name),
+      doseController = TextEditingController(text: item.med.dose),
+      timesController = TextEditingController(text: item.med.times.join(', '));
 
   final ImportMedication item;
   final bool duplicate;
@@ -917,11 +1018,10 @@ class _MedRow {
 
 class _TeamRow {
   _TeamRow({required this.item, required this.duplicate})
-      : include = !duplicate,
-        nameController = TextEditingController(text: item.member.name),
-        roleController = TextEditingController(text: item.member.role),
-        contactController =
-            TextEditingController(text: item.member.contact);
+    : include = !duplicate,
+      nameController = TextEditingController(text: item.member.name),
+      roleController = TextEditingController(text: item.member.role),
+      contactController = TextEditingController(text: item.member.contact);
 
   final ImportTeamMember item;
   final bool duplicate;

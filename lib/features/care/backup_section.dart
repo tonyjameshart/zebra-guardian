@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/a11y.dart';
 import '../../core/backup/backup_service.dart';
 import '../../core/database/log_repository.dart';
+import '../../core/documents/document_store.dart';
 import '../../core/photos/photo_store.dart';
 import '../../core/time_utils.dart';
 import '../../l10n/app_language.dart';
@@ -39,14 +40,16 @@ class LastBackupLine extends StatelessWidget {
           return Text(s.noBackupYet, style: theme.textTheme.bodySmall);
         }
         final now = DateTime.now();
-        final days = DateTime(now.year, now.month, now.day)
-            .difference(DateTime(at.year, at.month, at.day))
-            .inDays;
+        final days = DateTime(
+          now.year,
+          now.month,
+          now.day,
+        ).difference(DateTime(at.year, at.month, at.day)).inDays;
         final line = days <= 0
             ? s.lastBackupToday
             : days == 1
-                ? s.lastBackupOneDay
-                : s.lastBackupDays(days);
+            ? s.lastBackupOneDay
+            : s.lastBackupDays(days);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -175,15 +178,11 @@ class _BackupSectionState extends State<BackupSection> {
               onPressed: () {
                 final password = passwordController.text;
                 if (password.isEmpty) {
-                  setDialogState(
-                    () => passwordError = s.passwordEmptyError,
-                  );
+                  setDialogState(() => passwordError = s.passwordEmptyError);
                   return;
                 }
                 if (confirmField && password != confirmController.text) {
-                  setDialogState(
-                    () => confirmError = s.passwordsDontMatch,
-                  );
+                  setDialogState(() => confirmError = s.passwordsDontMatch);
                   return;
                 }
                 Navigator.of(dialogContext).pop(password);
@@ -218,6 +217,7 @@ class _BackupSectionState extends State<BackupSection> {
         widget.repository,
         password,
         photoStore: PhotoStore(widget.repository),
+        documentStore: DocumentStore(),
       );
       // The backup exists now; record when, for the quiet age line.
       await widget.repository.setSetting(
@@ -276,8 +276,7 @@ class _BackupSectionState extends State<BackupSection> {
     if (!mounted) return;
     setState(() => _busy = false);
 
-    final photoMb =
-        (inspection.photoTotalBytes / _bytesPerMb).ceil();
+    final photoMb = (inspection.photoTotalBytes / _bytesPerMb).ceil();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -313,6 +312,7 @@ class _BackupSectionState extends State<BackupSection> {
         widget.repository,
         inspection,
         photoStore: PhotoStore(widget.repository),
+        documentStore: DocumentStore(),
       );
       if (!mounted) return;
       setState(() => _busy = false);
@@ -328,10 +328,7 @@ class _BackupSectionState extends State<BackupSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.strings.backupTitle,
-          style: theme.textTheme.headlineSmall,
-        ),
+        Text(context.strings.backupTitle, style: theme.textTheme.headlineSmall),
         const SizedBox(height: AppSpacing.sm),
         Text(context.strings.backupBody),
         if (widget.demoDataActive) ...[

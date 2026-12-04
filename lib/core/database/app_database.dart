@@ -370,6 +370,50 @@ class EpisodeFlagOverrideRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Imported documents (schema v12, owner request 2026-12-04): one
+/// row per PDF the user imported and confirmed — an EKG report,
+/// a lab result, any care document. The original file's bytes live
+/// in the app documents folder (DocumentStore) under [fileName];
+/// this row carries the metadata, the full extracted text, and —
+/// for EKGs — the machine-read measurements the user reviewed and
+/// confirmed before saving. Parsed values are never written by
+/// the parser itself: this table is written only from the review
+/// screen's Save.
+class DocumentRecordRows extends Table {
+  TextColumn get id => text()();
+
+  /// 'ekg' or 'report' (DocumentRecord.kindEkg / kindReport).
+  TextColumn get kind => text()();
+  TextColumn get title => text()();
+
+  /// The picked file's original name, for provenance.
+  TextColumn get sourceName => text()();
+
+  /// The stored file's name inside the documents folder.
+  TextColumn get fileName => text()();
+  IntColumn get byteSize => integer()();
+  DateTimeColumn get importedAt => dateTime()();
+
+  /// The date printed on the document, when one could be read.
+  DateTimeColumn get documentDate => dateTime().nullable()();
+
+  /// The full text extracted from the PDF ('' when none was
+  /// readable — a scanned image, most likely).
+  TextColumn get extractedText => text().withDefault(const Constant(''))();
+
+  // EKG measurements; all nullable, all user-confirmed.
+  IntColumn get heartRateBpm => integer().nullable()();
+  TextColumn get rhythm => text().nullable()();
+  IntColumn get prIntervalMs => integer().nullable()();
+  IntColumn get qrsDurationMs => integer().nullable()();
+  IntColumn get qtcIntervalMs => integer().nullable()();
+  IntColumn get axisDegrees => integer().nullable()();
+  TextColumn get interpretation => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Zebra Guardian's local store: Drift over SQLCipher, following the
 /// GG_PRO pattern (NativeDatabase + PRAGMA key in setup). Encrypted from
 /// day one; the key lives in platform secure storage and never leaves
@@ -395,13 +439,14 @@ class EpisodeFlagOverrideRows extends Table {
     FlareEpisodeRows,
     EpisodeMedResponseRows,
     EpisodeFlagOverrideRows,
+    DocumentRecordRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -481,6 +526,12 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(flareEpisodeRows);
         await m.createTable(episodeMedResponseRows);
         await m.createTable(episodeFlagOverrideRows);
+      }
+      if (from < 12) {
+        // Imported documents (owner request, 2026-12-04): the
+        // original PDF is stored as a file; this table holds its
+        // metadata, extracted text, and user-confirmed EKG fields.
+        await m.createTable(documentRecordRows);
       }
     },
   );
