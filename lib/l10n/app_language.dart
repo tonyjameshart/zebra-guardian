@@ -172,6 +172,8 @@ class AppStrings {
     required this.tapToRefill,
     required this.logASymptom,
     required this.loggedBefore,
+    required this.selectedSymptomsLabel,
+    required this.removeAction,
     required this.notListedSymptom,
     required this.notListedHint,
     required this.typedSymptomNote,
@@ -740,6 +742,8 @@ class AppStrings {
   final String tapToRefill;
   final String logASymptom;
   final String loggedBefore;
+  final String selectedSymptomsLabel;
+  final String removeAction;
   final String notListedSymptom;
   final String notListedHint;
   final String typedSymptomNote;
@@ -1882,6 +1886,8 @@ class AppStrings {
     tapToRefill: 'Tap one to refill the meal form below.',
     logASymptom: 'Log a symptom',
     loggedBefore: 'Symptoms you have logged before',
+    selectedSymptomsLabel: 'Symptoms to log',
+    removeAction: 'Remove',
     notListedSymptom: 'Not listed? Type your own symptom',
     notListedHint: 'e.g. ringing in my ears, jaw tightness',
     typedSymptomNote:
@@ -2675,6 +2681,8 @@ class AppStrings {
     tapToRefill: 'Toca una para llenar el formulario de comida abajo.',
     logASymptom: 'Registrar un síntoma',
     loggedBefore: 'Síntomas que ya registraste',
+    selectedSymptomsLabel: 'Síntomas a registrar',
+    removeAction: 'Eliminar',
     notListedSymptom: '¿No está en la lista? Escribe tu síntoma',
     notListedHint: 'ej. zumbido en los oídos, mandíbula tensa',
     typedSymptomNote:

@@ -58,7 +58,17 @@ void main() {
     // field is not built yet and enterText has nothing to focus.
     await scrollTo(tester, fieldByLabel('Add your own factor'));
     await tester.enterText(fieldByLabel('Add your own factor'), 'poor sleep');
-    await tester.tap(find.text('Add'));
+    // The factor row's own Add button (the symptom field has one
+    // too since multi-select, 2026-12-04 — scope to this row).
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(
+          of: fieldByLabel('Add your own factor'),
+          matching: find.byType(Row),
+        ),
+        matching: find.widgetWithText(TextButton, 'Add'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('poor sleep'), findsOneWidget);
 

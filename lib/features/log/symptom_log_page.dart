@@ -17,8 +17,11 @@ import 'log_shared.dart';
 import 'photo_attach_field.dart';
 import 'symptom_log_report_page.dart';
 
-/// Log a symptom: pick from the pack's chips (or type your own),
-/// rate severity, add factors, save. One of the four per-type log
+/// Log symptoms: pick any number from the pack's chips (or type
+/// your own), rate each one's severity, add factors, save — every
+/// picked symptom becomes its own entry (owner report, 2026-12-04:
+/// the old single-pick page silently replaced the previous pick
+/// when a second chip was tapped). One of the four per-type log
 /// pages that replaced the single all-in-one LogPage (Tony,
 /// 2026-11-07: a page per log type). Writes to the encrypted local
 /// store through the repository, exactly as the old page did.
@@ -47,7 +50,14 @@ class SymptomLogPage extends StatefulWidget {
 }
 
 class _SymptomLogPageState extends State<SymptomLogPage> {
-  String? _symptom;
+  /// The symptoms picked for this save, each with its own severity
+  /// (insertion-ordered: the report lists them in pick order).
+  /// Tapping a chip toggles its entry here.
+  final Map<String, int> _selected = {};
+
+  /// The severity a newly picked symptom starts at — and the
+  /// severity a typed symptom saves at when it is logged straight
+  /// from the field without being added to the list first.
   int _severity = 3;
   final Set<String> _factors = {};
   final TextEditingController _customSymptomController =
@@ -131,14 +141,55 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
     super.dispose();
   }
 
-  /// The symptom that will be saved: the custom text when the user
-  /// typed one, otherwise the picked chip. Custom text always wins so
-  /// a symptom that is not listed is logged in the user's own words,
-  /// never forced into the nearest chip.
-  String? get _effectiveSymptom {
+  /// The typed-but-not-yet-added custom symptom, or null. Typed
+  /// text no longer replaces the chip picks (multi-select,
+  /// 2026-12-04): it is one more symptom — added to the list by
+  /// its Add button, or saved straight from the field at the page
+  /// severity when the user taps Log symptom directly, so the old
+  /// type-and-save flow keeps working.
+  String? get _typedSymptom {
     final custom = _customSymptomController.text.trim();
-    if (custom.isNotEmpty) return custom;
-    return _symptom;
+    if (custom.isEmpty || _selected.containsKey(custom)) return null;
+    return custom;
+  }
+
+  /// Every symptom this save will write: the picks plus a typed
+  /// one still sitting in the field.
+  List<String> get _pendingSymptoms => [..._selected.keys, ?_typedSymptom];
+
+  /// The severity Zara mirrors: the strongest of the pending
+  /// symptoms (a typed one counts at the page severity).
+  int get _mirrorSeverity {
+    var severity = _selected.values.fold(0, (a, b) => a > b ? a : b);
+    if (_typedSymptom != null && _severity > severity) {
+      severity = _severity;
+    }
+    return severity == 0 ? _severity : severity;
+  }
+
+  /// Toggles [symptom] in the pick list: a fresh pick starts at
+  /// the page severity; tapping a picked chip again removes it.
+  void _toggleSymptom(String symptom, bool picked) {
+    setState(() {
+      _restAfterSave = false;
+      if (picked) {
+        _selected[symptom] = _severity;
+      } else {
+        _selected.remove(symptom);
+      }
+    });
+  }
+
+  /// Adds the typed custom symptom to the pick list at the page
+  /// severity and clears the field for the next one.
+  void _addTypedSymptom() {
+    final typed = _customSymptomController.text.trim();
+    if (typed.isEmpty) return;
+    setState(() {
+      _restAfterSave = false;
+      _selected[typed] = _severity;
+      _customSymptomController.clear();
+    });
   }
 
   /// Loads the persisted active-pack set for [primaryPackId] and
@@ -228,9 +279,15 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
   }
 
   Future<void> _saveSymptom() async {
-    final symptom = _effectiveSymptom;
-    if (symptom == null) return;
-    final savedSeverity = _severity;
+    // Every pending symptom becomes its own entry at its own
+    // severity (multi-select, 2026-12-04); factors, notes and the
+    // photo are the session's and ride on each entry, the way the
+    // flare check-in shares its note across its entries.
+    final picks = <({String symptom, int severity})>[
+      for (final e in _selected.entries) (symptom: e.key, severity: e.value),
+      if (_typedSymptom != null) (symptom: _typedSymptom!, severity: _severity),
+    ];
+    if (picks.isEmpty) return;
     final repo = widget.repository;
     final factors = _factors.toList()..sort();
     final extra = _symptomNotesController.text.trim();
@@ -244,26 +301,79 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
     // photo store runs before the insert — dropped the entry
     // silently: no record, no message.
     try {
-      final entry = await repo.logSymptom(
-        symptom: symptom,
-        severity: _severity,
-        notes: notes,
-        photoId: await storePendingLogPhoto(repo, _symptomPhotoBytes),
-      );
+      final photoId = await storePendingLogPhoto(repo, _symptomPhotoBytes);
+      final entries = <SymptomEntry>[];
+      for (final pick in picks) {
+        entries.add(
+          await repo.logSymptom(
+            symptom: pick.symptom,
+            severity: pick.severity,
+            notes: notes,
+            photoId: photoId,
+          ),
+        );
+      }
       if (!mounted) return;
       setState(() {
-        _restAfterSave = savedSeverity >= 3;
-        _symptom = null;
+        _restAfterSave = entries.any((e) => e.severity >= 3);
+        _selected.clear();
         _factors.clear();
         _customSymptomController.clear();
         _symptomNotesController.clear();
         _symptomPhotoBytes = null;
       });
-      await _showSaved([entry]);
+      await _showSaved(entries);
     } catch (e) {
       if (!mounted) return;
       await showSymptomSaveErrorDialog(context, '$e');
     }
+  }
+
+  /// Display label for a picked symptom: the Spanish pack label in
+  /// Spanish mode for listed symptoms; the user's own words as-is
+  /// for anything unlisted (the merged-label lookup falls back to
+  /// the canonical name).
+  String _symptomDisplay(String canonical) {
+    if (context.appLanguage != AppLanguage.spanish) return canonical;
+    return mergedSymptomLabelEs(_activeIds, canonical);
+  }
+
+  /// One picked symptom in the to-log list: its name, a remove
+  /// button, and its own severity chips — each pick saves as its
+  /// own entry at its own severity (multi-select, 2026-12-04).
+  Widget _selectedSymptomRow(String symptom, int severity) {
+    final s = context.strings;
+    return Padding(
+      key: ValueKey('selected-symptom-$symptom'),
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(_symptomDisplay(symptom))),
+              IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: s.removeAction,
+                onPressed: () => _toggleSymptom(symptom, false),
+              ),
+            ],
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 1; i <= 5; i++)
+                ChoiceChip(
+                  label: Text('$i · ${s.severityWord(i)}'),
+                  selected: severity == i,
+                  onSelected: (_) => setState(() => _selected[symptom] = i),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   /// Factor chips for the symptom log: the merged factors of all
@@ -341,10 +451,10 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
           Center(
             child: ZaraAlive(
               size: 110,
-              symptoms: {?_effectiveSymptom},
-              symptomLabels: [?_effectiveSymptom],
-              severity: _severity,
-              mood: _restAfterSave && _effectiveSymptom == null
+              symptoms: _pendingSymptoms.toSet(),
+              symptomLabels: _pendingSymptoms,
+              severity: _mirrorSeverity,
+              mood: _restAfterSave && _pendingSymptoms.isEmpty
                   ? ZaraMood.rest
                   : ZaraMood.idle,
             ),
@@ -371,14 +481,8 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
                         ? mergedSymptomLabelEs(_activeIds, symptom)
                         : symptom,
                   ),
-                  selected:
-                      _symptom == symptom &&
-                      _customSymptomController.text.trim().isEmpty,
-                  onSelected: (_) => setState(() {
-                    _restAfterSave = false;
-                    _symptom = symptom;
-                    _customSymptomController.clear();
-                  }),
+                  selected: _selected.containsKey(symptom),
+                  onSelected: (picked) => _toggleSymptom(symptom, picked),
                 ),
             ],
           ),
@@ -394,26 +498,40 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
                   ChoiceChip(
                     avatar: const Icon(Icons.history, size: 18),
                     label: Text(symptom),
-                    selected:
-                        _symptom == symptom &&
-                        _customSymptomController.text.trim().isEmpty,
-                    onSelected: (_) => setState(() {
-                      _restAfterSave = false;
-                      _symptom = symptom;
-                      _customSymptomController.clear();
-                    }),
+                    selected: _selected.containsKey(symptom),
+                    onSelected: (picked) => _toggleSymptom(symptom, picked),
                   ),
               ],
             ),
           ],
           const SizedBox(height: 12),
-          VoiceTextField(
-            controller: _customSymptomController,
-            labelText: s.notListedSymptom,
-            hintText: s.notListedHint,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: VoiceTextField(
+                  controller: _customSymptomController,
+                  labelText: s.notListedSymptom,
+                  hintText: s.notListedHint,
+                  onSubmitted: (_) => _addTypedSymptom(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: _customSymptomEmpty ? null : _addTypedSymptom,
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: Text(s.addAction),
+              ),
+            ],
           ),
           const SizedBox(height: 4),
           Text(s.typedSymptomNote),
+          if (_selected.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(s.selectedSymptomsLabel, style: theme.textTheme.titleMedium),
+            for (final pick in _selected.entries)
+              _selectedSymptomRow(pick.key, pick.value),
+          ],
           const SizedBox(height: 12),
           Text(s.factorsLabel),
           const SizedBox(height: 4),
@@ -503,7 +621,7 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
           ),
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: _effectiveSymptom == null ? null : _saveSymptom,
+            onPressed: _pendingSymptoms.isEmpty ? null : _saveSymptom,
             style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
             child: Text(s.logSymptomAction),
           ),
