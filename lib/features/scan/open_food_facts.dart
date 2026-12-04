@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../../core/database/log_repository.dart';
 import '../../core/models/product.dart';
+import 'brave_backup_lookup.dart';
 
 /// Open Food Facts allergen tag (after the "en:" prefix) to Zebra
 /// Guardian catalog key. Wheat has no tag of its own in Open Food
@@ -68,16 +69,31 @@ CachedProduct? parseOpenFoodFacts(String barcode, Map<String, dynamic> json) {
   );
 }
 
-/// The one network call in the app: a user-initiated barcode lookup.
-/// Only the barcode digits are sent; no user data, no identifiers.
-/// Results are cached into the encrypted local store, so repeat scans
-/// work offline and the cache is checked first.
+/// User-initiated barcode lookup: Open Food Facts first, with Brave
+/// web search as a name-only backup of last resort (see
+/// brave_backup_lookup.dart). Only the barcode digits are sent; no
+/// user data, no identifiers. Open Food Facts results are cached
+/// into the encrypted local store, so repeat scans work offline and
+/// the cache is checked first; Brave results are never cached.
 class ProductLookupService {
-  ProductLookupService(this._repository, {http.Client? client})
-    : _client = client ?? http.Client();
+  ProductLookupService(
+    this._repository, {
+    http.Client? client,
+    String? braveApiKey,
+  }) : _client = client ?? http.Client() {
+    // The backup shares the caller's client so tests can mock both
+    // sources with one MockClient. With no key configured (the
+    // normal case until a build passes --dart-define) it is a no-op.
+    _brave = BraveBackupLookup(
+      _repository,
+      client: _client,
+      apiKey: braveApiKey,
+    );
+  }
 
   final LogRepository _repository;
   final http.Client _client;
+  late final BraveBackupLookup _brave;
 
   static const String _endpoint =
       'https://world.openfoodfacts.org/api/v2/product/';
@@ -86,6 +102,11 @@ class ProductLookupService {
   /// Returns the product (from cache when present), or null when the
   /// barcode is unknown to Open Food Facts and not cached. Throws on
   /// network failure or timeout so the caller can offer the manual path.
+  ///
+  /// When Open Food Facts misses, Brave web search is tried once as
+  /// a name-only backup (never cached); it returns null too when it
+  /// has nothing, or when no Brave key is configured. Brave is never
+  /// tried first and never runs when Open Food Facts succeeded.
   ///
   /// A barcode Open Food Facts does not know is a normal miss, not an
   /// error: the API answers it with HTTP 404 (and a "status": 0 body),
@@ -104,7 +125,12 @@ class ProductLookupService {
       final product = await _fetch(candidate);
       if (product != null) return product;
     }
-    return null;
+    // Last resort only: Open Food Facts missed both spellings and
+    // the cache has nothing. One Brave query, with the scanned
+    // barcode only (not both spellings — a backup should not spend
+    // twice), for a name-only guess that is never cached, so a later
+    // Open Food Facts entry for this barcode still wins.
+    return _brave.lookup(barcode);
   }
 
   /// Fetches fresh label data for [barcode], bypassing the cache,

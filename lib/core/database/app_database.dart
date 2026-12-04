@@ -270,16 +270,20 @@ class PhotoRows extends Table {
 
 /// The privacy-receipt ledger (schema v9): every network call the
 /// app makes, recorded locally so the user can see exactly what left
-/// the phone. Barcode lookups are the app's only network traffic;
-/// each row is one call: when, what kind of call, what was sent (a
-/// barcode number), how it ended, and the response size class. The
-/// ledger starts with v17 and says so in the UI; it does not pretend
-/// to cover earlier versions.
+/// the phone. Barcode lookup is the app's only network traffic, in
+/// two endpoint classes: 'barcode_lookup' (Open Food Facts) and
+/// 'brave_backup_lookup' (the Brave web-search backup, which fires
+/// only on an Open Food Facts miss and only when a build-time key
+/// exists). Each row is one call: when, what kind of call, what was
+/// sent (a barcode number), how it ended, and the response size
+/// class. The ledger starts with v17 and says so in the UI; it does
+/// not pretend to cover earlier versions.
 class NetworkCallRows extends Table {
   TextColumn get id => text()();
   DateTimeColumn get at => dateTime()();
 
-  /// Call kind: 'barcode_lookup' (the Open Food Facts product call).
+  /// Call kind: 'barcode_lookup' (the Open Food Facts product call)
+  /// or 'brave_backup_lookup' (the Brave web-search backup call).
   TextColumn get endpointClass => text()();
 
   /// What was sent: the barcode digits for a lookup.

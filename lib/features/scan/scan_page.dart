@@ -272,7 +272,9 @@ class _ScanPageState extends State<ScanPage> {
       notes:
           'Scanned barcode ${product.barcode}. '
           'Label check: ${verdict.headline}. '
-          'Source: Open Food Facts${_fromCache ? ' (saved on device)' : ''}.',
+          '${product.isBraveBackup
+              ? 'Source: Brave web search (name only — check the physical label).'
+              : 'Source: Open Food Facts${_fromCache ? ' (saved on device)' : ''}.'}',
     );
     if (!mounted) return;
     ScaffoldMessenger.of(
@@ -699,7 +701,12 @@ class _ScanPageState extends State<ScanPage> {
                 Text(context.strings.barcodeLine(product.barcode)),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  context.strings.sourceLine(_fromCache),
+                  // A Brave backup is a web-search name guess, not
+                  // label data: say so, instead of the Open Food
+                  // Facts source line.
+                  product.isBraveBackup
+                      ? context.strings.sourceBraveLine
+                      : context.strings.sourceLine(_fromCache),
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: AppSpacing.xs),

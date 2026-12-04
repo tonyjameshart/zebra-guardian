@@ -38,6 +38,7 @@ class CachedProduct {
     required this.brands,
     required this.label,
     required this.fetchedAt,
+    this.isBraveBackup = false,
   });
 
   final String barcode;
@@ -45,6 +46,11 @@ class CachedProduct {
   final String brands;
   final LabelData label;
   final DateTime fetchedAt;
+
+  /// True when this product came from the Brave web-search backup:
+  /// a name-only guess, not label data. Never set for cached or
+  /// Open Food Facts products; Brave results are never cached.
+  final bool isBraveBackup;
 
   String get displayName {
     if (name.isNotEmpty && brands.isNotEmpty) return '$name ($brands)';
@@ -62,6 +68,7 @@ class CachedProduct {
         'traceKeys': label.traceKeys.toList(),
         'hasAllergenData': label.hasAllergenData,
         'fetchedAt': fetchedAt.toUtc().toIso8601String(),
+        if (isBraveBackup) 'isBraveBackup': true,
       };
 
   factory CachedProduct.fromJson(Map<String, dynamic> json) => CachedProduct(
@@ -77,6 +84,7 @@ class CachedProduct {
           hasAllergenData: (json['hasAllergenData'] as bool?) ?? false,
         ),
         fetchedAt: DateTime.parse(json['fetchedAt'] as String),
+        isBraveBackup: (json['isBraveBackup'] as bool?) ?? false,
       );
 }
 

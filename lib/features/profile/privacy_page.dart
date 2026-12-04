@@ -12,10 +12,13 @@ import '../../theme.dart';
 
 /// The privacy receipt (v17 change set 4): every network call the
 /// app has made, listed from the local ledger. The app's only
-/// network traffic is the user-initiated barcode lookup, which sends
-/// the barcode digits and nothing else; this screen is the standing
-/// proof of that claim, and it says plainly that the ledger starts
-/// with v17 rather than pretending to cover earlier versions.
+/// network traffic is user-initiated barcode lookup, in two forms:
+/// the Open Food Facts product call, and — only when that misses
+/// and a build-time Brave key exists — the Brave web-search backup.
+/// Both send the barcode digits and nothing else; this screen is
+/// the standing proof of that claim, and it says plainly that the
+/// ledger starts with v17 rather than pretending to cover earlier
+/// versions.
 class PrivacyPage extends StatelessWidget {
   const PrivacyPage({super.key, required this.repository});
 

@@ -1736,6 +1736,12 @@ class AppStrings {
       : 'Source: Open Food Facts'
             '${fromCache ? ' (saved on this device)' : ''}.';
 
+  /// Source line for a Brave backup result: a web-search name guess,
+  /// not label data. The user must check the physical label.
+  String get sourceBraveLine => isSpanish
+      ? 'Fuente: búsqueda web de Brave (solo el nombre; verifique la etiqueta).'
+      : 'Source: Brave web search (name only — check the physical label).';
+
   String prescriberLine(String name) =>
       isSpanish ? 'Recetado por: $name' : 'Prescriber: $name';
 
