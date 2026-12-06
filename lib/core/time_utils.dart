@@ -19,6 +19,17 @@ library;
 /// The calendar day of [t]: same date, midnight.
 DateTime dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
 
+/// "9:05 AM" / "12:30 PM": the 12-hour clock the app shows for log
+/// times. One spelling, so pages don't hand-roll the padLeft chain
+/// (see the file doc comment).
+String formatTime12h(DateTime t) {
+  final hour12 = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  final minute = t.minute.toString().padLeft(2, '0');
+  final suffix = t.hour < 12 ? 'AM' : 'PM';
+  return '$hour12:$minute $suffix';
+}
+
+
 /// "2026-11-21".
 String formatDateYmd(DateTime t) =>
     '${t.year.toString().padLeft(4, '0')}-'

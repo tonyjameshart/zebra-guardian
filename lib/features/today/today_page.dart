@@ -6,13 +6,12 @@ import '../../core/models/log_entries.dart';
 import '../../core/models/product.dart';
 import '../../core/patterns/pattern_detector.dart';
 import '../../core/photos/photo_thumb.dart';
+import '../../core/time_utils.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zara_alive.dart';
-import '../../theme/zara_mirror.dart';
 import '../demo/demo_config.dart';
-import '../import/dose_by_bottle_page.dart';
-import '../medications/medication_schedule.dart';
+import '../medications/meds_log_page.dart';
 
 /// Today: the dashboard. A greeting, the streak, today's counts, one
 /// tap to scan, one tap to log, favorites and repeat-last for the meals
@@ -127,13 +126,6 @@ class _TodayPageState extends State<TodayPage> {
         : '$weekday, $month ${now.day}';
   }
 
-  String _time(DateTime t) {
-    final hour12 = t.hour % 12 == 0 ? 12 : t.hour % 12;
-    final minute = t.minute.toString().padLeft(2, '0');
-    final suffix = t.hour < 12 ? 'AM' : 'PM';
-    return '$hour12:$minute $suffix';
-  }
-
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<TodayData>(
@@ -208,31 +200,22 @@ class _TodayPageState extends State<TodayPage> {
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
+            // The med action card (Tony, 2026-12-06): the first card
+            // on Today, directly under the date/greeting header.
+            // Compact by design — last-logged time plus a due hint,
+            // and a tap opens the dedicated meds log page. The full
+            // dose list used to live here; it moved to MedsLogPage.
+            _medActionCard(context, data),
+            const SizedBox(height: AppSpacing.md),
             if (!data.hasHistory) ...[
               _welcomeCard(context),
               const SizedBox(height: AppSpacing.md),
             ],
             _feelCard(context),
-            // A dose due now is the most time-critical thing on
-            // this screen (product/UX audit, 2026-12-04): while
-            // any dose is due, the actionable medications card
-            // (Taken / Skip / Mark all due) sits directly under
-            // the feel card, above Scan. The passive next-med
-            // glance below was never a substitute for the action.
-            // When nothing is due the card keeps its usual place
-            // further down.
-            if (data.dueDoses.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.md),
-              _dueCard(context, data),
-            ],
             const SizedBox(height: AppSpacing.md),
             _scanCard(context),
             const SizedBox(height: AppSpacing.md),
             _countsRow(context, data),
-            if (data.dueDoses.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.md),
-              _nextMedCard(context, data.dueDoses),
-            ],
             const SizedBox(height: AppSpacing.lg),
             Text(context.strings.quickLog, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
@@ -327,7 +310,7 @@ class _TodayPageState extends State<TodayPage> {
                         data.lastSymptom!.severity,
                       ),
                     ),
-                    subtitle: Text(_time(data.lastSymptom!.timestamp)),
+                    subtitle: Text(formatTime12h(data.lastSymptom!.timestamp)),
                   ),
                 ),
               ],
@@ -362,7 +345,7 @@ class _TodayPageState extends State<TodayPage> {
                               children: [
                                 Expanded(child: Text(v.summary)),
                                 Text(
-                                  _time(v.timestamp),
+                                  formatTime12h(v.timestamp),
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall,
@@ -382,7 +365,7 @@ class _TodayPageState extends State<TodayPage> {
                   ),
                 ),
               ],
-              const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.lg),
               Text(
                 context.strings.loggedToday,
                 style: Theme.of(context).textTheme.titleMedium,
@@ -393,6 +376,72 @@ class _TodayPageState extends State<TodayPage> {
           ],
         );
       },
+    );
+  }
+
+  /// The med action card (Tony, 2026-12-06): the first card on
+  /// Today, directly under the date/greeting header. Compact by
+  /// design — the last time meds were logged, plus a due-now hint —
+  /// and a tap opens the dedicated meds log page. The full dose
+  /// list used to live on this screen (first promoted under the
+  /// feel card, then moved above Logged today); it now lives on
+  /// [MedsLogPage] and this card is the only meds surface on Today.
+  /// The old next-med glance card is gone too: this card covers its
+  /// information (due count / next dose time).
+  Widget _medActionCard(BuildContext context, TodayData data) {
+    final theme = Theme.of(context);
+    final s = context.strings;
+    final lastLine = medsLastLoggedLine(
+      strings: s,
+      last: data.lastMedicationLog,
+      now: DateTime.now(),
+    );
+    final dueLine = medsDueHintLine(strings: s, doses: data.dueDoses);
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(context.tokens.cardRadius),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MedsLogPage(repository: widget.repository),
+          ),
+        ),
+        child: Semantics(
+          button: true,
+          label: s.medsActionTitle,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Row(
+              children: [
+                Icon(Icons.medication, color: theme.colorScheme.primary),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.medsActionTitle,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(lastLine),
+                      Text(
+                        dueLine,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -695,248 +744,6 @@ class _TodayPageState extends State<TodayPage> {
     );
   }
 
-  /// Glanceable next-med card (design): the next due or upcoming dose
-  /// today, shown as a TIME ONLY (privacy rule: no med names on
-  /// glanceable surfaces), with an On track / Due now pill. The full
-  /// actionable dose list stays in [_dueCard] below.
-  Widget _nextMedCard(BuildContext context, List<DueDose> doses) {
-    final theme = Theme.of(context);
-    DueDose? next;
-    for (final dose in doses) {
-      if (dose.state == DoseState.due || dose.state == DoseState.upcoming) {
-        next = dose;
-        break;
-      }
-    }
-    final s = context.strings;
-    final Widget pill;
-    if (next == null) {
-      pill = const SizedBox.shrink();
-    } else if (next.state == DoseState.due) {
-      pill = _statusPill(context, s.dueNow, context.tokens.mustard,
-          context.tokens.ink);
-    } else {
-      pill = _statusPill(context, s.onTrack, context.tokens.sage,
-          context.tokens.onSage);
-    }
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s.nextMed,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    next == null
-                        ? s.noneLeftToday
-                        : s.timeToday(_time(next.scheduledAt)),
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ],
-              ),
-            ),
-            pill,
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _statusPill(
-    BuildContext context,
-    String label,
-    Color background,
-    Color foreground,
-  ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: foreground,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
-  Widget _dueCard(BuildContext context, TodayData data) {
-    final theme = Theme.of(context);
-    final s = context.strings;
-    final doses = data.dueDoses;
-    // Zara keeps the meds card company. A severity 3+ symptom today
-    // rests her (flare preempts, as everywhere); otherwise she reads
-    // the day's dose timing: sad with you while a dose is overdue,
-    // settled while all is taken. The dose list stays the record.
-    final zaraResting = data.todaySymptoms.any((e) => e.severity >= 3);
-    final zaraMedTiming = zaraResting
-        ? ZaraMedTiming.none
-        : zaraTodayMedTiming(
-            doses: doses,
-            medicationLogs: data.todayMedications,
-            now: DateTime.now(),
-          );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.medication,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                // Expanded, not a bare Text + Spacer (found by
-                // the due-promotion test, 2026-12-04): at 200
-                // percent text on a narrow phone the unwrapped
-                // title claimed its full intrinsic width and
-                // overflowed the card header. Wrapping is the
-                // behaviour every other card header already has.
-                Expanded(
-                  child: Text(
-                    s.medicationsToday,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-                ZaraAlive(
-                  size: 54,
-                  mood: zaraResting ? ZaraMood.rest : ZaraMood.idle,
-                  medTiming: zaraMedTiming,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            for (final dose in doses)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                child: Row(
-                  children: [
-                    Icon(
-                      switch (dose.state) {
-                        DoseState.taken => Icons.check_circle,
-                        DoseState.skipped => Icons.skip_next,
-                        DoseState.due => Icons.alarm,
-                        DoseState.upcoming => Icons.schedule,
-                      },
-                      size: 20,
-                      color: dose.state == DoseState.due
-                          ? context.tokens.caution
-                          : theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        '${dose.label} · ${_time(dose.scheduledAt)}'
-                        '${dose.schedule.glutenStatus == MedGlutenStatus.containsGluten ? s.containsGlutenNote() : ''}',
-                      ),
-                    ),
-                    if (dose.state == DoseState.due ||
-                        dose.state == DoseState.upcoming) ...[
-                      TextButton(
-                        onPressed: () async {
-                          await widget.repository.logMedication(
-                            name: dose.schedule.name,
-                            dose: dose.schedule.dose,
-                            status: 'taken',
-                          );
-                          _snack(s.doseTaken(dose.label));
-                        },
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        child: Text(s.takenAction),
-                      ),
-                      TextButton(
-                        onPressed: () async {
-                          await widget.repository.logMedication(
-                            name: dose.schedule.name,
-                            dose: dose.schedule.dose,
-                            status: 'skipped',
-                          );
-                          _snack(s.doseSkipped(dose.label));
-                        },
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        child: Text(s.skipAction),
-                      ),
-                    ] else
-                      Text(
-                        dose.state == DoseState.taken
-                            ? s.takenState
-                            : s.skippedState,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                  ],
-                ),
-              ),
-            if (doses.any((dose) => dose.state == DoseState.due)) ...[
-              const SizedBox(height: AppSpacing.sm),
-              // Bulk mark-taken (owner request, 2026-12-04): one tap
-              // logs every dose due so far as taken. Doses already
-              // logged taken are never duplicated, and skipped
-              // doses stay skipped — the repository enforces both.
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton.icon(
-                  onPressed: () async {
-                    final count =
-                        await widget.repository.logAllDueMedicationsTaken();
-                    _snack(s.dosesTakenBulk(count));
-                  },
-                  icon: const Icon(Icons.done_all),
-                  label: Text(s.markAllDueTakenAction),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.sm),
-            // Dose by bottle (v17 change set 2): the other way to
-            // log a due dose, for when the bottle is in hand.
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        DoseByBottlePage(repository: widget.repository),
-                  ),
-                ),
-                icon: const Icon(Icons.medication_outlined),
-                label: Text(s.photoOfBottleAction),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 48),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _scanCard(BuildContext context) {
     final theme = Theme.of(context);
     final s = context.strings;
@@ -1066,7 +873,16 @@ class _TodayPageState extends State<TodayPage> {
                 Icon(Icons.summarize_outlined,
                     color: theme.colorScheme.primary),
                 const SizedBox(width: AppSpacing.sm),
-                Text(s.digestTitle, style: theme.textTheme.titleMedium),
+                // The title was a bare Text in a Row: at 200 percent
+                // text on a 360dp viewport it overflowed (same
+                // class the due card's title had before 67705df).
+                // Expanded lets it wrap instead of overflowing.
+                Expanded(
+                  child: Text(
+                    s.digestTitle,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -1092,6 +908,15 @@ class _TodayPageState extends State<TodayPage> {
 
   Widget _todayEntries(BuildContext context, TodayData data) {
     final s = context.strings;
+    final theme = Theme.of(context);
+    // The entry timestamps are the small secondary text under each
+    // logged entry; the ListTile default renders them in
+    // onSurfaceVariant, where they sink. Body text in the full
+    // onSurface color keeps them readable at a glance (UI
+    // assessment, 2026-12-06).
+    final subtitleStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurface,
+    );
     final total =
         data.todaySymptoms.length +
         data.todayMeals.length +
@@ -1107,7 +932,10 @@ class _TodayPageState extends State<TodayPage> {
                 ? PhotoThumb(repository: widget.repository, photoId: e.photoId!)
                 : const Icon(Icons.healing),
             title: Text('${e.symptom} (${s.severityOf(e.severity)})'),
-            subtitle: Text(_time(e.timestamp)),
+            subtitle: Text(
+              formatTime12h(e.timestamp),
+              style: subtitleStyle,
+            ),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
               tooltip: s.deleteSymptomEntry,
@@ -1124,9 +952,10 @@ class _TodayPageState extends State<TodayPage> {
               '${e.foods.isEmpty ? s.noFoodsListed : e.foods.join(', ')}',
             ),
             subtitle: Text(
-              '${_time(e.timestamp)}'
+              '${formatTime12h(e.timestamp)}'
               '${e.glutenFree ? (s.isSpanish ? ' · sin gluten' : ' · gluten-free') : (s.isSpanish ? ' · con gluten' : ' · not gluten-free')}'
               '${e.ateOut ? (s.isSpanish ? ' · comió fuera' : ' · ate out') : ''}',
+              style: subtitleStyle,
             ),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
@@ -1141,7 +970,8 @@ class _TodayPageState extends State<TodayPage> {
                 : const Icon(Icons.medication),
             title: Text(e.dose.isEmpty ? e.name : '${e.name} ${e.dose}'),
             subtitle: Text(
-              '${_time(e.timestamp)}${e.status == 'skipped' ? ' · ${s.skippedState.toLowerCase()}' : ''}',
+              '${formatTime12h(e.timestamp)}${e.status == 'skipped' ? ' · ${s.skippedState.toLowerCase()}' : ''}',
+              style: subtitleStyle,
             ),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),

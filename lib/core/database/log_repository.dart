@@ -39,6 +39,7 @@ class TodayData {
     required this.dueDoses,
     required this.digest,
     this.glutenFreeDays,
+    this.lastMedicationLog,
   });
 
   final List<SymptomEntry> todaySymptoms;
@@ -67,6 +68,13 @@ class TodayData {
   /// the top pattern finding, for the Today digest card and the
   /// Doctor Report's digest section.
   final WeeklyDigest digest;
+
+  /// The most recent medication log entry ever, or null when no
+  /// medication has ever been logged. Drives the Today med action
+  /// card's "last logged" line (2026-12-06 redesign). The
+  /// medications stream is newest-first, so this is [medications]
+  /// .first when the list is non-empty.
+  final MedicationEntry? lastMedicationLog;
 }
 
 /// One trigger on the user's watchlist (MCAS pack). Watched triggers
@@ -1654,6 +1662,8 @@ class LogRepository {
             meals.where((m) => !m.glutenFree).map((m) => m.timestamp),
             now: now,
           ),
+          lastMedicationLog:
+              medications.isEmpty ? null : medications.first,
         );
       },
     );

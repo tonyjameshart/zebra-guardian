@@ -104,11 +104,12 @@ class AppStrings {
     required this.logIt,
     required this.noFoodsListed,
     required this.recentVitals,
-    required this.nextMed,
-    required this.noneLeftToday,
-    required this.onTrack,
-    required this.dueNow,
-    required this.medicationsToday,
+    required this.medsActionTitle,
+    required this.medsNotLoggedYet,
+    required this.medsNoDosesScheduled,
+    required this.medsAllCaughtUp,
+    required this.medsNoDosesToday,
+    required this.medsAddSchedule,
     required this.zaraCompanion,
     required this.zaraCelebrating,
     required this.zaraCaution,
@@ -172,6 +173,9 @@ class AppStrings {
     required this.guidedModeBody,
     required this.getStarted,
     required this.onboardingDisclaimer,
+    required this.onboardingPickPacks,
+    required this.onboardingPickPacksBody,
+    required this.onboardingPickAtLeastOne,
     required this.flareTitle,
     required this.flareWhatSymptom,
     required this.flareSeverity,
@@ -241,12 +245,15 @@ class AppStrings {
     required this.quickNoteVoiceUnavailable,
     required this.quickNoteSave,
     required this.quickNoteNothingToSave,
+    required this.quickNoteSaveHint,
     required this.quickNoteUnrecognizedTitle,
     required this.quickNoteSaveAsWrittenAction,
     required this.quickNoteWhen,
     required this.quickNoteMealType,
     required this.quickNoteMedLate,
     required this.quickNoteMedHeld,
+    required this.logHubFooterBody,
+    required this.logHubSeeReportAction,
     required this.mealTypes,
     required this.vitalsPositions,
     required this.guidedStepOf,
@@ -707,11 +714,12 @@ class AppStrings {
   final String logIt;
   final String noFoodsListed;
   final String recentVitals;
-  final String nextMed;
-  final String noneLeftToday;
-  final String onTrack;
-  final String dueNow;
-  final String medicationsToday;
+  final String medsActionTitle;
+  final String medsNotLoggedYet;
+  final String medsNoDosesScheduled;
+  final String medsAllCaughtUp;
+  final String medsNoDosesToday;
+  final String medsAddSchedule;
   final String zaraCompanion;
   final String zaraCelebrating;
   final String zaraCaution;
@@ -777,6 +785,9 @@ class AppStrings {
   final String guidedModeBody;
   final String getStarted;
   final String onboardingDisclaimer;
+  final String onboardingPickPacks;
+  final String onboardingPickPacksBody;
+  final String onboardingPickAtLeastOne;
 
   // Flare check-in.
   final String flareTitle;
@@ -855,12 +866,17 @@ class AppStrings {
   final String quickNoteVoiceUnavailable;
   final String quickNoteSave;
   final String quickNoteNothingToSave;
+  final String quickNoteSaveHint;
   final String quickNoteUnrecognizedTitle;
   final String quickNoteSaveAsWrittenAction;
   final String quickNoteWhen;
   final String quickNoteMealType;
   final String quickNoteMedLate;
   final String quickNoteMedHeld;
+
+  // Log hub footer.
+  final String logHubFooterBody;
+  final String logHubSeeReportAction;
 
   /// Display names for the four canonical meal types, in the same
   /// order as the stored values (Breakfast, Lunch, Dinner, Snack).
@@ -1433,8 +1449,24 @@ class AppStrings {
             ? 'Logged 1 dose as taken'
             : 'Logged $count doses as taken');
 
-  String timeToday(String time) =>
-      isSpanish ? 'hoy a las $time' : '$time today';
+  /// Med action card (2026-12-06): when meds were last logged.
+  String medsLastLoggedToday(String time) =>
+      isSpanish ? 'Último registro hoy $time' : 'Last logged today $time';
+
+  String medsLastLoggedYesterday(String time) => isSpanish
+      ? 'Último registro ayer $time'
+      : 'Last logged yesterday $time';
+
+  String medsLastLoggedDate(String dateTime) =>
+      isSpanish ? 'Último registro $dateTime' : 'Last logged $dateTime';
+
+  /// Med action card (2026-12-06): the due-now hint.
+  String medsDueNow(int count) => isSpanish
+      ? (count == 1 ? '1 dosis por tomar' : '$count dosis por tomar')
+      : (count == 1 ? '1 dose due now' : '$count doses due now');
+
+  String medsNextDose(String time) =>
+      isSpanish ? 'Próxima dosis $time' : 'Next dose $time';
 
   String containsGlutenNote() =>
       isSpanish ? ' · contiene gluten' : ' · contains gluten';
@@ -1907,11 +1939,12 @@ class AppStrings {
     logIt: 'Log it',
     noFoodsListed: '(no foods listed)',
     recentVitals: 'Recent vitals',
-    nextMed: 'Next med',
-    noneLeftToday: 'None left today',
-    onTrack: 'On track',
-    dueNow: 'Due now',
-    medicationsToday: 'Medications today',
+    medsActionTitle: 'Meds & vitamins',
+    medsNotLoggedYet: 'Not logged yet',
+    medsNoDosesScheduled: 'No doses scheduled',
+    medsAllCaughtUp: 'All caught up',
+    medsNoDosesToday: 'No doses scheduled for today',
+    medsAddSchedule: 'Add a medication',
     zaraCompanion: 'Zara, your companion',
     zaraCelebrating: 'Zara is happy',
     zaraCaution: 'Zara says check carefully',
@@ -1993,6 +2026,12 @@ class AppStrings {
     onboardingDisclaimer:
         'Patterns the app finds are candidates for discussion with '
         'your care team, never a diagnosis.',
+    onboardingPickPacks: 'What do you track?',
+    onboardingPickPacksBody:
+        'Pick every condition you live with. The app\u2019s words, '
+        'check-ins and scan warnings follow what you pick. Nothing '
+        'is chosen for you.',
+    onboardingPickAtLeastOne: 'Pick at least one to continue.',
     flareTitle: 'Check-in',
     flareWhatSymptom: 'What symptom? (optional)',
     flareSeverity: 'How strong is it?',
@@ -2072,12 +2111,21 @@ class AppStrings {
         'Voice input is not available right now. Typing works as usual.',
     quickNoteSave: 'Save voice log',
     quickNoteNothingToSave: 'Nothing to save yet.',
+    quickNoteSaveHint:
+        'Save stays off until there is something to save. Tap the '
+        'microphone or type a sentence above.',
     quickNoteUnrecognizedTitle: "I didn't recognize that",
     quickNoteSaveAsWrittenAction: 'Save as written',
     quickNoteWhen: 'When',
     quickNoteMealType: 'Meal type',
     quickNoteMedLate: 'Late',
     quickNoteMedHeld: 'Held',
+    logHubFooterBody:
+        'One place for every kind of log: symptoms, meals, '
+        'medications and vitals, plus one voice entry that can log '
+        'any of them. What you log becomes your patterns and your '
+        'daily report.',
+    logHubSeeReportAction: 'See today\u2019s report',
     mealTypes: ['Breakfast', 'Lunch', 'Dinner', 'Snack'],
     vitalsPositions: ['Lying', 'Sitting', 'Standing'],
     guidedStepOf: 'of',
@@ -2754,11 +2802,12 @@ class AppStrings {
     logIt: 'Registrar',
     noFoodsListed: '(sin alimentos escritos)',
     recentVitals: 'Signos recientes',
-    nextMed: 'Próximo medicamento',
-    noneLeftToday: 'Ninguno por hoy',
-    onTrack: 'Al día',
-    dueNow: 'Toca ahora',
-    medicationsToday: 'Medicamentos de hoy',
+    medsActionTitle: 'Medicamentos y vitaminas',
+    medsNotLoggedYet: 'Aún no registrado',
+    medsNoDosesScheduled: 'Sin dosis programadas',
+    medsAllCaughtUp: 'Todo al día',
+    medsNoDosesToday: 'No hay dosis programadas para hoy',
+    medsAddSchedule: 'Añadir un medicamento',
     zaraCompanion: 'Zara, tu compañera',
     zaraCelebrating: 'Zara está contenta',
     zaraCaution: 'Zara dice que revises con cuidado',
@@ -2843,7 +2892,13 @@ class AppStrings {
     onboardingDisclaimer:
         'Los patrones que encuentra la aplicación son temas para '
         'hablar con tu equipo de cuidado, nunca un diagnóstico.',
-    flareTitle: 'Registro rápido',
+    onboardingPickPacks: '¿Qué sigues?',
+    onboardingPickPacksBody:
+        'Elige cada condición con la que vives. Las palabras, los '
+        'registros y las advertencias de la aplicación siguen lo '
+        'que elijas. No se elige nada por ti.',
+    onboardingPickAtLeastOne: 'Elige al menos una para continuar.',
+    flareTitle: 'Registro',
     flareWhatSymptom: '¿Qué síntoma? (opcional)',
     flareSeverity: '¿Qué tan fuerte es?',
     flareTellMe: 'Cuéntame qué pasó',
@@ -2925,12 +2980,22 @@ class AppStrings {
         'Escribir funciona como siempre.',
     quickNoteSave: 'Guardar registro por voz',
     quickNoteNothingToSave: 'Aún no hay nada que guardar.',
+    quickNoteSaveHint:
+        'Guardar está desactivado hasta que haya algo que guardar. '
+        'Toca el micrófono o escribe una frase arriba.',
     quickNoteUnrecognizedTitle: 'No reconocí eso',
     quickNoteSaveAsWrittenAction: 'Guardar tal cual',
     quickNoteWhen: 'Cuándo',
     quickNoteMealType: 'Tipo de comida',
     quickNoteMedLate: 'Tarde',
     quickNoteMedHeld: 'Suspendido',
+    logHubFooterBody:
+        'Un lugar para todos los registros: síntomas, comidas, '
+        'medicamentos y signos vitales, además de una entrada por '
+        'voz que puede registrar cualquiera de ellos. Lo que '
+        'registras se convierte en tus patrones y en tu informe '
+        'diario.',
+    logHubSeeReportAction: 'Ver el informe de hoy',
     mealTypes: ['Desayuno', 'Almuerzo', 'Cena', 'Merienda'],
     vitalsPositions: ['Acostado', 'Sentado', 'De pie'],
     guidedStepOf: 'de',
