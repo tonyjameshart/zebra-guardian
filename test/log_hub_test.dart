@@ -171,10 +171,17 @@ void main() {
     expect(find.text('Episodes'), findsNothing);
     await unmount(tester);
 
-    // Yao as the primary pack: the entry appears (Q12.3).
+    // Yao as the primary pack: the entry appears (Q12.3). It sits
+    // below the Pain and Bristol cards now, outside the first built
+    // window: scroll it in.
     final profile = await repository.profile();
     await repository.saveProfile(profile.copyWith(packId: 'yao'));
     await pumpHub(tester, repository);
+    await tester.scrollUntilVisible(
+      find.text('Episodes'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Episodes'), findsOneWidget);
 
     await unmount(tester);

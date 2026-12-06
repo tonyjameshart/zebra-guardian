@@ -48,6 +48,33 @@ Stream<R> combineWatch6<A, B, C, D, E, F, R>(
   );
 }
 
+/// The eight-source form; see [combineWatch3].
+Stream<R> combineWatch8<A, B, C, D, E, F, G, H, R>(
+  Stream<A> sourceA,
+  Stream<B> sourceB,
+  Stream<C> sourceC,
+  Stream<D> sourceD,
+  Stream<E> sourceE,
+  Stream<F> sourceF,
+  Stream<G> sourceG,
+  Stream<H> sourceH,
+  R Function(A a, B b, C c, D d, E e, F f, G g, H h) combine,
+) {
+  return _combineLatest(
+    [sourceA, sourceB, sourceC, sourceD, sourceE, sourceF, sourceG, sourceH],
+    (values) => combine(
+      values[0] as A,
+      values[1] as B,
+      values[2] as C,
+      values[3] as D,
+      values[4] as E,
+      values[5] as F,
+      values[6] as G,
+      values[7] as H,
+    ),
+  );
+}
+
 Stream<R> _combineLatest<R>(
   List<Stream<Object?>> sources,
   R Function(List<Object?> values) combine,

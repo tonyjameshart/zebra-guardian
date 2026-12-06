@@ -45,6 +45,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
   List<MedicationEntry> _medications = const [];
   List<MealEntry> _meals = const [];
   List<VitalsEntry> _vitals = const [];
+  List<PainEntry> _pains = const [];
+  List<BristolEntry> _bristols = const [];
   final List<StreamSubscription<dynamic>> _subs = [];
 
   @override
@@ -65,6 +67,12 @@ class _DailyReportPageState extends State<DailyReportPage> {
     }));
     _subs.add(widget.repository.watchVitals().listen((rows) {
       if (mounted) setState(() => _vitals = rows);
+    }));
+    _subs.add(widget.repository.watchPains().listen((rows) {
+      if (mounted) setState(() => _pains = rows);
+    }));
+    _subs.add(widget.repository.watchBristols().listen((rows) {
+      if (mounted) setState(() => _bristols = rows);
     }));
   }
 
@@ -100,11 +108,19 @@ class _DailyReportPageState extends State<DailyReportPage> {
   List<VitalsEntry> get _dayVitals =>
       _vitals.where((e) => _onDay(e.timestamp)).toList();
 
+  List<PainEntry> get _dayPains =>
+      _pains.where((e) => _onDay(e.timestamp)).toList();
+
+  List<BristolEntry> get _dayBristols =>
+      _bristols.where((e) => _onDay(e.timestamp)).toList();
+
   bool get _isEmpty =>
       _daySymptoms.isEmpty &&
       _dayMedications.isEmpty &&
       _dayMeals.isEmpty &&
-      _dayVitals.isEmpty;
+      _dayVitals.isEmpty &&
+      _dayPains.isEmpty &&
+      _dayBristols.isEmpty;
 
   String _sourceLabel(AppStrings s, SymptomEntry entry) =>
       switch (symptomEntrySource(entry)) {
@@ -264,6 +280,12 @@ class _DailyReportPageState extends State<DailyReportPage> {
                                 '${meds.length - taken} ${s.skippedChip.toLowerCase()}',
                               ),
                               Text('${s.dailyMealsTitle}: ${_dayMeals.length}'),
+                              Text(
+                                '${s.dailyPainTitle}: ${_dayPains.length}',
+                              ),
+                              Text(
+                                '${s.dailyBristolTitle}: ${_dayBristols.length}',
+                              ),
                               if (wellLogged) Text(s.feelingWellAction),
                             ],
                           ),
@@ -331,6 +353,32 @@ class _DailyReportPageState extends State<DailyReportPage> {
                               '${formatLogTime(entry.timestamp)} · '
                               '${entry.position}'
                               '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}',
+                            ),
+                          ),
+                      ],
+                      if (_dayPains.isNotEmpty) ...[
+                        _sectionTitle(s.dailyPainTitle),
+                        for (final entry in _dayPains)
+                          ListTile(
+                            leading: const Icon(Icons.favorite),
+                            title: Text(s.painLevelLine(entry.level)),
+                            subtitle: Text(
+                              '${formatLogTime(entry.timestamp)} · '
+                              '${s.painLevelDescription(entry.level)}',
+                            ),
+                          ),
+                      ],
+                      if (_dayBristols.isNotEmpty) ...[
+                        _sectionTitle(s.dailyBristolTitle),
+                        for (final entry in _dayBristols)
+                          ListTile(
+                            leading: const Icon(Icons.wc),
+                            title: Text(
+                              s.bristolTypeLine(entry.type, entry.color),
+                            ),
+                            subtitle: Text(
+                              '${formatLogTime(entry.timestamp)} · '
+                              '${s.bristolTypeDescription(entry.type)}',
                             ),
                           ),
                       ],

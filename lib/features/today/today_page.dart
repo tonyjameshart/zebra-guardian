@@ -920,7 +920,9 @@ class _TodayPageState extends State<TodayPage> {
     final total =
         data.todaySymptoms.length +
         data.todayMeals.length +
-        data.todayMedications.length;
+        data.todayMedications.length +
+        data.todayPains.length +
+        data.todayBristols.length;
     if (total == 0) {
       return Text(s.nothingYet);
     }
@@ -977,6 +979,36 @@ class _TodayPageState extends State<TodayPage> {
               icon: const Icon(Icons.delete_outline),
               tooltip: s.deleteMedicationEntry,
               onPressed: () => widget.repository.deleteMedication(e.id),
+            ),
+          ),
+        for (final e in data.todayPains)
+          ListTile(
+            leading: const Icon(Icons.favorite),
+            title: Text(s.painLevelLine(e.level)),
+            subtitle: Text(
+              '${formatTime12h(e.timestamp)} · '
+              '${s.painLevelDescription(e.level)}',
+              style: subtitleStyle,
+            ),
+            trailing: IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: s.deletePainEntry,
+              onPressed: () => widget.repository.deletePain(e.id),
+            ),
+          ),
+        for (final e in data.todayBristols)
+          ListTile(
+            leading: const Icon(Icons.wc),
+            title: Text(s.bristolTypeLine(e.type, e.color)),
+            subtitle: Text(
+              '${formatTime12h(e.timestamp)} · '
+              '${s.bristolTypeDescription(e.type)}',
+              style: subtitleStyle,
+            ),
+            trailing: IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: s.deleteBristolEntry,
+              onPressed: () => widget.repository.deleteBristol(e.id),
             ),
           ),
       ],

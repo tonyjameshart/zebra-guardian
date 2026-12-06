@@ -418,6 +418,45 @@ class DocumentRecordRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Pain-level logs (schema v13, 2026-12-06): one row per tap
+/// on the chronic pain scale (1–10). Its own table on purpose —
+/// the 1–10 scale does not fit the symptom severity 0–5
+/// contract, so it never reads as a symptom to the pattern
+/// detector or the reports.
+@TableIndex(name: 'idx_pain_logs_timestamp', columns: {#timestamp})
+class PainLogs extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get timestamp => dateTime()();
+
+  /// 1–10 on the chronic pain scale (1 = no pain).
+  IntColumn get level => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Bristol stool logs (schema v13, 2026-12-06): one row per
+/// tap on the Bristol Stool Scale (Types 1–7), optionally
+/// paired with a stool color from the guide's spectrum. Color
+/// and type are one row because the guide records them together
+/// as a complete digestive observation; [color] is null when
+/// no color was picked. Its own table for the same reason as
+/// pain: the 1–7 type is not a symptom severity.
+@TableIndex(name: 'idx_bristol_logs_timestamp', columns: {#timestamp})
+class BristolLogs extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get timestamp => dateTime()();
+
+  /// 1–7 on the Bristol Stool Scale.
+  IntColumn get type => integer()();
+
+  /// A kStoolColorKeys key, or null when no color was picked.
+  TextColumn get color => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Zebra Guardian's local store: Drift over SQLCipher, following the
 /// GG_PRO pattern (NativeDatabase + PRAGMA key in setup). Encrypted from
 /// day one; the key lives in platform secure storage and never leaves
@@ -444,6 +483,8 @@ class DocumentRecordRows extends Table {
     EpisodeMedResponseRows,
     EpisodeFlagOverrideRows,
     DocumentRecordRows,
+    PainLogs,
+    BristolLogs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -452,7 +493,7 @@ class AppDatabase extends _$AppDatabase {
   /// The current schema version, as a constant so the pre-upgrade
   /// safety copy (below) can compare it against the version marker
   /// without opening the store.
-  static const int currentSchemaVersion = 12;
+  static const int currentSchemaVersion = 13;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -541,6 +582,21 @@ class AppDatabase extends _$AppDatabase {
         // original PDF is stored as a file; this table holds its
         // metadata, extracted text, and user-confirmed EKG fields.
         await m.createTable(documentRecordRows);
+      }
+      if (from < 13) {
+        // Pain and Bristol scale logs (owner request, 2026-12-06):
+        // one tap on a scale row is one row, in its own table so
+        // neither scale reads as a symptom severity.
+        await m.createTable(painLogs);
+        await m.createTable(bristolLogs);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_pain_logs_timestamp '
+          'ON pain_logs (timestamp)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_bristol_logs_timestamp '
+          'ON bristol_logs (timestamp)',
+        );
       }
     },
   );

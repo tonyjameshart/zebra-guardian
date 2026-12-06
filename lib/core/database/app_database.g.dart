@@ -6213,7 +6213,8 @@ class NetworkCallRow extends DataClass implements Insertable<NetworkCallRow> {
   final String id;
   final DateTime at;
 
-  /// Call kind: 'barcode_lookup' (the Open Food Facts product call).
+  /// Call kind: 'barcode_lookup' (the Open Food Facts product call)
+  /// or 'brave_backup_lookup' (the Brave web-search backup call).
   final String endpointClass;
 
   /// What was sent: the barcode digits for a lookup.
@@ -8893,6 +8894,576 @@ class DocumentRecordRowsCompanion extends UpdateCompanion<DocumentRecordRow> {
   }
 }
 
+class $PainLogsTable extends PainLogs with TableInfo<$PainLogsTable, PainLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PainLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _timestampMeta = const VerificationMeta(
+    'timestamp',
+  );
+  @override
+  late final GeneratedColumn<DateTime> timestamp = GeneratedColumn<DateTime>(
+    'timestamp',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _levelMeta = const VerificationMeta('level');
+  @override
+  late final GeneratedColumn<int> level = GeneratedColumn<int>(
+    'level',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, timestamp, level];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pain_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PainLog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('timestamp')) {
+      context.handle(
+        _timestampMeta,
+        timestamp.isAcceptableOrUnknown(data['timestamp']!, _timestampMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timestampMeta);
+    }
+    if (data.containsKey('level')) {
+      context.handle(
+        _levelMeta,
+        level.isAcceptableOrUnknown(data['level']!, _levelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_levelMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PainLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PainLog(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      timestamp: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}timestamp'],
+      )!,
+      level: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}level'],
+      )!,
+    );
+  }
+
+  @override
+  $PainLogsTable createAlias(String alias) {
+    return $PainLogsTable(attachedDatabase, alias);
+  }
+}
+
+class PainLog extends DataClass implements Insertable<PainLog> {
+  final String id;
+  final DateTime timestamp;
+
+  /// 1–10 on the chronic pain scale (1 = no pain).
+  final int level;
+  const PainLog({
+    required this.id,
+    required this.timestamp,
+    required this.level,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['timestamp'] = Variable<DateTime>(timestamp);
+    map['level'] = Variable<int>(level);
+    return map;
+  }
+
+  PainLogsCompanion toCompanion(bool nullToAbsent) {
+    return PainLogsCompanion(
+      id: Value(id),
+      timestamp: Value(timestamp),
+      level: Value(level),
+    );
+  }
+
+  factory PainLog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PainLog(
+      id: serializer.fromJson<String>(json['id']),
+      timestamp: serializer.fromJson<DateTime>(json['timestamp']),
+      level: serializer.fromJson<int>(json['level']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'timestamp': serializer.toJson<DateTime>(timestamp),
+      'level': serializer.toJson<int>(level),
+    };
+  }
+
+  PainLog copyWith({String? id, DateTime? timestamp, int? level}) => PainLog(
+    id: id ?? this.id,
+    timestamp: timestamp ?? this.timestamp,
+    level: level ?? this.level,
+  );
+  PainLog copyWithCompanion(PainLogsCompanion data) {
+    return PainLog(
+      id: data.id.present ? data.id.value : this.id,
+      timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
+      level: data.level.present ? data.level.value : this.level,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PainLog(')
+          ..write('id: $id, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('level: $level')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, timestamp, level);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PainLog &&
+          other.id == this.id &&
+          other.timestamp == this.timestamp &&
+          other.level == this.level);
+}
+
+class PainLogsCompanion extends UpdateCompanion<PainLog> {
+  final Value<String> id;
+  final Value<DateTime> timestamp;
+  final Value<int> level;
+  final Value<int> rowid;
+  const PainLogsCompanion({
+    this.id = const Value.absent(),
+    this.timestamp = const Value.absent(),
+    this.level = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PainLogsCompanion.insert({
+    required String id,
+    required DateTime timestamp,
+    required int level,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       timestamp = Value(timestamp),
+       level = Value(level);
+  static Insertable<PainLog> custom({
+    Expression<String>? id,
+    Expression<DateTime>? timestamp,
+    Expression<int>? level,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (timestamp != null) 'timestamp': timestamp,
+      if (level != null) 'level': level,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PainLogsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? timestamp,
+    Value<int>? level,
+    Value<int>? rowid,
+  }) {
+    return PainLogsCompanion(
+      id: id ?? this.id,
+      timestamp: timestamp ?? this.timestamp,
+      level: level ?? this.level,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (timestamp.present) {
+      map['timestamp'] = Variable<DateTime>(timestamp.value);
+    }
+    if (level.present) {
+      map['level'] = Variable<int>(level.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PainLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('level: $level, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BristolLogsTable extends BristolLogs
+    with TableInfo<$BristolLogsTable, BristolLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BristolLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _timestampMeta = const VerificationMeta(
+    'timestamp',
+  );
+  @override
+  late final GeneratedColumn<DateTime> timestamp = GeneratedColumn<DateTime>(
+    'timestamp',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<int> type = GeneratedColumn<int>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<String> color = GeneratedColumn<String>(
+    'color',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, timestamp, type, color];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bristol_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BristolLog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('timestamp')) {
+      context.handle(
+        _timestampMeta,
+        timestamp.isAcceptableOrUnknown(data['timestamp']!, _timestampMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timestampMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BristolLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BristolLog(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      timestamp: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}timestamp'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}type'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}color'],
+      ),
+    );
+  }
+
+  @override
+  $BristolLogsTable createAlias(String alias) {
+    return $BristolLogsTable(attachedDatabase, alias);
+  }
+}
+
+class BristolLog extends DataClass implements Insertable<BristolLog> {
+  final String id;
+  final DateTime timestamp;
+
+  /// 1–7 on the Bristol Stool Scale.
+  final int type;
+
+  /// A kStoolColorKeys key, or null when no color was picked.
+  final String? color;
+  const BristolLog({
+    required this.id,
+    required this.timestamp,
+    required this.type,
+    this.color,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['timestamp'] = Variable<DateTime>(timestamp);
+    map['type'] = Variable<int>(type);
+    if (!nullToAbsent || color != null) {
+      map['color'] = Variable<String>(color);
+    }
+    return map;
+  }
+
+  BristolLogsCompanion toCompanion(bool nullToAbsent) {
+    return BristolLogsCompanion(
+      id: Value(id),
+      timestamp: Value(timestamp),
+      type: Value(type),
+      color: color == null && nullToAbsent
+          ? const Value.absent()
+          : Value(color),
+    );
+  }
+
+  factory BristolLog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BristolLog(
+      id: serializer.fromJson<String>(json['id']),
+      timestamp: serializer.fromJson<DateTime>(json['timestamp']),
+      type: serializer.fromJson<int>(json['type']),
+      color: serializer.fromJson<String?>(json['color']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'timestamp': serializer.toJson<DateTime>(timestamp),
+      'type': serializer.toJson<int>(type),
+      'color': serializer.toJson<String?>(color),
+    };
+  }
+
+  BristolLog copyWith({
+    String? id,
+    DateTime? timestamp,
+    int? type,
+    Value<String?> color = const Value.absent(),
+  }) => BristolLog(
+    id: id ?? this.id,
+    timestamp: timestamp ?? this.timestamp,
+    type: type ?? this.type,
+    color: color.present ? color.value : this.color,
+  );
+  BristolLog copyWithCompanion(BristolLogsCompanion data) {
+    return BristolLog(
+      id: data.id.present ? data.id.value : this.id,
+      timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
+      type: data.type.present ? data.type.value : this.type,
+      color: data.color.present ? data.color.value : this.color,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BristolLog(')
+          ..write('id: $id, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('type: $type, ')
+          ..write('color: $color')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, timestamp, type, color);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BristolLog &&
+          other.id == this.id &&
+          other.timestamp == this.timestamp &&
+          other.type == this.type &&
+          other.color == this.color);
+}
+
+class BristolLogsCompanion extends UpdateCompanion<BristolLog> {
+  final Value<String> id;
+  final Value<DateTime> timestamp;
+  final Value<int> type;
+  final Value<String?> color;
+  final Value<int> rowid;
+  const BristolLogsCompanion({
+    this.id = const Value.absent(),
+    this.timestamp = const Value.absent(),
+    this.type = const Value.absent(),
+    this.color = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BristolLogsCompanion.insert({
+    required String id,
+    required DateTime timestamp,
+    required int type,
+    this.color = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       timestamp = Value(timestamp),
+       type = Value(type);
+  static Insertable<BristolLog> custom({
+    Expression<String>? id,
+    Expression<DateTime>? timestamp,
+    Expression<int>? type,
+    Expression<String>? color,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (timestamp != null) 'timestamp': timestamp,
+      if (type != null) 'type': type,
+      if (color != null) 'color': color,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BristolLogsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? timestamp,
+    Value<int>? type,
+    Value<String?>? color,
+    Value<int>? rowid,
+  }) {
+    return BristolLogsCompanion(
+      id: id ?? this.id,
+      timestamp: timestamp ?? this.timestamp,
+      type: type ?? this.type,
+      color: color ?? this.color,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (timestamp.present) {
+      map['timestamp'] = Variable<DateTime>(timestamp.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<int>(type.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<String>(color.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BristolLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('type: $type, ')
+          ..write('color: $color, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8931,6 +9502,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $EpisodeFlagOverrideRowsTable(this);
   late final $DocumentRecordRowsTable documentRecordRows =
       $DocumentRecordRowsTable(this);
+  late final $PainLogsTable painLogs = $PainLogsTable(this);
+  late final $BristolLogsTable bristolLogs = $BristolLogsTable(this);
   late final Index idxSymptomLogsTimestamp = Index(
     'idx_symptom_logs_timestamp',
     'CREATE INDEX idx_symptom_logs_timestamp ON symptom_logs (timestamp)',
@@ -8959,6 +9532,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_episode_flag_overrides_record',
     'CREATE UNIQUE INDEX idx_episode_flag_overrides_record ON episode_flag_override_rows (record_kind, record_id)',
   );
+  late final Index idxPainLogsTimestamp = Index(
+    'idx_pain_logs_timestamp',
+    'CREATE INDEX idx_pain_logs_timestamp ON pain_logs (timestamp)',
+  );
+  late final Index idxBristolLogsTimestamp = Index(
+    'idx_bristol_logs_timestamp',
+    'CREATE INDEX idx_bristol_logs_timestamp ON bristol_logs (timestamp)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8984,6 +9565,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     episodeMedResponseRows,
     episodeFlagOverrideRows,
     documentRecordRows,
+    painLogs,
+    bristolLogs,
     idxSymptomLogsTimestamp,
     idxMealLogsTimestamp,
     idxMedicationLogsTimestamp,
@@ -8991,6 +9574,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxFlareEpisodesStartedAt,
     idxEpisodeMedResponsesRecordedAt,
     idxEpisodeFlagOverridesRecord,
+    idxPainLogsTimestamp,
+    idxBristolLogsTimestamp,
   ];
 }
 
@@ -13781,6 +14366,343 @@ typedef $$DocumentRecordRowsTableProcessedTableManager =
       DocumentRecordRow,
       PrefetchHooks Function()
     >;
+typedef $$PainLogsTableCreateCompanionBuilder =
+    PainLogsCompanion Function({
+      required String id,
+      required DateTime timestamp,
+      required int level,
+      Value<int> rowid,
+    });
+typedef $$PainLogsTableUpdateCompanionBuilder =
+    PainLogsCompanion Function({
+      Value<String> id,
+      Value<DateTime> timestamp,
+      Value<int> level,
+      Value<int> rowid,
+    });
+
+class $$PainLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $PainLogsTable> {
+  $$PainLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PainLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PainLogsTable> {
+  $$PainLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PainLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PainLogsTable> {
+  $$PainLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get timestamp =>
+      $composableBuilder(column: $table.timestamp, builder: (column) => column);
+
+  GeneratedColumn<int> get level =>
+      $composableBuilder(column: $table.level, builder: (column) => column);
+}
+
+class $$PainLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PainLogsTable,
+          PainLog,
+          $$PainLogsTableFilterComposer,
+          $$PainLogsTableOrderingComposer,
+          $$PainLogsTableAnnotationComposer,
+          $$PainLogsTableCreateCompanionBuilder,
+          $$PainLogsTableUpdateCompanionBuilder,
+          (PainLog, BaseReferences<_$AppDatabase, $PainLogsTable, PainLog>),
+          PainLog,
+          PrefetchHooks Function()
+        > {
+  $$PainLogsTableTableManager(_$AppDatabase db, $PainLogsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PainLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PainLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PainLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> timestamp = const Value.absent(),
+                Value<int> level = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PainLogsCompanion(
+                id: id,
+                timestamp: timestamp,
+                level: level,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime timestamp,
+                required int level,
+                Value<int> rowid = const Value.absent(),
+              }) => PainLogsCompanion.insert(
+                id: id,
+                timestamp: timestamp,
+                level: level,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PainLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PainLogsTable,
+      PainLog,
+      $$PainLogsTableFilterComposer,
+      $$PainLogsTableOrderingComposer,
+      $$PainLogsTableAnnotationComposer,
+      $$PainLogsTableCreateCompanionBuilder,
+      $$PainLogsTableUpdateCompanionBuilder,
+      (PainLog, BaseReferences<_$AppDatabase, $PainLogsTable, PainLog>),
+      PainLog,
+      PrefetchHooks Function()
+    >;
+typedef $$BristolLogsTableCreateCompanionBuilder =
+    BristolLogsCompanion Function({
+      required String id,
+      required DateTime timestamp,
+      required int type,
+      Value<String?> color,
+      Value<int> rowid,
+    });
+typedef $$BristolLogsTableUpdateCompanionBuilder =
+    BristolLogsCompanion Function({
+      Value<String> id,
+      Value<DateTime> timestamp,
+      Value<int> type,
+      Value<String?> color,
+      Value<int> rowid,
+    });
+
+class $$BristolLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $BristolLogsTable> {
+  $$BristolLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BristolLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BristolLogsTable> {
+  $$BristolLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BristolLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BristolLogsTable> {
+  $$BristolLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get timestamp =>
+      $composableBuilder(column: $table.timestamp, builder: (column) => column);
+
+  GeneratedColumn<int> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+}
+
+class $$BristolLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BristolLogsTable,
+          BristolLog,
+          $$BristolLogsTableFilterComposer,
+          $$BristolLogsTableOrderingComposer,
+          $$BristolLogsTableAnnotationComposer,
+          $$BristolLogsTableCreateCompanionBuilder,
+          $$BristolLogsTableUpdateCompanionBuilder,
+          (
+            BristolLog,
+            BaseReferences<_$AppDatabase, $BristolLogsTable, BristolLog>,
+          ),
+          BristolLog,
+          PrefetchHooks Function()
+        > {
+  $$BristolLogsTableTableManager(_$AppDatabase db, $BristolLogsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BristolLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BristolLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BristolLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> timestamp = const Value.absent(),
+                Value<int> type = const Value.absent(),
+                Value<String?> color = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BristolLogsCompanion(
+                id: id,
+                timestamp: timestamp,
+                type: type,
+                color: color,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime timestamp,
+                required int type,
+                Value<String?> color = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BristolLogsCompanion.insert(
+                id: id,
+                timestamp: timestamp,
+                type: type,
+                color: color,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BristolLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BristolLogsTable,
+      BristolLog,
+      $$BristolLogsTableFilterComposer,
+      $$BristolLogsTableOrderingComposer,
+      $$BristolLogsTableAnnotationComposer,
+      $$BristolLogsTableCreateCompanionBuilder,
+      $$BristolLogsTableUpdateCompanionBuilder,
+      (
+        BristolLog,
+        BaseReferences<_$AppDatabase, $BristolLogsTable, BristolLog>,
+      ),
+      BristolLog,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -13834,4 +14756,8 @@ class $AppDatabaseManager {
       );
   $$DocumentRecordRowsTableTableManager get documentRecordRows =>
       $$DocumentRecordRowsTableTableManager(_db, _db.documentRecordRows);
+  $$PainLogsTableTableManager get painLogs =>
+      $$PainLogsTableTableManager(_db, _db.painLogs);
+  $$BristolLogsTableTableManager get bristolLogs =>
+      $$BristolLogsTableTableManager(_db, _db.bristolLogs);
 }

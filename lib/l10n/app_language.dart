@@ -39,6 +39,8 @@ library;
 
 import 'package:flutter/widgets.dart';
 
+import '../core/models/log_entries.dart';
+
 /// The two launch languages.
 enum AppLanguage {
   english('en', 'en_US'),
@@ -110,6 +112,23 @@ class AppStrings {
     required this.medsAllCaughtUp,
     required this.medsNoDosesToday,
     required this.medsAddSchedule,
+    required this.painAction,
+    required this.painHubHint,
+    required this.bristolAction,
+    required this.bristolHubHint,
+    required this.painCardTitle,
+    required this.bristolCardTitle,
+    required this.painLevelLabels,
+    required this.painLevelDescriptions,
+    required this.bristolTypeLabels,
+    required this.bristolTypeDescriptions,
+    required this.stoolColorNames,
+    required this.bristolColorTitle,
+    required this.bristolColorHint,
+    required this.bristolFlagNote,
+    required this.scaleSaveFailedTitle,
+    required this.dailyPainTitle,
+    required this.dailyBristolTitle,
     required this.zaraCompanion,
     required this.zaraCelebrating,
     required this.zaraCaution,
@@ -546,6 +565,8 @@ class AppStrings {
     required this.deleteSymptomEntry,
     required this.deleteMealEntry,
     required this.deleteMedicationEntry,
+    required this.deletePainEntry,
+    required this.deleteBristolEntry,
     required this.trustAddedAnnounce,
     required this.trustRemovedAnnounce,
     required this.itemNameRequiredError,
@@ -720,6 +741,40 @@ class AppStrings {
   final String medsAllCaughtUp;
   final String medsNoDosesToday;
   final String medsAddSchedule;
+
+  /// Pain and Bristol scale cards (2026-12-06): the Log hub's
+  /// one-tap scale buttons. Labels and descriptions come from
+  /// the reference charts (Center for Complex Neurology pain
+  /// scale; Bristol Stool Scale; stool-color guide) in both
+  /// languages; the lists are indexed by level/type, so the
+  /// parity test's length checks cover them.
+  final String painAction;
+  final String painHubHint;
+  final String bristolAction;
+  final String bristolHubHint;
+  final String painCardTitle;
+  final String bristolCardTitle;
+
+  /// Pain level labels and descriptions, index 0 = level 1.
+  final List<String> painLevelLabels;
+  final List<String> painLevelDescriptions;
+
+  /// Bristol type labels and descriptions, index 0 = Type 1.
+  final List<String> bristolTypeLabels;
+  final List<String> bristolTypeDescriptions;
+
+  /// Stool color names, in [kStoolColorKeys] order.
+  final List<String> stoolColorNames;
+  final String bristolColorTitle;
+  final String bristolColorHint;
+
+  /// The guide's clinical guidance for the three flag colors
+  /// (khaki/clay, red/maroon, black), plain language,
+  /// reason first — one line per color.
+  final String bristolFlagNote;
+  final String scaleSaveFailedTitle;
+  final String dailyPainTitle;
+  final String dailyBristolTitle;
   final String zaraCompanion;
   final String zaraCelebrating;
   final String zaraCaution;
@@ -1246,6 +1301,8 @@ class AppStrings {
   final String deleteSymptomEntry;
   final String deleteMealEntry;
   final String deleteMedicationEntry;
+  final String deletePainEntry;
+  final String deleteBristolEntry;
   final String trustAddedAnnounce;
   final String trustRemovedAnnounce;
   final String itemNameRequiredError;
@@ -1427,6 +1484,44 @@ class AppStrings {
 
   String severityWord(int severity) =>
       severityWords[(severity - 1).clamp(0, severityWords.length - 1)];
+
+  /// Pain scale display (2026-12-06): the level's label and
+  /// description, and the one-line "Pain 7 · Unmanageable"
+  /// form used by Today, the Daily Report, and the log result
+  /// card. Levels clamp rather than crash on a bad value.
+  String painLevelLabel(int level) =>
+      painLevelLabels[(level - 1).clamp(0, painLevelLabels.length - 1)];
+
+  String painLevelDescription(int level) =>
+      painLevelDescriptions[(level - 1)
+          .clamp(0, painLevelDescriptions.length - 1)];
+
+  String painLevelLine(int level) =>
+      '$painAction $level · ${painLevelLabel(level)}';
+
+  /// Bristol display (2026-12-06): the type's label and
+  /// description, and the one-line form with the stool color
+  /// when one was picked ("Bristol Type 4 · Classic brown").
+  String bristolTypeLabel(int type) =>
+      bristolTypeLabels[(type - 1).clamp(0, bristolTypeLabels.length - 1)];
+
+  String bristolTypeDescription(int type) =>
+      bristolTypeDescriptions[(type - 1)
+          .clamp(0, bristolTypeDescriptions.length - 1)];
+
+  /// The stored color key's display name; an unknown key shows
+  /// as stored rather than crashing the row.
+  String stoolColorName(String key) {
+    final index = kStoolColorKeys.indexOf(key);
+    if (index < 0 || index >= stoolColorNames.length) return key;
+    return stoolColorNames[index];
+  }
+
+  String bristolTypeLine(int type, String? color) {
+    final base = 'Bristol ${bristolTypeLabel(type)}';
+    if (color == null) return base;
+    return '$base · ${stoolColorName(color)}';
+  }
 
   String latestSymptom(String symptom, int severity) => isSpanish
       ? 'Último síntoma: $symptom (${severityOf(severity)})'
@@ -1945,6 +2040,78 @@ class AppStrings {
     medsAllCaughtUp: 'All caught up',
     medsNoDosesToday: 'No doses scheduled for today',
     medsAddSchedule: 'Add a medication',
+    // Pain and Bristol scales (2026-12-06): labels and
+    // descriptions transcribed from the reference charts.
+    painAction: 'Pain',
+    painHubHint: 'Log your pain level, 1–10',
+    bristolAction: 'Bristol',
+    bristolHubHint: 'Log a stool type, 1–7',
+    painCardTitle: 'Where are you on the chronic pain scale?',
+    bristolCardTitle: 'Where are you on the Bristol Stool Scale?',
+    painLevelLabels: [
+      'No pain',
+      'Minimal',
+      'Uncomfortable',
+      'Moderate',
+      'Distracting',
+      'Distressing',
+      'Unmanageable',
+      'Intense',
+      'Severe',
+      'Unable to move',
+    ],
+    painLevelDescriptions: [
+      'Have no pain',
+      'Pain is hardly noticeable',
+      'Bothers but can ignore it',
+      'Present but can continue activities',
+      'Present some of the time and unable to do some activities',
+      'Present most of the time and unable to do some daily activities',
+      'Painful all the time and unable to do most daily activities',
+      'Pain is severe it\u2019s hard to think of anything else',
+      'Pain is so extreme it\u2019s hard to think or move',
+      'Pain is so unbearable and can\u2019t move. Might need to go to the ER.',
+    ],
+    bristolTypeLabels: [
+      'Type 1',
+      'Type 2',
+      'Type 3',
+      'Type 4',
+      'Type 5',
+      'Type 6',
+      'Type 7',
+    ],
+    bristolTypeDescriptions: [
+      'Separate hard lumps, like nuts (hard to pass)',
+      'Sausage-shaped, but lumpy',
+      'Like a sausage but with cracks on its surface',
+      'Like a sausage or snake, smooth and soft',
+      'Soft blobs with clear-cut edges (passed easily)',
+      'Fluffy pieces with ragged edges, a mushy stool',
+      'Watery, no solid pieces, entirely liquid',
+    ],
+    stoolColorNames: [
+      'Khaki',
+      'Yellowish',
+      'Light brown',
+      'Classic brown',
+      'Dark brown',
+      'Olive / brown-green',
+      'Deep green',
+      'Red',
+      'Black',
+    ],
+    bristolColorTitle: 'Stool color',
+    bristolColorHint:
+        'Optional: pick a color, then tap a type — or tap a type on its own.',
+    bristolFlagNote:
+        'Khaki or clay-colored stools can mean bile isn\u2019t reaching '
+        'the gut — talk with your doctor.\n'
+        'Red or maroon stools can mean bleeding — get checked by a clinician.\n'
+        'Black stools can mean bleeding higher in the gut — get checked promptly.',
+    scaleSaveFailedTitle: 'The entry was not recorded',
+    dailyPainTitle: 'Pain',
+    dailyBristolTitle: 'Bristol stool',
     zaraCompanion: 'Zara, your companion',
     zaraCelebrating: 'Zara is happy',
     zaraCaution: 'Zara says check carefully',
@@ -2587,6 +2754,8 @@ class AppStrings {
     deleteSymptomEntry: 'Delete symptom entry',
     deleteMealEntry: 'Delete meal entry',
     deleteMedicationEntry: 'Delete medication entry',
+    deletePainEntry: 'Delete pain entry',
+    deleteBristolEntry: 'Delete Bristol entry',
     trustAddedAnnounce: 'Product marked as trusted by you',
     trustRemovedAnnounce: 'Trust removed for this product',
     itemNameRequiredError: 'Give the item a name first.',
@@ -2808,6 +2977,78 @@ class AppStrings {
     medsAllCaughtUp: 'Todo al día',
     medsNoDosesToday: 'No hay dosis programadas para hoy',
     medsAddSchedule: 'Añadir un medicamento',
+    // Escalas de dolor y Bristol (2026-12-06): etiquetas y
+    // descripciones transcritas de las tablas de referencia.
+    painAction: 'Dolor',
+    painHubHint: 'Registra tu nivel de dolor, del 1 al 10',
+    bristolAction: 'Bristol',
+    bristolHubHint: 'Registra un tipo de heces, del 1 al 7',
+    painCardTitle: '¿Dónde estás en la escala del dolor crónico?',
+    bristolCardTitle: '¿Dónde estás en la escala de Bristol?',
+    painLevelLabels: [
+      'Sin dolor',
+      'Mínimo',
+      'Incómodo',
+      'Moderado',
+      'Distractor',
+      'Angustiante',
+      'Inmanejable',
+      'Intenso',
+      'Severo',
+      'Incapaz de moverme',
+    ],
+    painLevelDescriptions: [
+      'No tengo dolor',
+      'El dolor apenas se nota',
+      'Molesta, pero puedo ignorarlo',
+      'Presente, pero puedo seguir con mis actividades',
+      'Presente parte del tiempo y no puedo hacer algunas actividades',
+      'Presente la mayor parte del tiempo y no puedo hacer algunas actividades diarias',
+      'Dolor todo el tiempo y no puedo hacer la mayoría de las actividades diarias',
+      'El dolor es tan fuerte que cuesta pensar en otra cosa',
+      'El dolor es tan extremo que cuesta pensar o moverse',
+      'El dolor es insoportable y no puedo moverme. Podría necesitar ir a urgencias.',
+    ],
+    bristolTypeLabels: [
+      'Tipo 1',
+      'Tipo 2',
+      'Tipo 3',
+      'Tipo 4',
+      'Tipo 5',
+      'Tipo 6',
+      'Tipo 7',
+    ],
+    bristolTypeDescriptions: [
+      'Bolitas duras y separadas, como frutos secos (difícil de evacuar)',
+      'Con forma de salchicha, pero grumosa',
+      'Como una salchicha, pero con grietas en la superficie',
+      'Como una salchicha o serpiente, lisa y blanda',
+      'Trozos blandos con bordes definidos (fácil de evacuar)',
+      'Fragmentos blandos y esponjosos con bordes irregulares, pastosa',
+      'Acuosa, sin trozos sólidos, totalmente líquida',
+    ],
+    stoolColorNames: [
+      'Caqui',
+      'Amarillento',
+      'Marrón claro',
+      'Marrón clásico',
+      'Marrón oscuro',
+      'Verde oliva',
+      'Verde oscuro',
+      'Rojo',
+      'Negro',
+    ],
+    bristolColorTitle: 'Color de las heces',
+    bristolColorHint:
+        'Opcional: elige un color y luego toca un tipo, o toca un tipo directamente.',
+    bristolFlagNote:
+        'Las heces caqui o color arcilla pueden indicar que la bilis no '
+        'llega al intestino — consulta con tu médico.\n'
+        'Las heces rojas o granates pueden indicar sangrado — haz que te revise un médico.\n'
+        'Las heces negras pueden indicar sangrado más arriba en el intestino — busca atención médica pronto.',
+    scaleSaveFailedTitle: 'El registro no se guardó',
+    dailyPainTitle: 'Dolor',
+    dailyBristolTitle: 'Heces (Bristol)',
     zaraCompanion: 'Zara, tu compañera',
     zaraCelebrating: 'Zara está contenta',
     zaraCaution: 'Zara dice que revises con cuidado',
@@ -3476,6 +3717,8 @@ class AppStrings {
     deleteSymptomEntry: 'Eliminar registro de síntoma',
     deleteMealEntry: 'Eliminar registro de comida',
     deleteMedicationEntry: 'Eliminar registro de medicamento',
+    deletePainEntry: 'Eliminar registro de dolor',
+    deleteBristolEntry: 'Eliminar registro de Bristol',
     trustAddedAnnounce: 'Producto marcado como confiable para ti',
     trustRemovedAnnounce: 'Confianza eliminada para este producto',
     itemNameRequiredError: 'Primero escribe un nombre para el artículo.',

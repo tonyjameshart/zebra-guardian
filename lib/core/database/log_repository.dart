@@ -40,6 +40,8 @@ class TodayData {
     required this.digest,
     this.glutenFreeDays,
     this.lastMedicationLog,
+    this.todayPains = const [],
+    this.todayBristols = const [],
   });
 
   final List<SymptomEntry> todaySymptoms;
@@ -75,6 +77,12 @@ class TodayData {
   /// medications stream is newest-first, so this is [medications]
   /// .first when the list is non-empty.
   final MedicationEntry? lastMedicationLog;
+
+  /// Today's pain-level logs, newest first (schema v13).
+  final List<PainEntry> todayPains;
+
+  /// Today's Bristol stool logs, newest first (schema v13).
+  final List<BristolEntry> todayBristols;
 }
 
 /// One trigger on the user's watchlist (MCAS pack). Watched triggers
@@ -441,6 +449,145 @@ class LogRepository {
           ..orderBy([(t) => OrderingTerm.desc(t.timestamp)]))
         .watch()
         .map((rows) => rows.map(_vitalsFromRow).toList());
+  }
+
+  // Pain scale (schema v13) --------------------------------------------------
+  //
+  // One tap on the chronic pain scale is one row. The 1–10 level
+  // is stored as-is; it is never a symptom severity, so the
+  // pattern detector, symptom counts, and severity averages
+  // never see it.
+
+  Future<PainEntry> logPain({required int level, DateTime? at}) async {
+    assert(level >= 1 && level <= 10);
+    final entry = PainEntry(
+      id: newId(),
+      timestamp: at ?? DateTime.now(),
+      level: level,
+    );
+    await _db
+        .into(_db.painLogs)
+        .insert(
+          PainLogsCompanion.insert(
+            id: entry.id,
+            timestamp: entry.timestamp,
+            level: entry.level,
+          ),
+        );
+    return entry;
+  }
+
+  Future<List<PainEntry>> pains() async {
+    final rows = await (_db.select(
+      _db.painLogs,
+    )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).get();
+    return rows
+        .map(
+          (r) => PainEntry(id: r.id, timestamp: r.timestamp, level: r.level),
+        )
+        .toList();
+  }
+
+  Future<void> deletePain(String id) =>
+      (_db.delete(_db.painLogs)..where((t) => t.id.equals(id))).go();
+
+  /// Corrects a stored pain entry in place (log result review,
+  /// 2026-12-06): same id and timestamp, new level.
+  Future<void> updatePainEntry(PainEntry entry) =>
+      (_db.update(_db.painLogs)..where((t) => t.id.equals(entry.id))).write(
+        PainLogsCompanion(level: Value(entry.level)),
+      );
+
+  Stream<List<PainEntry>> watchPains() {
+    return (_db.select(
+      _db.painLogs,
+    )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).watch().map(
+      (rows) => rows
+          .map(
+            (r) =>
+                PainEntry(id: r.id, timestamp: r.timestamp, level: r.level),
+          )
+          .toList(),
+    );
+  }
+
+  // Bristol stool scale (schema v13) ------------------------------------------
+  //
+  // One tap on a Bristol type row is one row, carrying the type
+  // and the stool color picked at the time (null when none was
+  // picked — a type tap never waits on the color). Like pain,
+  // the 1–7 type is stored as-is and never reads as a symptom
+  // severity.
+
+  Future<BristolEntry> logBristol({
+    required int type,
+    String? color,
+    DateTime? at,
+  }) async {
+    assert(type >= 1 && type <= 7);
+    final entry = BristolEntry(
+      id: newId(),
+      timestamp: at ?? DateTime.now(),
+      type: type,
+      color: color,
+    );
+    await _db
+        .into(_db.bristolLogs)
+        .insert(
+          BristolLogsCompanion.insert(
+            id: entry.id,
+            timestamp: entry.timestamp,
+            type: entry.type,
+            color: Value(entry.color),
+          ),
+        );
+    return entry;
+  }
+
+  Future<List<BristolEntry>> bristols() async {
+    final rows = await (_db.select(
+      _db.bristolLogs,
+    )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).get();
+    return rows
+        .map(
+          (r) => BristolEntry(
+            id: r.id,
+            timestamp: r.timestamp,
+            type: r.type,
+            color: r.color,
+          ),
+        )
+        .toList();
+  }
+
+  Future<void> deleteBristol(String id) =>
+      (_db.delete(_db.bristolLogs)..where((t) => t.id.equals(id))).go();
+
+  /// Corrects a stored Bristol entry in place (log result review,
+  /// 2026-12-06): same id and timestamp, new type and color.
+  Future<void> updateBristolEntry(BristolEntry entry) =>
+      (_db.update(_db.bristolLogs)..where((t) => t.id.equals(entry.id))).write(
+        BristolLogsCompanion(
+          type: Value(entry.type),
+          color: Value(entry.color),
+        ),
+      );
+
+  Stream<List<BristolEntry>> watchBristols() {
+    return (_db.select(
+      _db.bristolLogs,
+    )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).watch().map(
+      (rows) => rows
+          .map(
+            (r) => BristolEntry(
+              id: r.id,
+              timestamp: r.timestamp,
+              type: r.type,
+              color: r.color,
+            ),
+          )
+          .toList(),
+    );
   }
 
   // Watched triggers (MCAS watchlist) ----------------------------------------
@@ -1027,6 +1174,7 @@ class LogRepository {
       pantryItems(),
       medicationSchedules(),
     );
+    final batchC = (pains(), bristols());
     final batchB = (
       recipes(),
       trustedProducts(),
@@ -1044,6 +1192,7 @@ class LogRepository {
       pantryList,
       scheduleList,
     ) = await batchA.wait;
+    final (painList, bristolList) = await batchC.wait;
     final (recipeList, trustedList, careTeamList, photoList) =
         await batchB.wait;
     final documentList = await documentRepository.documents();
@@ -1053,6 +1202,8 @@ class LogRepository {
       'meals': [for (final e in mealList) e.toJson()],
       'medications': [for (final e in medList) e.toJson()],
       'vitals': [for (final e in vitalList) e.toJson()],
+      'pains': [for (final e in painList) e.toJson()],
+      'bristols': [for (final e in bristolList) e.toJson()],
       'profile': profileRow == null
           ? null
           : {
@@ -1124,6 +1275,8 @@ class LogRepository {
       await _db.delete(_db.mealLogs).go();
       await _db.delete(_db.medicationLogs).go();
       await _db.delete(_db.vitalLogs).go();
+      await _db.delete(_db.painLogs).go();
+      await _db.delete(_db.bristolLogs).go();
       await _db.delete(_db.allergyProfileRows).go();
       await _db.delete(_db.productCacheRows).go();
       await _db.delete(_db.favoriteRows).go();
@@ -1198,6 +1351,31 @@ class LogRepository {
                 diastolic: Value(e.diastolic),
                 notes: Value(e.notes),
                 photoId: Value(e.photoId),
+              ),
+            );
+      }
+      for (final json in rows('pains')) {
+        final e = PainEntry.fromJson(json);
+        await _db
+            .into(_db.painLogs)
+            .insert(
+              PainLogsCompanion.insert(
+                id: e.id,
+                timestamp: e.timestamp,
+                level: e.level,
+              ),
+            );
+      }
+      for (final json in rows('bristols')) {
+        final e = BristolEntry.fromJson(json);
+        await _db
+            .into(_db.bristolLogs)
+            .insert(
+              BristolLogsCompanion.insert(
+                id: e.id,
+                timestamp: e.timestamp,
+                type: e.type,
+                color: Value(e.color),
               ),
             );
       }
@@ -1614,14 +1792,17 @@ class LogRepository {
   }
 
   Stream<TodayData> watchTodayData() {
-    return combineWatch6(
+    return combineWatch8(
       watchSymptoms(),
       watchMeals(),
       watchMedications(),
       watchFavorites(),
       watchVitals(),
       watchMedicationSchedules(),
-      (symptoms, meals, medications, favorites, vitals, schedules) {
+      watchPains(),
+      watchBristols(),
+      (symptoms, meals, medications, favorites, vitals, schedules, pains,
+          bristols) {
         final now = DateTime.now();
         bool isToday(DateTime t) => dayOf(t) == dayOf(now);
         final allTimes = [
@@ -1629,6 +1810,8 @@ class LogRepository {
           for (final e in meals) e.timestamp,
           for (final e in medications) e.timestamp,
           for (final e in vitals) e.timestamp,
+          for (final e in pains) e.timestamp,
+          for (final e in bristols) e.timestamp,
         ];
         final findings = PatternDetector().detect(
           symptoms: symptoms,
@@ -1664,6 +1847,8 @@ class LogRepository {
           ),
           lastMedicationLog:
               medications.isEmpty ? null : medications.first,
+          todayPains: pains.where((e) => isToday(e.timestamp)).toList(),
+          todayBristols: bristols.where((e) => isToday(e.timestamp)).toList(),
         );
       },
     );

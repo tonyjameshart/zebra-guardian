@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/test/test_flutter_secure_storage_platform.dart';
@@ -19,8 +20,8 @@ import 'package:zebra_guardian/core/database/db_key_store.dart';
 /// table, DDL taken from a live current database so it cannot
 /// drift from the generated schema — stamps it user_version 11,
 /// seeds a symptom row, then opens it and proves the upgrade ran:
-/// user_version is 12, the seeded row survived untouched, and the
-/// new documents table works.
+/// user_version is the current version, the seeded row survived
+/// untouched, and the new documents table works.
 ///
 /// The first test opens the store the plain way; the second drives
 /// the upgrade through the production entry point
@@ -104,7 +105,7 @@ void main() {
     }
   }
 
-  test('v11 store upgrades to v12 with its data intact', () async {
+  test('v11 store upgrades to the current version with its data intact', () async {
     await buildV11Store(file);
 
     // Open through the app: the migration chain must run.
@@ -113,7 +114,7 @@ void main() {
       final version = await db
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.data.values.first, 12);
+      expect(version.data.values.first, 13);
 
       final symptoms = await db.select(db.symptomLogs).get();
       expect(symptoms, hasLength(1));
@@ -141,7 +142,117 @@ void main() {
     }
   });
 
-  test('v11 store upgrades to v12 through AppDatabase.openEncrypted()',
+  /// Builds the v12 store at [file] (same harvest pattern as
+  /// [buildV11Store], minus the v13 pain and Bristol tables and
+  /// their timestamp indexes), stamps it user_version 12, and
+  /// seeds a symptom row.
+  Future<void> buildV12Store(File file) async {
+    final probe = AppDatabase(NativeDatabase.memory());
+    final ddlRows = await probe
+        .customSelect(
+          "SELECT name, sql FROM sqlite_master "
+          "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'",
+        )
+        .get();
+    final infoRows = await probe
+        .customSelect('PRAGMA table_info(symptom_logs)')
+        .get();
+    await probe.close();
+
+    const excluded = {
+      'pain_logs',
+      'bristol_logs',
+      'idx_pain_logs_timestamp',
+      'idx_bristol_logs_timestamp',
+    };
+    final ddl = <String>[
+      for (final row in ddlRows)
+        if (!excluded.contains(row.data['name'])) row.data['sql'] as String,
+    ];
+    expect(ddl, isNotEmpty);
+
+    final raw = sqlite3.open(file.path);
+    try {
+      for (final statement in ddl) {
+        raw.execute(statement);
+      }
+      final columns = <String>[];
+      final values = <Object?>[];
+      for (final info in infoRows) {
+        final name = info.data['name'] as String;
+        final type = (info.data['type'] as String? ?? '').toUpperCase();
+        columns.add(name);
+        values.add(switch (name) {
+          'id' => 'mig-002',
+          'timestamp' => 1762000000,
+          'symptom' => 'MigraineMigMarker',
+          'severity' => 4,
+          _ => type.contains('INT')
+              ? 0
+              : type.contains('REAL') || type.contains('FLOA')
+                  ? 0.0
+                  : '',
+        });
+      }
+      raw.execute(
+        'INSERT INTO symptom_logs (${columns.join(', ')}) '
+        'VALUES (${List.filled(columns.length, '?').join(', ')})',
+        values,
+      );
+      raw.execute('PRAGMA user_version = 12');
+    } finally {
+      raw.close();
+    }
+  }
+
+  test('v12 store upgrades to v13 with its data intact', () async {
+    await buildV12Store(file);
+
+    // Open through the app: the migration chain must run.
+    final db = AppDatabase(NativeDatabase(file));
+    try {
+      final version = await db
+          .customSelect('PRAGMA user_version')
+          .getSingle();
+      expect(version.data.values.first, 13);
+
+      final symptoms = await db.select(db.symptomLogs).get();
+      expect(symptoms, hasLength(1));
+      expect(symptoms.single.symptom, 'MigraineMigMarker');
+      expect(symptoms.single.severity, 4);
+
+      // The v13 tables exist and accept rows.
+      expect(await db.select(db.painLogs).get(), isEmpty);
+      await db.into(db.painLogs).insert(
+            PainLogsCompanion.insert(
+              id: 'pain-001',
+              timestamp: DateTime(2026, 12, 6, 9, 0),
+              level: 7,
+            ),
+          );
+      final pains = await db.select(db.painLogs).get();
+      expect(pains, hasLength(1));
+      expect(pains.single.level, 7);
+
+      expect(await db.select(db.bristolLogs).get(), isEmpty);
+      await db.into(db.bristolLogs).insert(
+            BristolLogsCompanion.insert(
+              id: 'bris-001',
+              timestamp: DateTime(2026, 12, 6, 9, 5),
+              type: 4,
+              color: const Value('classic_brown'),
+            ),
+          );
+      final bristols = await db.select(db.bristolLogs).get();
+      expect(bristols, hasLength(1));
+      expect(bristols.single.type, 4);
+      expect(bristols.single.color, 'classic_brown');
+    } finally {
+      await db.close();
+    }
+  });
+
+  test('v11 store upgrades to the current version through AppDatabase.openEncrypted()',
       () async {
     const testKey = 'zg-migration-test-key';
     // The production open path reads the key from the platform
@@ -176,7 +287,7 @@ void main() {
         final version = await db
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.data.values.first, 12);
+        expect(version.data.values.first, 13);
 
         final symptoms = await db.select(db.symptomLogs).get();
         expect(symptoms, hasLength(1));

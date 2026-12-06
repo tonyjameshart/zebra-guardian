@@ -11,6 +11,7 @@ import 'log_flow.dart';
 import 'log_shared.dart';
 import 'med_trial_page.dart';
 import 'quick_note_page.dart';
+import 'scale_log_sheet.dart';
 
 /// The Log tab: a chooser for the four log types, one dedicated
 /// page each (Tony, 2026-11-07: "Instead of one page with each type
@@ -142,6 +143,36 @@ class _LogHubPageState extends State<LogHubPage> {
             ),
           ),
         ],
+        // Pain and Bristol scale cards (2026-12-06): one-tap scale
+        // logging — each card's rows are themselves the buttons.
+        // Like Quick Note they are not log types, so they sit
+        // outside the guided order, below the type entries.
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.favorite),
+            title: Text(s.painAction),
+            subtitle: Text(s.painHubHint),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showPainScaleSheet(
+              context,
+              repository: widget.repository,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.wc),
+            title: Text(s.bristolAction),
+            subtitle: Text(s.bristolHubHint),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showBristolScaleSheet(
+              context,
+              repository: widget.repository,
+            ),
+          ),
+        ),
         // Episodes (Yao Stripe, Q12.3): not a log type, so like
         // Quick Note it sits outside the guided order — below the
         // type entries, and only while the Yao Stripe is active.

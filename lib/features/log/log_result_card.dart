@@ -4,6 +4,7 @@ import '../../core/database/log_repository.dart';
 import '../../core/models/log_entries.dart';
 import '../../l10n/app_language.dart';
 import 'log_shared.dart';
+import 'stool_color_picker.dart';
 
 /// The log result card (owner spec, 2026-12-04, refined the same
 /// day): after ANY save — voice or manual — a card pops up for
@@ -26,6 +27,8 @@ Future<void> showLogResultCard(
   List<SymptomEntry> symptoms = const [],
   List<MedicationEntry> medications = const [],
   List<MealEntry> meals = const [],
+  List<PainEntry> pains = const [],
+  List<BristolEntry> bristols = const [],
   String? sourceText,
 }) {
   return showDialog<void>(
@@ -35,6 +38,8 @@ Future<void> showLogResultCard(
       symptoms: symptoms,
       medications: medications,
       meals: meals,
+      pains: pains,
+      bristols: bristols,
       sourceText: sourceText,
     ),
   );
@@ -47,6 +52,8 @@ class LogResultCard extends StatefulWidget {
     this.symptoms = const [],
     this.medications = const [],
     this.meals = const [],
+    this.pains = const [],
+    this.bristols = const [],
     this.sourceText,
   });
 
@@ -54,6 +61,8 @@ class LogResultCard extends StatefulWidget {
   final List<SymptomEntry> symptoms;
   final List<MedicationEntry> medications;
   final List<MealEntry> meals;
+  final List<PainEntry> pains;
+  final List<BristolEntry> bristols;
 
   /// The words the entries were parsed from, when the save came
   /// from the voice log: shown verbatim so the user can check the
@@ -68,9 +77,15 @@ class _LogResultCardState extends State<LogResultCard> {
   late final List<SymptomEntry> _symptoms = [...widget.symptoms];
   late final List<MedicationEntry> _medications = [...widget.medications];
   late final List<MealEntry> _meals = [...widget.meals];
+  late final List<PainEntry> _pains = [...widget.pains];
+  late final List<BristolEntry> _bristols = [...widget.bristols];
 
   bool get _isEmpty =>
-      _symptoms.isEmpty && _medications.isEmpty && _meals.isEmpty;
+      _symptoms.isEmpty &&
+      _medications.isEmpty &&
+      _meals.isEmpty &&
+      _pains.isEmpty &&
+      _bristols.isEmpty;
 
   Future<void> _remove({
     required Future<void> Function() delete,
@@ -325,6 +340,139 @@ class _LogResultCardState extends State<LogResultCard> {
     });
   }
 
+  Future<void> _editPain(PainEntry entry) async {
+    final s = context.strings;
+    var level = entry.level;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(s.logResultEditTitle),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.painLevelLine(entry.level),
+                  style: Theme.of(dialogContext).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (var i = 1; i <= 10; i++)
+                      ChoiceChip(
+                        label: Text('$i · ${s.painLevelLabel(i)}'),
+                        selected: level == i,
+                        onSelected: (_) => setDialogState(() => level = i),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(s.cancelAction),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(s.saveAction),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved != true || !mounted) return;
+    final updated = PainEntry(
+      id: entry.id,
+      timestamp: entry.timestamp,
+      level: level,
+    );
+    await widget.repository.updatePainEntry(updated);
+    if (!mounted) return;
+    setState(() {
+      final i = _pains.indexWhere((e) => e.id == entry.id);
+      if (i >= 0) _pains[i] = updated;
+    });
+  }
+
+  Future<void> _editBristol(BristolEntry entry) async {
+    final s = context.strings;
+    var type = entry.type;
+    var color = entry.color;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(s.logResultEditTitle),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.bristolTypeLine(entry.type, entry.color),
+                  style: Theme.of(dialogContext).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (var i = 1; i <= 7; i++)
+                      ChoiceChip(
+                        label: Text(s.bristolTypeLabel(i)),
+                        selected: type == i,
+                        onSelected: (_) => setDialogState(() => type = i),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  s.bristolColorTitle,
+                  style: Theme.of(dialogContext).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                StoolColorPicker(
+                  selected: color,
+                  onSelected: (picked) =>
+                      setDialogState(() => color = picked),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(s.cancelAction),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(s.saveAction),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved != true || !mounted) return;
+    final updated = BristolEntry(
+      id: entry.id,
+      timestamp: entry.timestamp,
+      type: type,
+      color: color,
+    );
+    await widget.repository.updateBristolEntry(updated);
+    if (!mounted) return;
+    setState(() {
+      final i = _bristols.indexWhere((e) => e.id == entry.id);
+      if (i >= 0) _bristols[i] = updated;
+    });
+  }
+
   Widget _row({
     required IconData icon,
     required String title,
@@ -468,6 +616,36 @@ class _LogResultCardState extends State<LogResultCard> {
                       onRemove: () => _remove(
                         delete: () => widget.repository.deleteMeal(entry.id),
                         drop: () => _meals.removeWhere((e) => e.id == entry.id),
+                      ),
+                    ),
+                  for (final entry in _pains)
+                    _row(
+                      icon: Icons.favorite,
+                      title: s.painLevelLine(entry.level),
+                      detail:
+                          '${formatLogTime(entry.timestamp)} · '
+                          '${s.painLevelDescription(entry.level)}',
+                      onEdit: () => _editPain(entry),
+                      onRemove: () => _remove(
+                        delete: () => widget.repository.deletePain(entry.id),
+                        drop: () =>
+                            _pains.removeWhere((e) => e.id == entry.id),
+                      ),
+                    ),
+                  for (final entry in _bristols)
+                    _row(
+                      icon: Icons.wc,
+                      title: s.bristolTypeLine(entry.type, entry.color),
+                      detail:
+                          '${formatLogTime(entry.timestamp)} · '
+                          '${s.bristolTypeDescription(entry.type)}',
+                      onEdit: () => _editBristol(entry),
+                      onRemove: () => _remove(
+                        delete: () =>
+                            widget.repository.deleteBristol(entry.id),
+                        drop: () => _bristols.removeWhere(
+                          (e) => e.id == entry.id,
+                        ),
                       ),
                     ),
                 ],

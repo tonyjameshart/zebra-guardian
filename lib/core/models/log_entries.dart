@@ -259,3 +259,105 @@ class MedicationEntry {
         photoId: json['photoId'] as String?,
       );
 }
+
+/// A pain-level log: one tap on the chronic pain scale
+/// (Center for Complex Neurology, EDS & POTS, 1–10), logged
+/// from the Log hub's Pain card (2026-12-06).
+///
+/// Pain lives in its own table on purpose: the 1–10 scale does
+/// not fit the symptom severity 0–5 contract, and a pain level
+/// must never read as a symptom severity to the pattern
+/// detector (severity >= 3 episodes), severity averages, or
+/// symptom counts.
+class PainEntry {
+  const PainEntry({
+    required this.id,
+    required this.timestamp,
+    required this.level,
+  }) : assert(level >= 1 && level <= 10);
+
+  final String id;
+  final DateTime timestamp;
+
+  /// 1–10 on the chronic pain scale (1 = no pain).
+  final int level;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'level': level,
+  };
+
+  factory PainEntry.fromJson(Map<String, dynamic> json) => PainEntry(
+    id: json['id'] as String,
+    timestamp: DateTime.parse(json['timestamp'] as String),
+    level: json['level'] as int,
+  );
+}
+
+/// The stool-color spectrum (Stool Color Spectrum & Bristol
+/// Stool Scale Guide, 2026-12-06), in spectrum order. Stored
+/// as these keys — canonical English, like every other stored
+/// value — and displayed through AppStrings.stoolColorName, so
+/// the UI language never changes what is stored.
+const List<String> kStoolColorKeys = [
+  'khaki',
+  'yellowish',
+  'light_brown',
+  'classic_brown',
+  'dark_brown',
+  'olive',
+  'deep_green',
+  'red',
+  'black',
+];
+
+/// The flag colors: the ones the guide pairs with clinical
+/// guidance (khaki/clay — consult a physician; red/maroon —
+/// seek medical evaluation; black — seek prompt medical
+/// evaluation). The other colors carry no note; classic brown
+/// is the healthy baseline.
+const Set<String> kStoolFlagColorKeys = {'khaki', 'red', 'black'};
+
+/// A Bristol stool log: one tap on the Bristol Stool Scale
+/// (Types 1–7), optionally paired with a stool color from the
+/// guide's spectrum, logged from the Log hub's Bristol card
+/// (2026-12-06). Color and type are one entry because the
+/// guide records them together as a complete digestive
+/// observation; a type tap with no color picked still logs
+/// the type on its own.
+///
+/// Like pain, Bristol lives in its own table: the 1–7 type
+/// is not a symptom severity, and the color has no home in
+/// the symptom model.
+class BristolEntry {
+  const BristolEntry({
+    required this.id,
+    required this.timestamp,
+    required this.type,
+    this.color,
+  }) : assert(type >= 1 && type <= 7);
+
+  final String id;
+  final DateTime timestamp;
+
+  /// 1–7 on the Bristol Stool Scale.
+  final int type;
+
+  /// A [kStoolColorKeys] key, or null when no color was picked.
+  final String? color;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    'type': type,
+    'color': color,
+  };
+
+  factory BristolEntry.fromJson(Map<String, dynamic> json) => BristolEntry(
+    id: json['id'] as String,
+    timestamp: DateTime.parse(json['timestamp'] as String),
+    type: json['type'] as int,
+    color: json['color'] as String?,
+  );
+}
