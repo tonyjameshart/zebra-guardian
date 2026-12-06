@@ -3,9 +3,13 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show LazyDatabase;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/test/test_flutter_secure_storage_platform.dart';
+import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:zebra_guardian/core/database/app_database.dart';
+import 'package:zebra_guardian/core/database/db_key_store.dart';
 import 'package:zebra_guardian/core/database/log_repository.dart';
 
 /// Proof for the app's core privacy promise, at the file level:
@@ -16,11 +20,16 @@ import 'package:zebra_guardian/core/database/log_repository.dart';
 ///    SQLite header, none of the entry text appears in the raw bytes,
 ///    and the entries cannot be read back without the key.
 ///
-/// The database is opened exactly the way production opens it
-/// (AppDatabase.openEncrypted): NativeDatabase with PRAGMA key and
-/// cipher_memory_security in setup, and the same PRAGMA cipher_version
-/// guard that makes production fail closed when SQLCipher is absent.
+/// The first test duplicates the production setup inline
+/// (openWithKey): the key and the file path stay under this test's
+/// control, and the PRAGMA cipher_version guard is checked the same
+/// way production checks it. The second test opens a real store
+/// through AppDatabase.openEncrypted() itself, with the platform
+/// keystore and the documents directory faked, so the production
+/// open path — key fetch, PRAGMA key, cipher guard, pre-upgrade
+/// copy — is executed, not just read.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   const testKey = 'zg-verify-test-key-not-a-real-secret';
   const symptomMarker = 'ZgVerifySymptomXq1';
   const mealMarker = 'ZgVerifyMealXq2';
@@ -118,5 +127,56 @@ void main() {
     expect(meds, hasLength(1));
     expect(meds.single.name, medMarker);
     await db.close();
+  });
+
+  test('opens through AppDatabase.openEncrypted() itself', () async {
+    // The production open path reads the key from the platform
+    // keystore and the store from the documents directory; both
+    // are faked here (in-memory keystore, this test's temp dir),
+    // so the real entry point runs end to end.
+    final secure = <String, String>{};
+    final previous = FlutterSecureStoragePlatform.instance;
+    FlutterSecureStoragePlatform.instance =
+        TestFlutterSecureStoragePlatform(secure);
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'getApplicationDocumentsDirectory') {
+        return dir.path;
+      }
+      return null;
+    });
+    try {
+      // First run: the key is generated and the store created.
+      var db = await AppDatabase.openEncrypted();
+      final repo = LogRepository(db);
+      await repo.logSymptom(
+          symptom: symptomMarker, severity: 3, notes: 'verify', at: at(9));
+      await db.close();
+
+      // The key was persisted in the keystore, not just in memory.
+      final storedKey = secure[DbKeyStore.storageKey];
+      expect(storedKey, isNotNull);
+      expect(storedKey, isNotEmpty);
+
+      // Restart through the same entry point: the entry comes back.
+      db = await AppDatabase.openEncrypted();
+      final symptoms = await LogRepository(db).symptoms();
+      expect(symptoms, hasLength(1));
+      expect(symptoms.single.symptom, symptomMarker);
+      expect(symptoms.single.severity, 3);
+      await db.close();
+
+      // The stored file is the one production opened, and it is
+      // ciphertext, not a plaintext database.
+      final bytes = await file.readAsBytes();
+      expect(bytes.length, greaterThan(1024));
+      final header = String.fromCharCodes(bytes.sublist(0, 16));
+      expect(header.startsWith('SQLite format 3'), isFalse);
+    } finally {
+      FlutterSecureStoragePlatform.instance = previous;
+      messenger.setMockMethodCallHandler(channel, null);
+    }
   });
 }

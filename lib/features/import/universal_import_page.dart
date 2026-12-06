@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
@@ -155,7 +154,14 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
       setState(() => _error = s.importFileUnreadable);
       return null;
     }
-    return (bytes: bytes, name: file.name, lines: await extractPdfLines(bytes));
+    // The parse runs on a worker isolate (compute): a multi-page
+    // portal packet is seconds of CPU-bound work, and the UI isolate
+    // must stay free so the busy spinner can animate (H3).
+    return (
+      bytes: bytes,
+      name: file.name,
+      lines: await compute(extractPdfLines, bytes),
+    );
   }
 
   Future<List<String>?> _pickPdfLines() async {
@@ -171,11 +177,15 @@ class _UniversalImportPageState extends State<UniversalImportPage> {
   Future<void> _reportPdf() => _runFlow(() async {
     final picked = await _pickPdf();
     if (picked == null || !mounted) return;
+    // The structured EKG pass runs on a worker isolate too (H3),
+    // for the same reason as the PDF parse above.
+    final ekg = await compute(parseEkgReport, picked.lines);
+    if (!mounted) return;
     final draft = ImportedPdfDraft(
       bytes: picked.bytes,
       sourceName: picked.name,
       lines: picked.lines,
-      ekg: parseEkgReport(picked.lines),
+      ekg: ekg,
     );
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(

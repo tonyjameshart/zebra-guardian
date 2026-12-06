@@ -37,9 +37,30 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   drift_dev: ^2.28.0
   build_runner: ^2.4.13
+  # Test-only (H2): the DbKeyStore / openEncrypted tests drive the
+  # secure-storage plugin's own in-memory fake, so the platform
+  # interface is a direct dependency of the tests.
+  flutter_secure_storage_platform_interface: ^2.1.1
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Baloo2
+      fonts:
+        - asset: assets/fonts/Baloo2-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Baloo2-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Baloo2-ExtraBold.ttf
+          weight: 800
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Nunito-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Nunito-Bold.ttf
+          weight: 700
   assets:
     - assets/mascot/zebra_mascot.png
     - assets/mascot/zebra_knight.png

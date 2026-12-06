@@ -1,6 +1,9 @@
 import java.io.FileInputStream
 import java.util.Properties
 
+import org.gradle.api.Action
+import org.gradle.api.execution.TaskExecutionGraph
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -13,6 +16,41 @@ val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
 }
+
+// Fail closed (2026-12-05, code-review H1): a production release
+// build without android/key.properties used to silently sign with
+// the public debug key. The guard below aborts any production
+// release packaging task when the upload key is missing, unless
+// the build explicitly opts in with -PallowDebugSigning (tester
+// builds; see build-v27.ps1). Demo flavors keep the debug fallback
+// by design — they are sideloaded test builds, never store builds.
+// The check runs when the task graph is ready, so it fires before
+// any work happens and only when a production release is actually
+// being packaged (plain `gradlew build` included). The explicit
+// Action object (rather than a lambda) is required: the Kotlin DSL
+// resolves the Closure overload of whenReady otherwise.
+gradle.taskGraph.whenReady(
+    object : Action<TaskExecutionGraph> {
+        override fun execute(graph: TaskExecutionGraph) {
+            val packagingProductionRelease = graph.allTasks.any { task ->
+                task.name.contains("Production", ignoreCase = true) &&
+                    task.name.contains("Release", ignoreCase = true)
+            }
+            if (packagingProductionRelease &&
+                !keystorePropertiesFile.exists() &&
+                !project.hasProperty("allowDebugSigning")
+            ) {
+                throw GradleException(
+                    "Production release build requires android/key.properties " +
+                        "(the upload key). It is missing, so this build would " +
+                        "silently sign with the public debug key. Either restore " +
+                        "key.properties, or pass -PallowDebugSigning to sign this " +
+                        "tester build with the debug key on purpose.",
+                )
+            }
+        }
+    },
+)
 
 android {
     namespace = "com.zebraguardians.zebra_guardian"
@@ -94,6 +132,10 @@ android {
         release {
             // Upload key when android/key.properties exists (Play builds);
             // debug keys otherwise so `flutter run --release` still works.
+            // A production release without the key file is refused by the
+            // fail-closed guard above (H1) unless -PallowDebugSigning is
+            // passed; the fallback below survives only for the demo
+            // flavors and explicit tester builds.
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {

@@ -1,10 +1,14 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/test/test_flutter_secure_storage_platform.dart';
+import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:zebra_guardian/core/database/app_database.dart';
+import 'package:zebra_guardian/core/database/db_key_store.dart';
 
 /// Real migration test (fresh-look audit, 2026-12-04): until now
 /// every schema test built a fresh current-version database, so
@@ -14,10 +18,18 @@ import 'package:zebra_guardian/core/database/app_database.dart';
 /// index the current schema defines except the v12 documents
 /// table, DDL taken from a live current database so it cannot
 /// drift from the generated schema — stamps it user_version 11,
-/// seeds a symptom row, then opens it through AppDatabase and
-/// proves the upgrade ran: user_version is 12, the seeded row
-/// survived untouched, and the new documents table works.
+/// seeds a symptom row, then opens it and proves the upgrade ran:
+/// user_version is 12, the seeded row survived untouched, and the
+/// new documents table works.
+///
+/// The first test opens the store the plain way; the second drives
+/// the upgrade through the production entry point
+/// (AppDatabase.openEncrypted), with the v11 file encrypted under
+/// the faked keystore key, so the key fetch, the plaintext-file
+/// guard, and the pre-upgrade safety copy run too.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late Directory dir;
   late File file;
 
@@ -30,7 +42,11 @@ void main() {
     if (await dir.exists()) await dir.delete(recursive: true);
   });
 
-  test('v11 store upgrades to v12 with its data intact', () async {
+  /// Builds the v11 store at [file] (see the file doc comment).
+  /// When [encryptionKey] is given, the file is created encrypted
+  /// with that key (PRAGMA key before any other write), so it can
+  /// be opened through the production entry point.
+  Future<void> buildV11Store(File file, {String? encryptionKey}) async {
     // Harvest the current schema's DDL from a live in-memory db.
     final probe = AppDatabase(NativeDatabase.memory());
     final ddlRows = await probe
@@ -51,9 +67,11 @@ void main() {
     ];
     expect(ddl, isNotEmpty);
 
-    // Build the v11 file with raw sqlite3.
     final raw = sqlite3.open(file.path);
     try {
+      if (encryptionKey != null) {
+        raw.execute("PRAGMA key = '$encryptionKey'");
+      }
       for (final statement in ddl) {
         raw.execute(statement);
       }
@@ -84,6 +102,10 @@ void main() {
     } finally {
       raw.close();
     }
+  }
+
+  test('v11 store upgrades to v12 with its data intact', () async {
+    await buildV11Store(file);
 
     // Open through the app: the migration chain must run.
     final db = AppDatabase(NativeDatabase(file));
@@ -116,6 +138,67 @@ void main() {
       expect(docs.single.title, 'Post-upgrade doc');
     } finally {
       await db.close();
+    }
+  });
+
+  test('v11 store upgrades to v12 through AppDatabase.openEncrypted()',
+      () async {
+    const testKey = 'zg-migration-test-key';
+    // The production open path reads the key from the platform
+    // keystore and the store from the documents directory; both
+    // are faked here (in-memory keystore holding the key the v11
+    // file is encrypted with, this test's temp dir).
+    final secure = <String, String>{DbKeyStore.storageKey: testKey};
+    final previous = FlutterSecureStoragePlatform.instance;
+    FlutterSecureStoragePlatform.instance =
+        TestFlutterSecureStoragePlatform(secure);
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'getApplicationDocumentsDirectory') {
+        return dir.path;
+      }
+      return null;
+    });
+    try {
+      await buildV11Store(file, encryptionKey: testKey);
+      // The v11 file on disk is ciphertext, not a plaintext
+      // database: a plaintext file would be deleted, not migrated,
+      // by the production open.
+      final header = String.fromCharCodes(
+        (await file.readAsBytes()).sublist(0, 16),
+      );
+      expect(header.startsWith('SQLite format 3'), isFalse);
+
+      final db = await AppDatabase.openEncrypted();
+      try {
+        final version = await db
+            .customSelect('PRAGMA user_version')
+            .getSingle();
+        expect(version.data.values.first, 12);
+
+        final symptoms = await db.select(db.symptomLogs).get();
+        expect(symptoms, hasLength(1));
+        expect(symptoms.single.symptom, 'MigraineMigMarker');
+        expect(symptoms.single.severity, 4);
+
+        // The v12 table exists and accepts rows.
+        expect(await db.select(db.documentRecordRows).get(), isEmpty);
+      } finally {
+        await db.close();
+      }
+
+      // The pre-upgrade safety copy was kept aside. No version
+      // marker existed, so it is named for the unknown version.
+      expect(
+        File(p.join(dir.path, 'zebra_guardian.db.pre-upgrade-vunknown'))
+            .existsSync(),
+        isTrue,
+      );
+    } finally {
+      FlutterSecureStoragePlatform.instance = previous;
+      messenger.setMockMethodCallHandler(channel, null);
     }
   });
 }
