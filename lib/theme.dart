@@ -466,6 +466,28 @@ class AppTheme {
   static ThemeData data(AppThemeId id, Brightness brightness) {
     final tokens = tokensFor(id, brightness);
     final scheme = _schemeFor(id, brightness);
+    // Bundled fonts (2026-12-06, Tony’s pick): Baloo 2 for display
+    // and headings, Nunito for body and labels — the books’
+    // storybook look. Derived from the same Material 2021 text
+    // theme ThemeData would use, so sizes, weights, and colors
+    // are untouched; only the family changes. All three themes
+    // and both brightnesses pick this up through data().
+    // The Material 2021 base hardcodes Roboto on every style;
+    // apply Nunito across the whole base first, so no slot
+    // keeps Roboto, then Baloo 2 takes the display slots below.
+    final baseText = (brightness == Brightness.dark
+            ? Typography.material2021(colorScheme: scheme).white
+            : Typography.material2021(colorScheme: scheme).black)
+        .apply(fontFamily: 'Nunito');
+    final textTheme = baseText.copyWith(
+      displayLarge: baseText.displayLarge?.copyWith(fontFamily: 'Baloo2'),
+      displayMedium: baseText.displayMedium?.copyWith(fontFamily: 'Baloo2'),
+      displaySmall: baseText.displaySmall?.copyWith(fontFamily: 'Baloo2'),
+      headlineLarge: baseText.headlineLarge?.copyWith(fontFamily: 'Baloo2'),
+      headlineMedium: baseText.headlineMedium?.copyWith(fontFamily: 'Baloo2'),
+      headlineSmall: baseText.headlineSmall?.copyWith(fontFamily: 'Baloo2'),
+      titleLarge: baseText.titleLarge?.copyWith(fontFamily: 'Baloo2'),
+    );
     // Cute and Soft cards carry the website demo's soft border
     // (a low-strength brown, ~18% — outlineVariant at 1px), not
     // the full-strength outline the illustrations and chips use.
@@ -486,6 +508,8 @@ class AppTheme {
     return ThemeData(
       colorScheme: scheme,
       useMaterial3: true,
+      fontFamily: 'Nunito',
+      textTheme: textTheme,
       scaffoldBackgroundColor: tokens.paper,
       extensions: [tokens],
       appBarTheme: AppBarTheme(
@@ -497,6 +521,7 @@ class AppTheme {
         centerTitle: id == AppThemeId.cuteSoft,
         titleTextStyle: TextStyle(
           color: scheme.onSurface,
+          fontFamily: 'Baloo2',
           fontSize: 22,
           fontWeight: retro ? FontWeight.w800 : FontWeight.w700,
           letterSpacing: retro ? 0.8 : -0.3,
