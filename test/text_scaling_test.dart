@@ -88,6 +88,39 @@ void main() {
       await unmount(tester);
     });
 
+    testWidgets('Today digest title lays out at 200 percent ($tag)',
+        (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repo = await repoFor(db);
+      // The digest card only renders once the user has history
+      // (TodayData.hasHistory); log one entry so it is in the tree.
+      await repo.logMedication(name: 'Midodrine', dose: '5 mg');
+
+      await pumpScaled(
+        tester,
+        language: language,
+        // Scaffold, like the real shell: once entries exist, the
+        // logged-entries ListTiles carry delete IconButtons, which
+        // need a Material ancestor.
+        page: Scaffold(body: TodayPage(repository: repo)),
+      );
+      // The digest card sits below the fold at this scale; scroll it
+      // into the tree so its title row is laid out. Before the
+      // Expanded fix (2026-12-06) the bare title Text in the Row
+      // overflowed ~51px at this width/scale.
+      await tester.scrollUntilVisible(
+        find.text(s.digestTitle),
+        200,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 100,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(s.digestTitle), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await unmount(tester);
+    });
+
     testWidgets('Scan result lays out at 200 percent ($tag)',
         (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
@@ -115,6 +148,21 @@ void main() {
         page: ScanPage(repository: repo, initialBarcode: barcode),
       );
       expect(find.text(s.verdictCaution), findsOneWidget);
+      // The barcode stays on one line at 200 percent (UI
+      // assessment, 2026-12-06, suggestion 5a): it is a
+      // non-wrapping line inside a scale-down FittedBox, so the
+      // digits shrink instead of splitting mid-number.
+      expect(find.text(s.barcodeLine(barcode)), findsOneWidget);
+      final barcodeText =
+          tester.widget<Text>(find.text(s.barcodeLine(barcode)));
+      expect(barcodeText.softWrap, isFalse);
+      expect(
+        find.ancestor(
+          of: find.text(s.barcodeLine(barcode)),
+          matching: find.byType(FittedBox),
+        ),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
       await unmount(tester);
     });

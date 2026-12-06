@@ -17,6 +17,7 @@ import 'features/log/flare_log_page.dart';
 import 'features/log/log_hub_page.dart';
 import 'features/log/quick_note_page.dart';
 import 'features/onboarding/onboarding_page.dart';
+import 'features/packs/condition_pack.dart';
 import 'features/pantry/pantry_page.dart';
 import 'features/profile/profile_page.dart';
 import 'features/scan/scan_page.dart';
@@ -194,11 +195,28 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
     await widget.repository.setSetting('app_language', language.storageKey);
   }
 
-  Future<void> _finishOnboarding(bool guidedMode) async {
+  Future<void> _finishOnboarding(OnboardingResult result) async {
+    // The packs picked at first open (UI assessment, 2026-12-06):
+    // the first pick in display order becomes the primary pack,
+    // the same rule Profile uses when packs change. Nothing is
+    // pre-selected on the page, so a first run can no longer
+    // start life as a celiac user by default. An empty set (the
+    // button forbids it) would keep the stored defaults.
+    if (result.packIds.isNotEmpty) {
+      final packs = packsForIds(result.packIds);
+      final profile = await widget.repository.profile();
+      final primary = packs.isEmpty ? profile.packId : packs.first.id;
+      await widget.repository.setActivePackSet(
+        ActivePackSet(packIds: result.packIds),
+      );
+      if (primary != profile.packId) {
+        await widget.repository.saveProfile(profile.copyWith(packId: primary));
+      }
+    }
     await widget.repository.setSetting('onboarding_complete', 'true');
     await widget.repository.setSetting(
       'guided_mode',
-      guidedMode ? 'true' : 'false',
+      result.guidedMode ? 'true' : 'false',
     );
     if (!mounted) return;
     setState(() => _onboarded = true);
@@ -288,8 +306,9 @@ class OnboardingGate extends StatelessWidget {
   final AppLanguage language;
   final ValueChanged<AppLanguage> onLanguageChanged;
 
-  /// Finishing reports the guided-mode choice made on the page.
-  final ValueChanged<bool> onFinish;
+  /// Finishing reports the guided-mode choice and the packs
+  /// picked on the page.
+  final ValueChanged<OnboardingResult> onFinish;
 
   @override
   Widget build(BuildContext context) {

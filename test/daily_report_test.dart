@@ -6,6 +6,7 @@ import 'package:zebra_guardian/core/database/log_repository.dart';
 import 'package:zebra_guardian/core/models/log_entries.dart';
 import 'package:zebra_guardian/features/evidence/daily_report.dart';
 import 'package:zebra_guardian/features/log/daily_report_page.dart';
+import 'package:zebra_guardian/features/log/log_hub_page.dart';
 import 'package:zebra_guardian/l10n/app_language.dart';
 
 /// The daily report (owner request, 2026-12-04): one day's
@@ -158,6 +159,41 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(find.text('Lunch'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('an empty day says what the screen is for and offers '
+      'a first log', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repo = LogRepository(db);
+    addTearDown(db.close);
+    final now = DateTime.now();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppStringsScope(
+          language: AppLanguage.english,
+          child: DailyReportPage(repository: repo, day: now),
+        ),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
+    // A purposeful empty state (UI assessment, 2026-12-06,
+    // suggestion 2), not a bare "Nothing was logged this day"
+    // on a tall empty screen.
+    expect(find.text('Nothing was logged this day.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Make your first log'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LogHubPage), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 100));

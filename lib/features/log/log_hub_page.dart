@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/database/log_repository.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
+import '../../theme/zebra_mascot.dart';
 import '../packs/condition_pack.dart';
+import 'daily_report_page.dart';
 import 'episodes_page.dart';
 import 'log_flow.dart';
 import 'log_shared.dart';
@@ -166,6 +168,36 @@ class _LogHubPageState extends State<LogHubPage> {
             ),
           ),
         ],
+        // Footer (UI assessment, 2026-12-06): the hub ends in
+        // blank paper on a tall phone. Say what the tab is for
+        // and offer the one next action — today's report.
+        const SizedBox(height: 24),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Center(child: ZebraMascot(size: 64)),
+                const SizedBox(height: AppSpacing.sm),
+                Text(s.logHubFooterBody),
+                const SizedBox(height: AppSpacing.sm),
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DailyReportPage(
+                        repository: widget.repository,
+                        day: DateTime.now(),
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: Text(s.logHubSeeReportAction),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

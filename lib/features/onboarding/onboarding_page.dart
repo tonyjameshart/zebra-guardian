@@ -3,12 +3,28 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
+import '../packs/condition_pack.dart';
 import '../profile/theme_picker.dart';
+
+/// What finishing onboarding reports: the guided-mode choice and
+/// the condition packs the user picked (at least one — the page
+/// never pre-selects, so a first run can no longer start life as
+/// a celiac user by default). The first pick in [allPacks] display
+/// order becomes the primary pack, the same rule Profile uses.
+class OnboardingResult {
+  const OnboardingResult({required this.guidedMode, required this.packIds});
+
+  final bool guidedMode;
+
+  /// The picked pack ids, in [allPacks] display order.
+  final Set<String> packIds;
+}
 
 /// First-run onboarding: language first (English / Español, big
 /// buttons, before anything else), a short welcome, the theme choice
 /// (with a live preview, since picking a theme restyles this very
-/// page), the guided-mode choice, and a get-started button.
+/// page), the condition pick (what the user tracks — nothing is
+/// pre-selected), the guided-mode choice, and a get-started button.
 ///
 /// Language and theme apply instantly on this page, so the user
 /// confirms both in the language and look they will live with. The
@@ -29,8 +45,9 @@ class OnboardingPage extends StatefulWidget {
   final AppLanguage language;
   final ValueChanged<AppLanguage> onLanguageChanged;
 
-  /// Finishing reports whether guided mode should start on.
-  final ValueChanged<bool> onFinish;
+  /// Finishing reports the guided-mode choice and the packs
+  /// picked on the page.
+  final ValueChanged<OnboardingResult> onFinish;
 
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
@@ -38,6 +55,11 @@ class OnboardingPage extends StatefulWidget {
 
 class _OnboardingPageState extends State<OnboardingPage> {
   bool _guidedMode = true;
+
+  /// The packs picked on this page, in [allPacks] display order.
+  /// Empty until the user picks at least one: nothing is
+  /// pre-selected, and Get Started stays off until then.
+  final Set<String> _pickedPackIds = {};
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +113,41 @@ class _OnboardingPageState extends State<OnboardingPage> {
             const SizedBox(height: AppSpacing.md),
             ThemePicker(selected: widget.themeId, onChanged: widget.onThemeChanged),
             const SizedBox(height: AppSpacing.xl),
+            // What the user tracks (UI assessment, 2026-12-06):
+            // onboarding never asked, so every new user started
+            // as a celiac user. Multi-select chips for all ten
+            // packs, none pre-selected; Get Started stays off
+            // until at least one is picked.
+            Text(s.onboardingPickPacks, style: theme.textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.sm),
+            Text(s.onboardingPickPacksBody),
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final pack in allPacks)
+                  FilterChip(
+                    label: Text(pack.name),
+                    selected: _pickedPackIds.contains(pack.id),
+                    onSelected: (selected) => setState(() {
+                      if (selected) {
+                        _pickedPackIds.add(pack.id);
+                      } else {
+                        _pickedPackIds.remove(pack.id);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+            if (_pickedPackIds.isEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                s.onboardingPickAtLeastOne,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.xl),
             SwitchListTile(
               title: Text(s.guidedMode),
               subtitle: Text(s.guidedModeBody),
@@ -100,7 +157,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
             const SizedBox(height: AppSpacing.md),
             FilledButton(
-              onPressed: () => widget.onFinish(_guidedMode),
+              onPressed: _pickedPackIds.isEmpty
+                  ? null
+                  : () => widget.onFinish(
+                      OnboardingResult(
+                        guidedMode: _guidedMode,
+                        packIds: {
+                          for (final pack in allPacks)
+                            if (_pickedPackIds.contains(pack.id)) pack.id,
+                        },
+                      ),
+                    ),
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, 56),
               ),

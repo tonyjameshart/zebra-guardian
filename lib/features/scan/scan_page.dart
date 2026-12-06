@@ -705,16 +705,33 @@ class _ScanPageState extends State<ScanPage> {
               children: [
                 Text(product.displayName, style: theme.textTheme.titleMedium),
                 const SizedBox(height: AppSpacing.xs),
-                Text(context.strings.barcodeLine(product.barcode)),
+                // Barcode on one line (UI assessment, 2026-12-06):
+                // the digits must never split mid-number. The line
+                // scales down instead of wrapping when large text
+                // leaves no room.
+                SizedBox(
+                  width: double.infinity,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      context.strings.barcodeLine(product.barcode),
+                      softWrap: false,
+                    ),
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   // A Brave backup is a web-search name guess, not
                   // label data: say so, instead of the Open Food
-                  // Facts source line.
+                  // Facts source line. This is provenance, not
+                  // metadata, so it reads at body size (UI
+                  // assessment, 2026-12-06) — the age line below
+                  // stays small.
                   product.isBraveBackup
                       ? context.strings.sourceBraveLine
                       : context.strings.sourceLine(_fromCache),
-                  style: theme.textTheme.bodySmall,
+                  style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 // A Wrap, not a Row (accessibility pass

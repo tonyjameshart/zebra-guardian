@@ -10,6 +10,14 @@ void main() {
       (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     final repository = LogRepository(db);
+    // A tall viewport: the whole onboarding list builds at once,
+    // so the pack chips are tappable without scrolling (the pack
+    // pick is required before Get Started enables — UI assessment
+    // 2026-12-06, suggestion 9). The scroll-into-view calls below
+    // stay as no-ops.
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(ZebraGuardianApp(repository: repository));
     await tester.pumpAndSettle();
 
@@ -38,6 +46,10 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
+    // Onboarding asks what the user tracks: at least one pack
+    // before Get Started enables. Pick one so the flow finishes.
+    await tester.tap(find.text('Celiac and Gluten'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();

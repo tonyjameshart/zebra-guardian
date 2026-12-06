@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zebra_guardian/core/database/app_database.dart';
 import 'package:zebra_guardian/core/database/log_repository.dart';
+import 'package:zebra_guardian/features/log/daily_report_page.dart';
 import 'package:zebra_guardian/features/log/log_hub_page.dart';
 import 'package:zebra_guardian/features/log/meal_log_page.dart';
 import 'package:zebra_guardian/features/log/medication_log_page.dart';
@@ -175,6 +176,33 @@ void main() {
     await repository.saveProfile(profile.copyWith(packId: 'yao'));
     await pumpHub(tester, repository);
     expect(find.text('Episodes'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('the footer names the tab and opens today\'s report',
+      (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repository = LogRepository(db);
+    addTearDown(db.close);
+
+    await pumpHub(tester, repository);
+
+    // The footer sits below the cards: scroll it into the tree.
+    await tester.scrollUntilVisible(
+      find.text('See today\u2019s report'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('One place for every kind of log'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('See today\u2019s report'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DailyReportPage), findsOneWidget);
 
     await unmount(tester);
   });

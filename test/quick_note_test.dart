@@ -434,4 +434,48 @@ void main() {
       await unmount(tester);
     });
   });
+
+  testWidgets('the empty state says what the screen is for and why '
+      'Save is off', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repository = LogRepository(db);
+    addTearDown(db.close);
+
+    await pumpPage(tester, repository);
+
+    // The purpose line and the Save explanation (UI assessment,
+    // 2026-12-06, suggestion 2) — not a bare "Nothing understood
+    // yet" on a tall empty screen. Scroll to the Save line: it is
+    // unique to the card (the purpose line also sits in the
+    // field's hint, so it matches twice).
+    await tester.scrollUntilVisible(
+      find.text(
+        'Save stays off until there is something to save. Tap the '
+        'microphone or type a sentence above.',
+      ),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Say or type anything to log — symptoms, a medication, a '
+        'meal, or how you feel',
+      ),
+      findsWidgets,
+    );
+    expect(
+      find.text(
+        'Save stays off until there is something to save. Tap the '
+        'microphone or type a sentence above.',
+      ),
+      findsOneWidget,
+    );
+    final saveButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Save voice log'),
+    );
+    expect(saveButton.onPressed, isNull);
+
+    await unmount(tester);
+  });
 }

@@ -811,7 +811,9 @@ class _PantryPageState extends State<PantryPage> {
       ),
       child: Text(
         label,
-        style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w600),
+        // 12sp, not 11sp (UI assessment, 2026-12-06): the pills
+        // sat below the app's own 12sp small-text floor.
+        style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w600),
       ),
     );
   }

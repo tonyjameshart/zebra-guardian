@@ -7,6 +7,7 @@ import '../../core/models/allergy_profile.dart';
 import '../../core/models/log_entries.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
+import '../../theme/zebra_mascot.dart';
 import '../medications/medication_schedule.dart';
 import '../packs/condition_pack.dart';
 import '../voice/speech_service.dart';
@@ -707,7 +708,28 @@ class _QuickNotePageState extends State<QuickNotePage> {
           Text(s.quickNoteUnderstood, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           if (noteEmpty) ...[
-            Text(s.quickNoteNothingUnderstood),
+            // Empty state (UI assessment, 2026-12-06): the page
+            // reads as unfinished blank space with a disabled
+            // Save and no reason why. Say what the page is for
+            // and why Save is off until there is something to save.
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Center(child: ZebraMascot(size: 64)),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(s.quickNoteHint),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      s.quickNoteSaveHint,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ] else if (!_hasAnythingToSave) ...[
             Container(
               padding: const EdgeInsets.all(12),

@@ -6,10 +6,12 @@ import '../../core/database/log_repository.dart';
 import '../../core/models/log_entries.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
+import '../../theme/zebra_mascot.dart';
 import '../care/doctor_report_pdf_page.dart';
 import '../evidence/daily_report.dart';
 import '../evidence/doctor_report_pdf.dart';
 import '../evidence/report_language.dart';
+import 'log_hub_page.dart';
 import 'log_shared.dart';
 
 /// The daily report (owner request, 2026-12-04): everything
@@ -196,12 +198,40 @@ class _DailyReportPageState extends State<DailyReportPage> {
           ),
           Expanded(
             child: _isEmpty
+                // Empty state (UI assessment, 2026-12-06): a bare
+                // sentence on blank paper reads as an unfinished
+                // screen. Zara, the same sentence, and the one
+                // next action — log something, in the Log hub.
+                // (The hub import cycles back through the log
+                // pages, as log_flow and symptom_log_page already
+                // do with each other.)
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Text(
-                        s.dailyReportEmpty,
-                        textAlign: TextAlign.center,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const ZebraMascot(size: 64),
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            s.dailyReportEmpty,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          FilledButton(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => LogHubPage(
+                                  repository: widget.repository,
+                                ),
+                              ),
+                            ),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 56),
+                            ),
+                            child: Text(s.makeFirstLog),
+                          ),
+                        ],
                       ),
                     ),
                   )
