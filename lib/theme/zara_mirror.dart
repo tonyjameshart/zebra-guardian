@@ -273,11 +273,14 @@ ZaraLook resolveZaraLook({
 ///   clinician-directed, so it stays neutral by design.
 enum ZaraMedTiming { onTime, lateTaken, missed, none }
 
-/// The on-time window. This is not a new timing model: it is the
-/// same +-90 minutes [computeDueList] already uses to match a
-/// medication log to a scheduled dose in
-/// features/medications/medication_schedule.dart. Zara reads timing
-/// exactly the way the app already computes it.
+/// The on-time window: a dose logged more than 90 minutes after
+/// its scheduled time reads as late (but taken). This is a
+/// lateness line, not a matcher — [computeDueList] binds a late
+/// log to its dose until the next dose of the same medication (or
+/// the end of the day), so a dose tapped Taken hours late still
+/// counts as taken in the due list. Zara's day aggregate reads a
+/// taken dose as on time; the single-dose read
+/// ([zaraMedTimingFor]) keeps the late distinction.
 const Duration kZaraMedOnTimeWindow = Duration(minutes: 90);
 
 /// Timing for one dose. [takenAt] is when the dose was logged as

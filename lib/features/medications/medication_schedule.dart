@@ -114,17 +114,29 @@ class DueDose {
 
 /// Computes today's due list from schedules and the medication log.
 ///
-/// A dose counts as taken (or skipped) when a medication log entry
-/// with the same name (case-insensitive) and that status lands within
-/// 90 minutes either side of the scheduled time. A dose whose time has
-/// passed without a matching log is "due"; a later dose is "upcoming".
+/// A log entry binds to one scheduled dose of the same medication
+/// (name, case-insensitive): the dose whose scheduled time is
+/// closest to the log time, among the doses whose match window
+/// contains it. A dose's match window runs from 90 minutes before
+/// its scheduled time until the next dose of the same medication
+/// — or the end of the day for the last dose — so a dose tapped
+/// Taken hours late still clears, while the stored log keeps the
+/// actual time it was taken. A dose whose time has passed with no
+/// bound log is "due"; a later dose is "upcoming".
 /// Pure and deterministic, so it is fully unit-testable.
 List<DueDose> computeDueList({
   required List<MedicationSchedule> schedules,
   required List<MedicationEntry> medicationLogs,
   required DateTime now,
 }) {
-  final doses = <DueDose>[];
+  final endOfDay = DateTime(now.year, now.month, now.day).add(
+    const Duration(days: 1),
+  );
+
+  // Today's doses. Each dose's match window ends at the next dose
+  // of the same medication, so a late log can only ever bind to
+  // the dose it is closest to — one tap never clears two doses.
+  final slots = <_DoseSlot>[];
   for (final schedule in schedules) {
     if (!schedule.active) continue;
     for (final time in schedule.times) {
@@ -135,29 +147,88 @@ List<DueDose> computeDueList({
       if (parsed == null) continue;
       final scheduledAt =
           DateTime(now.year, now.month, now.day, parsed.hour, parsed.minute);
-
-      final matching = medicationLogs
-          .where(
-            (entry) =>
-                entry.name.toLowerCase() == schedule.name.toLowerCase() &&
-                entry.timestamp.difference(scheduledAt).inMinutes.abs() <= 90,
-          )
-          .toList();
-      final DoseState state;
-      if (matching.any((entry) => entry.status == 'taken')) {
-        state = DoseState.taken;
-      } else if (matching.any((entry) => entry.status == 'skipped')) {
-        state = DoseState.skipped;
-      } else if (scheduledAt.isAfter(now)) {
-        state = DoseState.upcoming;
-      } else {
-        state = DoseState.due;
-      }
-      doses.add(
-        DueDose(schedule: schedule, scheduledAt: scheduledAt, state: state),
-      );
+      slots.add(_DoseSlot(schedule: schedule, scheduledAt: scheduledAt));
     }
+  }
+  for (final slot in slots) {
+    DateTime? next;
+    for (final other in slots) {
+      if (other.schedule.name.toLowerCase() !=
+          slot.schedule.name.toLowerCase()) {
+        continue;
+      }
+      if (other.scheduledAt.isAfter(slot.scheduledAt) &&
+          (next == null || other.scheduledAt.isBefore(next))) {
+        next = other.scheduledAt;
+      }
+    }
+    slot.windowEnd = next ?? endOfDay;
+  }
+
+  // Bind each log to at most one dose: the closest scheduled time
+  // whose window contains the log (ties go to the earlier dose).
+  // A log more than 90 minutes before the first dose binds to
+  // nothing — it is not a dose of today.
+  final bound = <_DoseSlot, List<MedicationEntry>>{};
+  for (final entry in medicationLogs) {
+    _DoseSlot? best;
+    Duration? bestGap;
+    for (final slot in slots) {
+      if (entry.name.toLowerCase() != slot.schedule.name.toLowerCase()) {
+        continue;
+      }
+      final windowStart =
+          slot.scheduledAt.subtract(const Duration(minutes: 90));
+      if (entry.timestamp.isBefore(windowStart) ||
+          !entry.timestamp.isBefore(slot.windowEnd)) {
+        continue;
+      }
+      final gap = entry.timestamp.difference(slot.scheduledAt).abs();
+      if (best == null ||
+          gap < bestGap! ||
+          (gap == bestGap && slot.scheduledAt.isBefore(best.scheduledAt))) {
+        best = slot;
+        bestGap = gap;
+      }
+    }
+    if (best != null) {
+      bound.putIfAbsent(best, () => []).add(entry);
+    }
+  }
+
+  final doses = <DueDose>[];
+  for (final slot in slots) {
+    final entries = bound[slot] ?? const <MedicationEntry>[];
+    final DoseState state;
+    if (entries.any((entry) => entry.status == 'taken')) {
+      state = DoseState.taken;
+    } else if (entries.any((entry) => entry.status == 'skipped')) {
+      state = DoseState.skipped;
+    } else if (slot.scheduledAt.isAfter(now)) {
+      state = DoseState.upcoming;
+    } else {
+      state = DoseState.due;
+    }
+    doses.add(
+      DueDose(
+        schedule: slot.schedule,
+        scheduledAt: slot.scheduledAt,
+        state: state,
+      ),
+    );
   }
   doses.sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
   return doses;
+}
+
+/// One scheduled dose plus the end of its match window, for
+/// [computeDueList]'s log binding.
+class _DoseSlot {
+  _DoseSlot({required this.schedule, required this.scheduledAt});
+
+  final MedicationSchedule schedule;
+  final DateTime scheduledAt;
+
+  /// The next dose of the same medication, or the end of the day.
+  late DateTime windowEnd;
 }
