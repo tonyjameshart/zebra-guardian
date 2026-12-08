@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
 import '../../core/models/log_entries.dart';
+import '../../core/time_utils.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zara_alive.dart';
@@ -90,6 +91,46 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
   bool _customSymptomEmpty = true;
 
   bool _guided = false;
+
+  /// The day the entries being logged belong to (backfill, Flair
+  /// borrow 2026-12-07): today by default, up to 7 days back.
+  /// The time of day is the current time, so a backfilled entry
+  /// reads as "that day, around now" rather than midnight.
+  DateTime _logDay = DateTime.now();
+
+  /// The timestamp for the entries being saved: the chosen day at
+  /// the current time of day.
+  DateTime get _logTimestamp {
+    final now = DateTime.now();
+    return DateTime(
+      _logDay.year,
+      _logDay.month,
+      _logDay.day,
+      now.hour,
+      now.minute,
+    );
+  }
+
+  String _logDayLabel(AppStrings s) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(_logDay.year, _logDay.month, _logDay.day);
+    final date = formatDateYmd(day);
+    return day == today ? '$date (${s.logDateToday})' : date;
+  }
+
+  Future<void> _pickLogDay() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(_logDay.year, _logDay.month, _logDay.day),
+      firstDate: today.subtract(const Duration(days: 7)),
+      lastDate: today,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _logDay = picked);
+  }
 
   /// After a severity 3+ symptom is saved, Zara rests here until a
   /// new entry is started: the flare rest state, on the surface the
@@ -269,6 +310,7 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
       final entry = await widget.repository.logSymptom(
         symptom: kFeelingWellSymptom,
         severity: 0,
+        at: _logTimestamp,
       );
       if (!mounted) return;
       setState(() => _restAfterSave = false);
@@ -332,6 +374,7 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
             severity: pick.severity,
             notes: notes,
             photoId: photoId,
+            at: _logTimestamp,
           ),
         );
       }
@@ -498,6 +541,18 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
             icon: const Icon(Icons.sentiment_very_satisfied),
             label: Text(s.feelingWellAction),
             style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+          ),
+          const SizedBox(height: 16),
+          // Backfill (Flair borrow, 2026-12-07): a missed day can
+          // be logged up to 7 days back. The row sits above the
+          // picker so the day is chosen before the symptoms.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: _pickLogDay,
+              icon: const Icon(Icons.calendar_today_outlined),
+              label: Text('${s.logDateLabel}: ${_logDayLabel(s)}'),
+            ),
           ),
           const SizedBox(height: 16),
           // Symptom picking is type-ahead (owner spec,

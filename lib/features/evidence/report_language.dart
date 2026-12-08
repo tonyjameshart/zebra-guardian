@@ -246,6 +246,28 @@ class ReportStrings {
       ? 'No se encontró un patrón en este período.'
       : 'No pattern found in this window.';
 
+  // Per-symptom stats (2026-12-07, Flair borrow): the table a
+  // clinician skims — count, average, peak, lowest per symptom.
+  // The middle dot and multiplication sign are WinAnsi-safe for
+  // the PDF's built-in Helvetica; the en dash is not (see the
+  // visit summary's range label).
+
+  String statsTitle() =>
+      isSpanish ? 'Estadísticas de síntomas' : 'Symptom stats';
+
+  String statLine(String name, int count, String avg, int peak, int lowest) =>
+      isSpanish
+          ? '$name: $count registros · promedio $avg de 5 · máx. $peak · mín. $lowest'
+          : '$name: $count logs · avg $avg of 5 · peak $peak · lowest $lowest';
+
+  // Severity trend chart (2026-12-07, Flair borrow): the title
+  // carries the window, so a 14-day visit summary and a 30-day
+  // report do not share one label.
+
+  String trendTitle(int days) => isSpanish
+      ? 'Tendencia de gravedad (últimos $days días)'
+      : 'Severity trend (last $days days)';
+
   /// Display label for a stored medication-trial verdict.
   String yaoVerdictLabel(String verdict) => switch (verdict) {
     EpisodeMedResponse.kVerdictHelped => yaoVerdictHelped,

@@ -3,6 +3,7 @@ import '../../core/patterns/pattern_detector.dart';
 import '../../core/time_utils.dart';
 import 'doctor_report_pdf.dart';
 import 'report_language.dart';
+import 'symptom_stats.dart';
 
 /// The daily log report (owner request, 2026-12-04): one day's
 /// entries as a presentable patient report — the day's symptoms
@@ -60,6 +61,9 @@ DoctorReportModel buildDailyReportModel({
     footerLine: '${en.footerLine} ${es.footerLine}',
     digestTitle: join2(en.digestTitle, es.digestTitle),
     digestLines: [...en.digestLines, ...es.digestLines],
+    statsTitle:
+        en.statLines.isEmpty ? '' : join2(en.statsTitle, es.statsTitle),
+    statLines: [...en.statLines, ...es.statLines],
   );
 }
 
@@ -77,6 +81,10 @@ DoctorReportModel _buildPart(
   final episodes = ailments
       .where((e) => e.severity >= PatternDetector.minSeverity)
       .length;
+  // Per-symptom stats (Flair borrow, 2026-12-07): one day's
+  // numbers, same helper as the Doctor Report. No trend chart —
+  // a 30-day chart from one day's data would be 29 empty days.
+  final stats = symptomStats(ailments);
   final wellLogged = symptoms.any((e) => e.severity == 0);
   final taken = medications.where((m) => m.status != 'skipped').length;
   final skipped = medications.length - taken;
@@ -133,6 +141,17 @@ DoctorReportModel _buildPart(
             '${m.foods.isEmpty ? '' : ': ${m.foods.join(', ')}'}'
             '${m.glutenFree ? ' (${s.glutenFreeTag})' : ''}'
             '${m.ateOut ? ' (${s.ateOutTag})' : ''}',
+    ],
+    statsTitle: stats.isEmpty ? '' : s.statsTitle(),
+    statLines: [
+      for (final st in stats)
+        s.statLine(
+          st.name,
+          st.count,
+          st.avg.toStringAsFixed(1),
+          st.peak,
+          st.lowest,
+        ),
     ],
     footerLine: s.footer,
   );

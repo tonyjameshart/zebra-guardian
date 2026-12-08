@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/database/log_repository.dart';
+import '../../core/models/allergy_profile.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/log_entries.dart';
 import '../../core/patterns/digest.dart';
@@ -20,13 +21,30 @@ import '../evidence/doctor_report_pdf.dart';
 import '../evidence/fhir_export_service.dart';
 import '../evidence/report_language.dart';
 import '../evidence/research_export_service.dart';
+import '../evidence/visit_summary.dart';
 import '../import/mychart_care_team.dart';
+import '../packs/condition_pack.dart';
 import 'backup_section.dart';
 import 'care_team.dart';
 import 'doctor_report_pdf_page.dart';
 import 'visit_prep_page.dart';
 
 enum _ExportFormat { doctorReport, fhirJson, researchCsv, dataQuality }
+
+/// Report scope (2026-12-07, Flair borrow): the Doctor Report can
+/// cover all time or just the last 30 / 14 days. The other export
+/// formats are full-history by design and ignore it.
+enum _ReportWindow {
+  all,
+  days30,
+  days14;
+
+  int? get days => switch (this) {
+    _ReportWindow.all => null,
+    _ReportWindow.days30 => 30,
+    _ReportWindow.days14 => 14,
+  };
+}
 
 EvidenceExportKind _kindFor(_ExportFormat format) => switch (format) {
       _ExportFormat.doctorReport => EvidenceExportKind.doctorReport,
@@ -84,6 +102,12 @@ class _CarePageState extends State<CarePage> {
   /// preview matches the text export it came from.
   ReportLanguage _builtReportLanguage = ReportLanguage.english;
 
+  /// Report scope (2026-12-07, Flair borrow): the window and the
+  /// picked packs for the Doctor Report. Empty picked set means
+  /// all packs.
+  _ReportWindow _window = _ReportWindow.all;
+  Set<String> _selectedPackIds = {};
+
   /// Settings, entitlement, and billing read and write the
   /// real store even when this page is showing demo data.
   LogRepository get _settings => widget.settingsRepository ?? widget.repository;
@@ -93,9 +117,33 @@ class _CarePageState extends State<CarePage> {
   StreamSubscription<String?>? _demoTierSub;
   PackDemoState _demoState = const PackDemoState();
 
+  AllergyProfile _profile = AllergyProfile.defaults();
+  StreamSubscription<AllergyProfile>? _profileSub;
+
+  /// The packs toggled on in the real app (T1 active set), for the
+  /// scope picker chips. Defaults to the profile's primary pack
+  /// until the load lands, so the page never shows an empty chip
+  /// row while waiting.
+  Set<String> _activePackIds = {'celiac'};
+
+  /// The active set, falling back to the primary pack if it is
+  /// ever empty (it never should be — the last-pack guard in T3
+  /// never stores an empty set).
+  Set<String> get _activeIds =>
+      _activePackIds.isEmpty ? {_profile.packId} : _activePackIds;
+
   @override
   void initState() {
     super.initState();
+    _profileSub = widget.repository.watchProfile().listen((p) {
+      if (!mounted) return;
+      setState(() => _profile = p);
+      widget.repository.getActivePackSet(p.packId).then((set) {
+        if (!mounted) return;
+        if (_profile.packId != p.packId) return;
+        setState(() => _activePackIds = set.packIds);
+      });
+    });
     _tierSub = _settings.watchSetting(kEntitlementTierKey).listen((tier) {
       if (!mounted) return;
       setState(() {
@@ -118,6 +166,7 @@ class _CarePageState extends State<CarePage> {
 
   @override
   void dispose() {
+    _profileSub?.cancel();
     _tierSub?.cancel();
     _demoEnabledSub?.cancel();
     _demoTierSub?.cancel();
@@ -155,6 +204,38 @@ class _CarePageState extends State<CarePage> {
         _ExportFormat.dataQuality => s.formatDataQuality,
       };
 
+  /// Symptoms inside the chosen window and (when packs are picked)
+  /// inside one of the picked packs' vocabularies. A custom symptom
+  /// in no pack's vocabulary belongs to no pack, so picking a pack
+  /// leaves it out — that is the picker's job.
+  List<SymptomEntry> _scopeSymptoms(List<SymptomEntry> symptoms) {
+    final days = _window.days;
+    final now = DateTime.now();
+    final cutoff = days == null
+        ? null
+        : DateTime(now.year, now.month, now.day)
+            .subtract(Duration(days: days - 1));
+    return [
+      for (final e in symptoms)
+        if ((cutoff == null || !e.timestamp.isBefore(cutoff)) &&
+            (_selectedPackIds.isEmpty ||
+                packsForSymptom(e.symptom)
+                    .any((p) => _selectedPackIds.contains(p.id))))
+          e,
+    ];
+  }
+
+  /// Meals inside the chosen window. Meals carry no pack, so the
+  /// pack picker does not filter them.
+  List<MealEntry> _scopeMeals(List<MealEntry> meals) {
+    final days = _window.days;
+    if (days == null) return meals;
+    final now = DateTime.now();
+    final cutoff = DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: days - 1));
+    return [for (final m in meals) if (!m.timestamp.isBefore(cutoff)) m];
+  }
+
   Future<void> _buildExport() async {
     if (_formatLocked) {
       await _openPlus();
@@ -170,9 +251,29 @@ class _CarePageState extends State<CarePage> {
     final flareEpisodes = await episodeRepo.episodes();
     final medResponses = await episodeRepo.medResponses();
     final now = DateTime.now();
-    _lastSymptoms = symptoms;
-    _lastMeals = meals;
-    _lastFindings = findings;
+    // Report scope (2026-12-07, Flair borrow): the Doctor Report
+    // can be narrowed to a window and to picked packs. The other
+    // formats stay full-history. Findings are recomputed from the
+    // scoped lists so the patterns match the report's scope; the
+    // Yao episode layer keeps the full history (it is a separate
+    // layer, Q12.6). The PDF preview reads the _last* lists, so
+    // they carry the scoped lists for the Doctor Report.
+    var reportSymptoms = symptoms;
+    var reportMeals = meals;
+    var reportFindings = findings;
+    if (_format == _ExportFormat.doctorReport) {
+      reportSymptoms = _scopeSymptoms(symptoms);
+      reportMeals = _scopeMeals(meals);
+      reportFindings = PatternDetector().detect(
+        symptoms: reportSymptoms,
+        meals: reportMeals,
+      );
+    }
+    _lastSymptoms =
+        _format == _ExportFormat.doctorReport ? reportSymptoms : symptoms;
+    _lastMeals = _format == _ExportFormat.doctorReport ? reportMeals : meals;
+    _lastFindings =
+        _format == _ExportFormat.doctorReport ? reportFindings : findings;
     _lastEpisodes = flareEpisodes;
     _lastResponses = medResponses;
     _lastEpisodeSummary = summarizeEpisodes(
@@ -187,15 +288,15 @@ class _CarePageState extends State<CarePage> {
       case _ExportFormat.doctorReport:
         result = buildDoctorReport(
           displayName: 'Me',
-          symptoms: symptoms,
-          meals: meals,
-          findings: findings,
+          symptoms: reportSymptoms,
+          meals: reportMeals,
+          findings: reportFindings,
           generatedAt: now,
           language: _builtReportLanguage,
           digest: buildWeeklyDigest(
-            symptoms: symptoms,
-            meals: meals,
-            findings: findings,
+            symptoms: reportSymptoms,
+            meals: reportMeals,
+            findings: reportFindings,
             now: now,
           ),
           demoData: widget.demoDataActive,
@@ -323,7 +424,7 @@ class _CarePageState extends State<CarePage> {
           child: ListTile(
             leading: const Icon(Icons.event_note_outlined),
             title: Text(s.visitPrepTitle),
-            subtitle: Text(s.visitPrepIntro),
+            subtitle: Text(s.visitPrepIntro(visitSummaryWindowDays)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -415,6 +516,73 @@ class _CarePageState extends State<CarePage> {
               minimumSize: const Size(0, 48),
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+          Text(s.reportWindowLabel, style: theme.textTheme.titleSmall),
+          const SizedBox(height: AppSpacing.sm),
+          SegmentedButton<_ReportWindow>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: _ReportWindow.all,
+                label: Text(s.reportWindowAll),
+              ),
+              ButtonSegment(
+                value: _ReportWindow.days30,
+                label: Text(s.reportWindow30),
+              ),
+              ButtonSegment(
+                value: _ReportWindow.days14,
+                label: Text(s.reportWindow14),
+              ),
+            ],
+            selected: {_window},
+            onSelectionChanged: (selected) {
+              setState(() {
+                _window = selected.first;
+                _output = null;
+              });
+            },
+            style: SegmentedButton.styleFrom(
+              minimumSize: const Size(0, 48),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(s.reportPacksLabel, style: theme.textTheme.titleSmall),
+          const SizedBox(height: AppSpacing.sm),
+          // FilterChip needs a Material ancestor; the page is a
+          // bare list in the shell, so a transparent Material here
+          // keeps the chips working wherever the page is hosted
+          // (the import-entry test pumps it without a Scaffold).
+          Material(
+            type: MaterialType.transparency,
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final pack in packsForIds(_activeIds))
+                  FilterChip(
+                    label: Text(pack.name),
+                    selected: _selectedPackIds.contains(pack.id),
+                    onSelected: (selected) {
+                      setState(() {
+                        if (selected) {
+                          _selectedPackIds = {..._selectedPackIds, pack.id};
+                        } else {
+                          _selectedPackIds = {..._selectedPackIds}
+                            ..remove(pack.id);
+                        }
+                        _output = null;
+                      });
+                    },
+                  ),
+              ],
+            ),
+          ),
+          if (_selectedPackIds.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Text(s.reportPacksNoneHint),
+            ),
         ],
         const SizedBox(height: AppSpacing.md),
         if (_formatLocked)

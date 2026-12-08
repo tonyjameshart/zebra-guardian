@@ -44,6 +44,10 @@ class _VisitPrepPageState extends State<VisitPrepPage> {
   final List<StreamSubscription<dynamic>> _subs = [];
   final _questionController = TextEditingController();
 
+  /// Report window (Flair borrow, 2026-12-07): 14 days by
+  /// default, 30 when the visit covers a longer stretch.
+  int _windowDays = visitSummaryWindowDays;
+
   @override
   void initState() {
     super.initState();
@@ -105,18 +109,28 @@ class _VisitPrepPageState extends State<VisitPrepPage> {
 
   DoctorReportModel _model(AppStrings s) {
     final spanish = context.appLanguage == AppLanguage.spanish;
+    // The pattern line is windowed like everything else on the
+    // page: the visit is about this window, not all history.
+    final now = DateTime.now();
+    final startOfToday = DateTime(now.year, now.month, now.day);
+    final start =
+        startOfToday.subtract(Duration(days: _windowDays - 1));
+    bool inWindow(DateTime t) =>
+        !t.isBefore(start) &&
+        t.isBefore(startOfToday.add(const Duration(days: 1)));
     return buildVisitSummaryModel(
       displayName: 'Me',
       symptoms: _symptoms,
       medications: _medications,
       meals: _meals,
       findings: PatternDetector().detect(
-        symptoms: _symptoms,
-        meals: _meals,
+        symptoms: _symptoms.where((e) => inWindow(e.timestamp)).toList(),
+        meals: _meals.where((m) => inWindow(m.timestamp)).toList(),
       ),
       questions: _questions,
-      generatedAt: DateTime.now(),
+      generatedAt: now,
       language: spanish ? ReportLanguage.spanish : ReportLanguage.english,
+      windowDays: _windowDays,
     );
   }
 
@@ -154,12 +168,31 @@ class _VisitPrepPageState extends State<VisitPrepPage> {
           pageBottomInset(context, 16),
         ),
         children: [
-          Text(s.visitPrepIntro),
-          const SizedBox(height: 4),
-          Chip(label: Text(s.visitPrepWindow)),
+          Text(s.visitPrepIntro(_windowDays)),
+          const SizedBox(height: 8),
+          SegmentedButton<int>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: visitSummaryWindowDays,
+                label: Text(s.reportWindow14),
+              ),
+              ButtonSegment(
+                value: visitSummaryWindowDaysLong,
+                label: Text(s.reportWindow30),
+              ),
+            ],
+            selected: {_windowDays},
+            onSelectionChanged: (selected) {
+              setState(() => _windowDays = selected.first);
+            },
+            style: SegmentedButton.styleFrom(
+              minimumSize: const Size(0, 48),
+            ),
+          ),
           const SizedBox(height: 12),
           if (_isEmpty)
-            Text(s.visitPrepEmpty)
+            Text(s.visitPrepEmpty(_windowDays))
           else ...[
             Card(
               child: Padding(
@@ -177,6 +210,15 @@ class _VisitPrepPageState extends State<VisitPrepPage> {
                     for (final line in model.overviewLines) Text('• $line'),
                     const SizedBox(height: 8),
                     for (final line in model.patternLines) Text('• $line'),
+                    if (model.statLines.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        model.statsTitle,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 4),
+                      for (final line in model.statLines) Text('• $line'),
+                    ],
                   ],
                 ),
               ),

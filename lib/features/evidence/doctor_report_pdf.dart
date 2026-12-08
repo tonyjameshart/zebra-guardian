@@ -10,6 +10,7 @@ import '../../core/patterns/episode_summary.dart';
 import '../../core/patterns/pattern_detector.dart';
 import '../../core/time_utils.dart';
 import 'report_language.dart';
+import 'symptom_stats.dart';
 import 'yao_report_lines.dart';
 
 /// A printable, structured view of the Doctor Report, independent of
@@ -44,6 +45,12 @@ class DoctorReportModel {
     this.yaoTrialLines = const [],
     this.questionsTitle = '',
     this.questionLines = const [],
+    this.statsTitle = '',
+    this.statLines = const [],
+    this.trendTitle = '',
+    this.trendPoints = const [],
+    this.trendStartLabel = '',
+    this.trendEndLabel = '',
   });
 
   final String title;
@@ -86,6 +93,23 @@ class DoctorReportModel {
   /// section is not rendered.
   final String questionsTitle;
   final List<String> questionLines;
+
+  /// Per-symptom stats (2026-12-07, Flair borrow): count, average,
+  /// peak, and lowest severity per symptom, most-logged first.
+  /// Empty when the report holds no ailments, in which case the
+  /// section is not rendered.
+  final String statsTitle;
+  final List<String> statLines;
+
+  /// Severity trend chart (2026-12-07, Flair borrow): daily worst
+  /// severity over the trend window ending on the generated date,
+  /// 0 for a day with no ailment logged. Empty when no day in the
+  /// window has an ailment, in which case the section is not
+  /// rendered. The start/end labels are the chart's date axis.
+  final String trendTitle;
+  final List<int> trendPoints;
+  final String trendStartLabel;
+  final String trendEndLabel;
 }
 
 /// Builds the report model from stored entries. Mirrors the markdown
@@ -111,6 +135,7 @@ DoctorReportModel buildDoctorReportModel({
   List<FlareEpisode> flareEpisodes = const [],
   List<EpisodeMedResponse> medResponses = const [],
   EpisodeSummary? episodeSummary,
+  int trendDays = 30,
 }) {
   final parts = [
     for (final part in language.parts)
@@ -126,6 +151,7 @@ DoctorReportModel buildDoctorReportModel({
         flareEpisodes: flareEpisodes,
         medResponses: medResponses,
         episodeSummary: episodeSummary,
+        trendDays: trendDays,
       ),
   ];
   if (parts.length == 1) return parts.single;
@@ -161,6 +187,14 @@ DoctorReportModel buildDoctorReportModel({
         ? ''
         : join2(en.questionsTitle, es.questionsTitle),
     questionLines: [...en.questionLines, ...es.questionLines],
+    statsTitle:
+        en.statLines.isEmpty ? '' : join2(en.statsTitle, es.statsTitle),
+    statLines: [...en.statLines, ...es.statLines],
+    trendTitle:
+        en.trendPoints.isEmpty ? '' : join2(en.trendTitle, es.trendTitle),
+    trendPoints: en.trendPoints,
+    trendStartLabel: en.trendStartLabel,
+    trendEndLabel: en.trendEndLabel,
   );
 }
 
@@ -176,12 +210,21 @@ DoctorReportModel _buildPart(
   List<FlareEpisode> flareEpisodes = const [],
   List<EpisodeMedResponse> medResponses = const [],
   EpisodeSummary? episodeSummary,
+  int trendDays = 30,
 }) {
   final episodes =
       symptoms.where((e) => e.severity >= PatternDetector.minSeverity).length;
   final hasConfirmed = flareEpisodes.any(
     (e) => e.status == FlareEpisode.kStatusConfirmed,
   );
+
+  final stats = symptomStats(symptoms);
+  final trend = dailyWorstSeverity(
+    symptoms,
+    days: trendDays,
+    end: generatedAt,
+  );
+  final trendStart = generatedAt.subtract(Duration(days: trendDays - 1));
 
   final allTimes = <DateTime>[
     for (final e in symptoms) e.timestamp,
@@ -242,6 +285,23 @@ DoctorReportModel _buildPart(
       for (final e in symptoms.take(20))
         [formatDateTimeYmdHm(e.timestamp), e.symptom, s.severityOf5(e.severity)],
     ],
+    statsTitle: stats.isEmpty ? '' : s.statsTitle(),
+    statLines: [
+      for (final st in stats)
+        s.statLine(
+          st.name,
+          st.count,
+          st.avg.toStringAsFixed(1),
+          st.peak,
+          st.lowest,
+        ),
+    ],
+    trendTitle: trend.any((v) => v > 0) ? s.trendTitle(trendDays) : '',
+    trendPoints: trend.any((v) => v > 0) ? trend : const [],
+    trendStartLabel:
+        trend.any((v) => v > 0) ? formatDateYmd(trendStart) : '',
+    trendEndLabel:
+        trend.any((v) => v > 0) ? formatDateYmd(generatedAt) : '',
     mealLines: [
       for (final m in meals.take(20))
         '${formatDateTimeYmdHm(m.timestamp)}: ${s.mealTypeDisplay(m.mealType)}'
@@ -250,6 +310,79 @@ DoctorReportModel _buildPart(
             '${m.ateOut ? ' (${s.ateOutTag})' : ''}',
     ],
     footerLine: s.footer,
+  );
+}
+
+/// The severity trend chart (2026-12-07, Flair borrow): daily
+/// worst severity as a line over the window, on shaded bands —
+/// mild 1-2, moderate 3-4, severe 5 — with dots on days that
+/// have a log. A day with no ailment logged sits on the 0 line;
+/// the chart shows the gap, it never invents a value. Drawn
+/// with the PDF package's vector canvas, so it stays sharp in
+/// print. The canvas origin is top-left, y down.
+pw.Widget severityTrendChart(
+  List<int> points,
+  String startLabel,
+  String endLabel,
+) {
+  const chartWidth = 516.0;
+  const chartHeight = 96.0;
+  const maxSeverity = 5.0;
+  double x(int i) =>
+      points.length <= 1 ? 0 : i * chartWidth / (points.length - 1);
+  double y(int v) => chartHeight - (v / maxSeverity) * chartHeight;
+  return pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pw.CustomPaint(
+        size: const PdfPoint(chartWidth, chartHeight),
+        painter: (canvas, size) {
+          canvas.setFillColor(const PdfColor.fromInt(0xFFF3D9D0));
+          canvas.drawRect(0, 0, size.x, size.y / 5);
+          canvas.fillPath();
+          canvas.setFillColor(const PdfColor.fromInt(0xFFF5E6C8));
+          canvas.drawRect(0, size.y / 5, size.x, (size.y / 5) * 2);
+          canvas.fillPath();
+          canvas.setFillColor(const PdfColor.fromInt(0xFFE8F0DC));
+          canvas.drawRect(0, (size.y / 5) * 3, size.x, (size.y / 5) * 2);
+          canvas.fillPath();
+          canvas.setStrokeColor(PdfColors.grey500);
+          canvas.setLineWidth(0.5);
+          canvas.moveTo(0, size.y);
+          canvas.lineTo(size.x, size.y);
+          canvas.strokePath();
+          if (points.length > 1) {
+            canvas.setStrokeColor(const PdfColor.fromInt(0xFF44532E));
+            canvas.setLineWidth(1.5);
+            canvas.moveTo(x(0), y(points[0]));
+            for (var i = 1; i < points.length; i++) {
+              canvas.lineTo(x(i), y(points[i]));
+            }
+            canvas.strokePath();
+            canvas.setFillColor(const PdfColor.fromInt(0xFF44532E));
+            for (var i = 0; i < points.length; i++) {
+              if (points[i] <= 0) continue;
+              canvas.drawRect(x(i) - 1.5, y(points[i]) - 1.5, 3, 3);
+              canvas.fillPath();
+            }
+          }
+        },
+      ),
+      pw.SizedBox(height: 4),
+      pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.Text(
+            startLabel,
+            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+          ),
+          pw.Text(
+            endLabel,
+            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+          ),
+        ],
+      ),
+    ],
   );
 }
 
@@ -330,6 +463,16 @@ Future<Uint8List> buildDoctorReportPdf(DoctorReportModel model) async {
         section(model.overviewTitle, [bullets(model.overviewLines)]),
         if (model.digestLines.isNotEmpty)
           section(model.digestTitle, [bullets(model.digestLines)]),
+        if (model.statLines.isNotEmpty)
+          section(model.statsTitle, [bullets(model.statLines)]),
+        if (model.trendPoints.isNotEmpty)
+          section(model.trendTitle, [
+            severityTrendChart(
+              model.trendPoints,
+              model.trendStartLabel,
+              model.trendEndLabel,
+            ),
+          ]),
         section(model.patternsTitle, [bullets(model.patternLines)]),
         if (model.yaoLines.isNotEmpty)
           section(model.yaoTitle, [bullets(model.yaoLines)]),

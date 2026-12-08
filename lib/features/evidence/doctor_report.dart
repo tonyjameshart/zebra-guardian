@@ -5,6 +5,7 @@ import 'package:zebra_guardian/core/patterns/episode_summary.dart';
 import 'package:zebra_guardian/core/patterns/pattern_detector.dart';
 
 import 'report_language.dart';
+import 'symptom_stats.dart';
 import 'yao_report_lines.dart';
 
 /// Builds the Doctor Report as markdown: a plain-language summary of what
@@ -97,6 +98,21 @@ String _buildOne(
             : '- ${s.digestTopLine(digest.topFinding!.summary)}',
       )
       ..writeln();
+  }
+  // Per-symptom stats (2026-12-07, Flair borrow): the table a
+  // clinician skims. Same helper as the PDF builder, so the
+  // markdown and the PDF never disagree.
+  final stats = symptomStats(symptoms);
+  if (stats.isNotEmpty) {
+    buffer
+      ..writeln('## ${s.statsTitle()}')
+      ..writeln();
+    for (final st in stats) {
+      buffer.writeln(
+        '- ${s.statLine(st.name, st.count, st.avg.toStringAsFixed(1), st.peak, st.lowest)}',
+      );
+    }
+    buffer.writeln();
   }
   buffer
     ..writeln('## ${s.patternsTitle}')

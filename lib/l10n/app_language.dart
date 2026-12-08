@@ -209,6 +209,8 @@ class AppStrings {
     required this.recentMeals,
     required this.tapToRefill,
     required this.logASymptom,
+    required this.logDateLabel,
+    required this.logDateToday,
     required this.loggedBefore,
     required this.selectedSymptomsLabel,
     required this.removeAction,
@@ -276,8 +278,6 @@ class AppStrings {
     required this.mealTypes,
     required this.vitalsPositions,
     required this.visitPrepTitle,
-    required this.visitPrepIntro,
-    required this.visitPrepWindow,
     required this.visitPrepWhatChanged,
     required this.visitPrepNewSymptoms,
     required this.visitPrepTopSymptoms,
@@ -285,7 +285,6 @@ class AppStrings {
     required this.visitPrepAddQuestion,
     required this.visitPrepQuestionHint,
     required this.visitPrepShareAction,
-    required this.visitPrepEmpty,
     required this.visitPrepNoQuestions,
     required this.guidedStepOf,
     required this.guidedNext,
@@ -390,6 +389,12 @@ class AppStrings {
     required this.printablePdfTooltip,
     required this.reportLanguageLabel,
     required this.reportLanguageBoth,
+    required this.reportWindowLabel,
+    required this.reportWindowAll,
+    required this.reportWindow30,
+    required this.reportWindow14,
+    required this.reportPacksLabel,
+    required this.reportPacksNoneHint,
     required this.careTeamTitle,
     required this.careTeamBody,
     required this.careTeamEmpty,
@@ -876,6 +881,11 @@ class AppStrings {
   final String recentMeals;
   final String tapToRefill;
   final String logASymptom;
+
+  // Backfill (2026-12-07, Flair borrow): the "logged on" date row
+  // on the symptom log page.
+  final String logDateLabel;
+  final String logDateToday;
   final String loggedBefore;
   final String selectedSymptomsLabel;
   final String removeAction;
@@ -953,8 +963,6 @@ class AppStrings {
   /// (Lying, Sitting, Standing). Stored values stay canonical.
   final List<String> vitalsPositions;
   final String visitPrepTitle;
-  final String visitPrepIntro;
-  final String visitPrepWindow;
   final String visitPrepWhatChanged;
   final String visitPrepNewSymptoms;
   final String visitPrepTopSymptoms;
@@ -962,7 +970,6 @@ class AppStrings {
   final String visitPrepAddQuestion;
   final String visitPrepQuestionHint;
   final String visitPrepShareAction;
-  final String visitPrepEmpty;
   final String visitPrepNoQuestions;
 
   /// Guided mode chrome: "Step {a} of {b}" parts.
@@ -1100,6 +1107,15 @@ class AppStrings {
   final String printablePdfTooltip;
   final String reportLanguageLabel;
   final String reportLanguageBoth;
+
+  // Report scope (2026-12-07, Flair borrow): the window and the
+  // condition picker on the Care export and the Visit Prep page.
+  final String reportWindowLabel;
+  final String reportWindowAll;
+  final String reportWindow30;
+  final String reportWindow14;
+  final String reportPacksLabel;
+  final String reportPacksNoneHint;
   final String careTeamTitle;
   final String careTeamBody;
   final String careTeamEmpty;
@@ -1801,6 +1817,16 @@ class AppStrings {
   String buildExportAction(String label) =>
       isSpanish ? 'Crear $label' : 'Build $label';
 
+  /// Visit Prep intro (2026-12-07, Flair borrow): the window is a
+  /// choice now (14 or 30 days), so the intro carries it.
+  String visitPrepIntro(int days) => isSpanish
+      ? 'Qué cambió en los últimos $days días y qué preguntar.'
+      : 'What changed in the last $days days, and what to ask.';
+
+  String visitPrepEmpty(int days) => isSpanish
+      ? 'Nada registrado en los últimos $days días.'
+      : 'Nothing logged in the last $days days.';
+
   String unlockExportAction(String label) =>
       isSpanish ? 'Desbloquear $label con Plus' : 'Unlock $label with Plus';
 
@@ -2237,6 +2263,8 @@ class AppStrings {
     recentMeals: 'Recent meals',
     tapToRefill: 'Tap one to refill the meal form below.',
     logASymptom: 'Log a symptom',
+    logDateLabel: 'Logged on',
+    logDateToday: 'Today',
     loggedBefore: 'Symptoms you have logged before',
     selectedSymptomsLabel: 'Symptoms to log',
     removeAction: 'Remove',
@@ -2320,8 +2348,6 @@ class AppStrings {
     mealTypes: ['Breakfast', 'Lunch', 'Dinner', 'Snack'],
     vitalsPositions: ['Lying', 'Sitting', 'Standing'],
     visitPrepTitle: 'Visit prep',
-    visitPrepIntro: 'What changed in the last 14 days, and what to ask.',
-    visitPrepWindow: 'Last 14 days',
     visitPrepWhatChanged: 'What changed',
     visitPrepNewSymptoms: 'New symptoms',
     visitPrepTopSymptoms: 'Most logged',
@@ -2329,7 +2355,6 @@ class AppStrings {
     visitPrepAddQuestion: 'Add a question',
     visitPrepQuestionHint: 'Type a question for your care team',
     visitPrepShareAction: 'Share visit summary',
-    visitPrepEmpty: 'Nothing logged in the last 14 days.',
     visitPrepNoQuestions: 'No questions yet. Add one above — it will be on the summary.',
     guidedStepOf: 'of',
     guidedNext: 'Next',
@@ -2488,6 +2513,12 @@ class AppStrings {
     printablePdfTooltip: 'Printable PDF',
     reportLanguageLabel: 'Report language',
     reportLanguageBoth: 'Both',
+    reportWindowLabel: 'Report window',
+    reportWindowAll: 'All time',
+    reportWindow30: 'Last 30 days',
+    reportWindow14: 'Last 14 days',
+    reportPacksLabel: 'Conditions in this report',
+    reportPacksNoneHint: 'No conditions picked: all are included.',
     careTeamTitle: 'Your care team',
     careTeamBody:
         'The people on your care team, imported from MyChart. '
@@ -3189,6 +3220,8 @@ class AppStrings {
     recentMeals: 'Comidas recientes',
     tapToRefill: 'Toca una para llenar el formulario de comida abajo.',
     logASymptom: 'Registrar un síntoma',
+    logDateLabel: 'Registrado el',
+    logDateToday: 'Hoy',
     loggedBefore: 'Síntomas que ya registraste',
     selectedSymptomsLabel: 'Síntomas a registrar',
     removeAction: 'Eliminar',
@@ -3276,8 +3309,6 @@ class AppStrings {
     mealTypes: ['Desayuno', 'Almuerzo', 'Cena', 'Merienda'],
     vitalsPositions: ['Acostado', 'Sentado', 'De pie'],
     visitPrepTitle: 'Preparación para la visita',
-    visitPrepIntro: 'Qué cambió en los últimos 14 días y qué preguntar.',
-    visitPrepWindow: 'Últimos 14 días',
     visitPrepWhatChanged: 'Qué cambió',
     visitPrepNewSymptoms: 'Síntomas nuevos',
     visitPrepTopSymptoms: 'Más registrados',
@@ -3285,7 +3316,6 @@ class AppStrings {
     visitPrepAddQuestion: 'Añadir una pregunta',
     visitPrepQuestionHint: 'Escribe una pregunta para tu equipo de salud',
     visitPrepShareAction: 'Compartir resumen de la visita',
-    visitPrepEmpty: 'Nada registrado en los últimos 14 días.',
     visitPrepNoQuestions: 'Aún no hay preguntas. Añade una arriba; aparecerá en el resumen.',
     guidedStepOf: 'de',
     guidedNext: 'Siguiente',
@@ -3454,6 +3484,12 @@ class AppStrings {
     printablePdfTooltip: 'PDF imprimible',
     reportLanguageLabel: 'Idioma del informe',
     reportLanguageBoth: 'Ambos',
+    reportWindowLabel: 'Período del informe',
+    reportWindowAll: 'Todo el historial',
+    reportWindow30: 'Últimos 30 días',
+    reportWindow14: 'Últimos 14 días',
+    reportPacksLabel: 'Condiciones en este informe',
+    reportPacksNoneHint: 'Sin condiciones seleccionadas: se incluyen todas.',
     careTeamTitle: 'Tu equipo de cuidado',
     careTeamBody:
         'Las personas de tu equipo de cuidado, importadas de '

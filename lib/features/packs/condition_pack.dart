@@ -869,6 +869,20 @@ List<ConditionPack> packsForIds(Set<String> activePackIds) => [
     if (activePackIds.contains(pack.id)) pack,
 ];
 
+/// The packs whose symptom vocabulary contains [canonical]
+/// (case-insensitive, in [allPacks] display order): the report
+/// scope picker (Flair borrow, 2026-12-07) offers exactly the
+/// packs a symptom belongs to. A custom symptom in no pack's
+/// vocabulary belongs to no pack.
+List<ConditionPack> packsForSymptom(String canonical) {
+  final needle = canonical.toLowerCase();
+  return [
+    for (final pack in allPacks)
+      if (pack.symptomOptions.any((s) => s.toLowerCase() == needle))
+        pack,
+  ];
+}
+
 /// The union of symptom options across [activePackIds],
 /// de-duplicated case-insensitively, in [allPacks] display order:
 /// celiac first, then POTS, MCAS, CVID, EDS, mastocytosis,

@@ -18,6 +18,28 @@ import 'package:zebra_guardian/l10n/app_language.dart';
 /// 14 days plus the patient's own questions, as a one-page
 /// summary through the Doctor Report's model and PDF.
 void main() {
+  /// Finds [finder] in the page's lazy list by stepping the
+  /// scroll position down from the top until the target is built,
+  /// then brings it into view. (scrollUntilVisible's drag gesture
+  /// is unreliable for mid-list targets, and a target below the
+  /// fold is never built until the list scrolls to it — the
+  /// window toggle and the stats block pushed the share button
+  /// and the question field below the fold, 2026-12-07.)
+  Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+    final position =
+        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    position.jumpTo(0);
+    await tester.pump();
+    for (var i = 0; i < 40 && finder.evaluate().isEmpty; i++) {
+      position.jumpTo(position.pixels + 300);
+      await tester.pump();
+    }
+    if (finder.evaluate().isNotEmpty) {
+      await tester.ensureVisible(finder);
+    }
+    await tester.pumpAndSettle();
+  }
+
   final now = DateTime(2026, 12, 7, 10);
   DateTime daysAgo(int days, [int hour = 9]) =>
       DateTime(2026, 12, 7 - days, hour);
@@ -205,13 +227,20 @@ void main() {
     expect(find.textContaining('New: Fatigue'), findsOneWidget);
     expect(find.textContaining('Headache ×1'), findsOneWidget);
     // The share button is live once there is anything to share.
-    final share = find.widgetWithText(FilledButton, 'Share visit summary');
+    // It sits below the fold, so scroll it into the tree first.
+    final shareFinder =
+        find.widgetWithText(FilledButton, 'Share visit summary');
+    await scrollTo(tester, shareFinder);
+    final share = shareFinder;
     expect(share, findsOneWidget);
     expect(tester.widget<FilledButton>(share).onPressed, isNotNull);
 
     // A question is added from the field and survives in settings.
+    final questionField =
+        find.widgetWithText(TextField, 'Type a question for your care team');
+    await scrollTo(tester, questionField);
     await tester.enterText(
-      find.widgetWithText(TextField, 'Type a question for your care team'),
+      questionField,
       'Should I change my dose?',
     );
     await tester.tap(find.widgetWithText(FilledButton, 'Add a question'));
@@ -230,6 +259,7 @@ void main() {
     );
 
     // And it can be removed again.
+    await scrollTo(tester, find.byIcon(Icons.delete_outline));
     await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pumpAndSettle();
     expect(find.text('Should I change my dose?'), findsNothing);

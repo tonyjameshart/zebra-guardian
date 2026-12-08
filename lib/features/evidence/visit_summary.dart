@@ -3,6 +3,7 @@ import '../../core/patterns/pattern_detector.dart';
 import '../../core/time_utils.dart';
 import 'doctor_report_pdf.dart';
 import 'report_language.dart';
+import 'symptom_stats.dart';
 
 /// The visit summary (owner order, 2026-12-07: "let's borrow" —
 /// Novellia's appointment-prep flow): a one-page summary for the
@@ -12,12 +13,14 @@ import 'report_language.dart';
 /// not two. It is the Doctor Report narrowed to a visit window,
 /// with the questions section added.
 ///
-/// Honest scope, stated on the page: the window is fixed at 14
-/// days; "new" means first logged inside the window (never
-/// logged before it); the pattern line is the detector's top
-/// finding, the same candidate framing as the Doctor Report —
+/// Honest scope, stated on the page: the window defaults to 14
+/// days (the page offers 14 or 30 since the Flair borrow,
+/// 2026-12-07); "new" means first logged inside the window
+/// (never logged before it); the pattern line is the detector's
+/// top finding, the same candidate framing as the Doctor Report —
 /// never a diagnosis, never a cause.
 const visitSummaryWindowDays = 14;
+const visitSummaryWindowDaysLong = 30;
 
 DoctorReportModel buildVisitSummaryModel({
   required String displayName,
@@ -29,6 +32,7 @@ DoctorReportModel buildVisitSummaryModel({
   required DateTime generatedAt,
   ReportLanguage language = ReportLanguage.english,
   DateTime? now,
+  int windowDays = visitSummaryWindowDays,
 }) {
   final parts = [
     for (final part in language.parts)
@@ -42,6 +46,7 @@ DoctorReportModel buildVisitSummaryModel({
         questions: questions,
         generatedAt: generatedAt,
         now: now ?? DateTime.now(),
+        windowDays: windowDays,
       ),
   ];
   if (parts.length == 1) return parts.single;
@@ -74,6 +79,14 @@ DoctorReportModel buildVisitSummaryModel({
     // Questions are the patient's own words, language-neutral:
     // they appear once, not once per language part.
     questionLines: en.questionLines,
+    statsTitle:
+        en.statLines.isEmpty ? '' : join2(en.statsTitle, es.statsTitle),
+    statLines: [...en.statLines, ...es.statLines],
+    trendTitle:
+        en.trendPoints.isEmpty ? '' : join2(en.trendTitle, es.trendTitle),
+    trendPoints: en.trendPoints,
+    trendStartLabel: en.trendStartLabel,
+    trendEndLabel: en.trendEndLabel,
   );
 }
 
@@ -87,10 +100,11 @@ DoctorReportModel _buildPart(
   required List<String> questions,
   required DateTime generatedAt,
   required DateTime now,
+  int windowDays = visitSummaryWindowDays,
 }) {
   final startOfToday = dayOf(now);
   final start = startOfToday.subtract(
-    const Duration(days: visitSummaryWindowDays - 1),
+    Duration(days: windowDays - 1),
   );
   bool inWindow(DateTime t) =>
       !t.isBefore(start) &&
@@ -151,6 +165,16 @@ DoctorReportModel _buildPart(
       .length;
   final windowMeals = meals.where((m) => inWindow(m.timestamp)).length;
 
+  // Per-symptom stats and the trend chart (Flair borrow,
+  // 2026-12-07): same helpers as the Doctor Report, computed over
+  // this window, so the summary and the report never disagree.
+  final stats = symptomStats(windowAilments);
+  final trend = dailyWorstSeverity(
+    windowAilments,
+    days: windowDays,
+    end: now,
+  );
+
   return DoctorReportModel(
     title: s.visitTitle(rangeLabel),
     patientLine: '${s.patientLabel}: $displayName',
@@ -194,6 +218,23 @@ DoctorReportModel _buildPart(
     mealLines: const [],
     questionsTitle: questions.isEmpty ? '' : s.visitQuestionsTitle(),
     questionLines: questions,
+    statsTitle: stats.isEmpty ? '' : s.statsTitle(),
+    statLines: [
+      for (final st in stats)
+        s.statLine(
+          st.name,
+          st.count,
+          st.avg.toStringAsFixed(1),
+          st.peak,
+          st.lowest,
+        ),
+    ],
+    trendTitle: trend.any((v) => v > 0) ? s.trendTitle(windowDays) : '',
+    trendPoints: trend.any((v) => v > 0) ? trend : const [],
+    trendStartLabel:
+        trend.any((v) => v > 0) ? formatDateYmd(start) : '',
+    trendEndLabel:
+        trend.any((v) => v > 0) ? formatDateYmd(startOfToday) : '',
     footerLine: s.footer,
   );
 }
