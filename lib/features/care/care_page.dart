@@ -24,6 +24,7 @@ import '../import/mychart_care_team.dart';
 import 'backup_section.dart';
 import 'care_team.dart';
 import 'doctor_report_pdf_page.dart';
+import 'visit_prep_page.dart';
 
 enum _ExportFormat { doctorReport, fhirJson, researchCsv, dataQuality }
 
@@ -312,6 +313,25 @@ class _CarePageState extends State<CarePage> {
         Text(s.careTitle, style: theme.textTheme.headlineSmall),
         const SizedBox(height: AppSpacing.sm),
         Text(s.careBody),
+        // Visit prep (2026-12-07, borrowed from Novellia's
+        // appointment-prep flow): what changed in the last 14
+        // days plus the patient's own questions, as a one-page
+        // summary to share. It sits above the export formats
+        // because it is the visit-facing half of the same job.
+        const SizedBox(height: AppSpacing.md),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.event_note_outlined),
+            title: Text(s.visitPrepTitle),
+            subtitle: Text(s.visitPrepIntro),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => VisitPrepPage(repository: widget.repository),
+              ),
+            ),
+          ),
+        ),
         // Demo builds only: the seeded celiac resources directory
         // (Book 1, Appendix B), bundled with the demo flavors and
         // readable fully offline (demo-build-spec.md section 7).

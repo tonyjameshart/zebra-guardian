@@ -42,6 +42,8 @@ class DoctorReportModel {
     this.yaoLines = const [],
     this.yaoTrialsTitle = '',
     this.yaoTrialLines = const [],
+    this.questionsTitle = '',
+    this.questionLines = const [],
   });
 
   final String title;
@@ -77,6 +79,13 @@ class DoctorReportModel {
   final List<String> yaoLines;
   final String yaoTrialsTitle;
   final List<String> yaoTrialLines;
+
+  /// Visit-summary questions (2026-12-07): the patient's own
+  /// questions for the next visit, as typed - never translated.
+  /// Empty when the caller supplied none, in which case the
+  /// section is not rendered.
+  final String questionsTitle;
+  final List<String> questionLines;
 }
 
 /// Builds the report model from stored entries. Mirrors the markdown
@@ -148,6 +157,10 @@ DoctorReportModel buildDoctorReportModel({
     yaoTrialsTitle:
         en.yaoTrialLines.isEmpty ? '' : join2(en.yaoTrialsTitle, es.yaoTrialsTitle),
     yaoTrialLines: [...en.yaoTrialLines, ...es.yaoTrialLines],
+    questionsTitle: en.questionLines.isEmpty
+        ? ''
+        : join2(en.questionsTitle, es.questionsTitle),
+    questionLines: [...en.questionLines, ...es.questionLines],
   );
 }
 
@@ -336,6 +349,8 @@ Future<Uint8List> buildDoctorReportPdf(DoctorReportModel model) async {
           ]),
         if (model.mealLines.isNotEmpty)
           section(model.mealsTitle, [bullets(model.mealLines)]),
+        if (model.questionLines.isNotEmpty)
+          section(model.questionsTitle, [bullets(model.questionLines)]),
         pw.Padding(
           padding: const pw.EdgeInsets.only(top: 20),
           child: pw.Text(

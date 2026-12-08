@@ -214,6 +214,38 @@ class ReportStrings {
       : 'Patterns are computed over time in the full Doctor '
             'Report; this daily report lists the day\'s entries only.';
 
+  // Visit summary (2026-12-07, borrowed from Novellia's
+  // appointment-prep flow): a one-page summary for the next
+  // visit — what changed in the last 14 days plus the patient's
+  // own questions. Same methods-over-fields shape as the daily
+  // report above, so the two const instances do not change.
+
+  String visitTitle(String range) =>
+      isSpanish ? 'Resumen para la visita: $range' : 'Visit summary: $range';
+
+  String visitWhatChangedTitle() =>
+      isSpanish ? 'Qué cambió' : 'What changed';
+
+  String visitQuestionsTitle() =>
+      isSpanish ? 'Preguntas para hacer' : 'Questions to ask';
+
+  String visitNewSymptomLine(String name, String when) => isSpanish
+      ? 'Nuevo: $name (primera vez el $when)'
+      : 'New: $name (first logged $when)';
+
+  String visitTopSymptomLine(String name, int count, int worst) =>
+      isSpanish
+      ? '$name ×$count · peor ${severityOf5(worst)}'
+      : '$name ×$count · worst ${severityOf5(worst)}';
+
+  String visitNoNewSymptoms() => isSpanish
+      ? 'Sin síntomas nuevos en este período.'
+      : 'No new symptoms in this window.';
+
+  String visitNoPatterns() => isSpanish
+      ? 'No se encontró un patrón en este período.'
+      : 'No pattern found in this window.';
+
   /// Display label for a stored medication-trial verdict.
   String yaoVerdictLabel(String verdict) => switch (verdict) {
     EpisodeMedResponse.kVerdictHelped => yaoVerdictHelped,

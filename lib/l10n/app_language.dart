@@ -275,6 +275,18 @@ class AppStrings {
     required this.logHubSeeReportAction,
     required this.mealTypes,
     required this.vitalsPositions,
+    required this.visitPrepTitle,
+    required this.visitPrepIntro,
+    required this.visitPrepWindow,
+    required this.visitPrepWhatChanged,
+    required this.visitPrepNewSymptoms,
+    required this.visitPrepTopSymptoms,
+    required this.visitPrepQuestionsTitle,
+    required this.visitPrepAddQuestion,
+    required this.visitPrepQuestionHint,
+    required this.visitPrepShareAction,
+    required this.visitPrepEmpty,
+    required this.visitPrepNoQuestions,
     required this.guidedStepOf,
     required this.guidedNext,
     required this.guidedBack,
@@ -940,6 +952,18 @@ class AppStrings {
   /// Display names for the three canonical vitals positions
   /// (Lying, Sitting, Standing). Stored values stay canonical.
   final List<String> vitalsPositions;
+  final String visitPrepTitle;
+  final String visitPrepIntro;
+  final String visitPrepWindow;
+  final String visitPrepWhatChanged;
+  final String visitPrepNewSymptoms;
+  final String visitPrepTopSymptoms;
+  final String visitPrepQuestionsTitle;
+  final String visitPrepAddQuestion;
+  final String visitPrepQuestionHint;
+  final String visitPrepShareAction;
+  final String visitPrepEmpty;
+  final String visitPrepNoQuestions;
 
   /// Guided mode chrome: "Step {a} of {b}" parts.
   final String guidedStepOf;
@@ -2295,6 +2319,18 @@ class AppStrings {
     logHubSeeReportAction: 'See today\u2019s report',
     mealTypes: ['Breakfast', 'Lunch', 'Dinner', 'Snack'],
     vitalsPositions: ['Lying', 'Sitting', 'Standing'],
+    visitPrepTitle: 'Visit prep',
+    visitPrepIntro: 'What changed in the last 14 days, and what to ask.',
+    visitPrepWindow: 'Last 14 days',
+    visitPrepWhatChanged: 'What changed',
+    visitPrepNewSymptoms: 'New symptoms',
+    visitPrepTopSymptoms: 'Most logged',
+    visitPrepQuestionsTitle: 'Questions to ask',
+    visitPrepAddQuestion: 'Add a question',
+    visitPrepQuestionHint: 'Type a question for your care team',
+    visitPrepShareAction: 'Share visit summary',
+    visitPrepEmpty: 'Nothing logged in the last 14 days.',
+    visitPrepNoQuestions: 'No questions yet. Add one above — it will be on the summary.',
     guidedStepOf: 'of',
     guidedNext: 'Next',
     guidedBack: 'Back',
@@ -3239,6 +3275,18 @@ class AppStrings {
     logHubSeeReportAction: 'Ver el informe de hoy',
     mealTypes: ['Desayuno', 'Almuerzo', 'Cena', 'Merienda'],
     vitalsPositions: ['Acostado', 'Sentado', 'De pie'],
+    visitPrepTitle: 'Preparación para la visita',
+    visitPrepIntro: 'Qué cambió en los últimos 14 días y qué preguntar.',
+    visitPrepWindow: 'Últimos 14 días',
+    visitPrepWhatChanged: 'Qué cambió',
+    visitPrepNewSymptoms: 'Síntomas nuevos',
+    visitPrepTopSymptoms: 'Más registrados',
+    visitPrepQuestionsTitle: 'Preguntas para hacer',
+    visitPrepAddQuestion: 'Añadir una pregunta',
+    visitPrepQuestionHint: 'Escribe una pregunta para tu equipo de salud',
+    visitPrepShareAction: 'Compartir resumen de la visita',
+    visitPrepEmpty: 'Nada registrado en los últimos 14 días.',
+    visitPrepNoQuestions: 'Aún no hay preguntas. Añade una arriba; aparecerá en el resumen.',
     guidedStepOf: 'de',
     guidedNext: 'Siguiente',
     guidedBack: 'Atrás',
