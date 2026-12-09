@@ -207,6 +207,25 @@ class ReportStrings {
       ? 'Signos vitales $when: $reading, $position'
       : 'Vitals $when: $reading, $position';
 
+  // Pain and Bristol sections (scenario test, 2026-12-06: the
+  // printed report dropped both). Methods, like the daily
+  // strings above, so the const instances do not change.
+
+  String painTitle() => isSpanish ? 'Dolor (escala 1-10)' : 'Pain (1-10 scale)';
+
+  String painLine(String when, int level) =>
+      isSpanish ? '$when: nivel $level de 10' : '$when: level $level of 10';
+
+  String bristolTitle() =>
+      isSpanish ? 'Heces (escala de Bristol)' : 'Bristol stool';
+
+  String bristolLine(String when, int type, String? color) {
+    final colorPart = color == null ? '' : ', $color';
+    return isSpanish
+        ? '$when: tipo $type de 7$colorPart'
+        : '$when: type $type of 7$colorPart';
+  }
+
   String dailyPatternsNote() => isSpanish
       ? 'Los patrones se calculan con el tiempo en el informe '
             'completo para el médico; este informe enumera solo los '
@@ -223,8 +242,7 @@ class ReportStrings {
   String visitTitle(String range) =>
       isSpanish ? 'Resumen para la visita: $range' : 'Visit summary: $range';
 
-  String visitWhatChangedTitle() =>
-      isSpanish ? 'Qué cambió' : 'What changed';
+  String visitWhatChangedTitle() => isSpanish ? 'Qué cambió' : 'What changed';
 
   String visitQuestionsTitle() =>
       isSpanish ? 'Preguntas para hacer' : 'Questions to ask';
@@ -233,8 +251,7 @@ class ReportStrings {
       ? 'Nuevo: $name (primera vez el $when)'
       : 'New: $name (first logged $when)';
 
-  String visitTopSymptomLine(String name, int count, int worst) =>
-      isSpanish
+  String visitTopSymptomLine(String name, int count, int worst) => isSpanish
       ? '$name ×$count · peor ${severityOf5(worst)}'
       : '$name ×$count · worst ${severityOf5(worst)}';
 
@@ -257,8 +274,8 @@ class ReportStrings {
 
   String statLine(String name, int count, String avg, int peak, int lowest) =>
       isSpanish
-          ? '$name: $count registros · promedio $avg de 5 · máx. $peak · mín. $lowest'
-          : '$name: $count logs · avg $avg of 5 · peak $peak · lowest $lowest';
+      ? '$name: $count registros · promedio $avg de 5 · máx. $peak · mín. $lowest'
+      : '$name: $count logs · avg $avg of 5 · peak $peak · lowest $lowest';
 
   // Severity trend chart (2026-12-07, Flair borrow): the title
   // carries the window, so a 14-day visit summary and a 30-day

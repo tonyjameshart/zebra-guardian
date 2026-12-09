@@ -83,7 +83,7 @@ void main() {
 
     test('parses had eggs and toast for breakfast', () {
       final result = ConversationalCaptureParser.parse('had eggs and toast for breakfast');
-      expect(result.meal, 'Meal');
+      expect(result.meal, 'Breakfast');
       expect(result.foods.length, 2);
       expect(result.foods[0], 'eggs');
       expect(result.foods[1], 'toast');
@@ -91,7 +91,7 @@ void main() {
 
     test('parses logging breakfast: oatmeal and berries', () {
       final result = ConversationalCaptureParser.parse('logging breakfast: oatmeal and berries');
-      expect(result.meal, 'Meal');
+      expect(result.meal, 'Breakfast');
       expect(result.foods.length, 2);
       expect(result.foods[0], 'oatmeal');
       expect(result.foods[1], 'berries');
@@ -106,7 +106,7 @@ void main() {
 
     test('parses desayuno: huevos y tostadas', () {
       final result = ConversationalCaptureParser.parse('desayuno: huevos y tostadas');
-      expect(result.meal, 'Meal');
+      expect(result.meal, 'Breakfast');
       expect(result.foods.length, 2);
       expect(result.foods[0], 'huevos');
       expect(result.foods[1], 'tostadas');
@@ -183,7 +183,7 @@ void main() {
 
     test('parses had rice and beans for dinner', () {
       final result = ConversationalCaptureParser.parse('had rice and beans for dinner');
-      expect(result.meal, 'Meal');
+      expect(result.meal, 'Dinner');
       expect(result.foods.length, 2);
       expect(result.foods[0], 'rice');
       expect(result.foods[1], 'beans');

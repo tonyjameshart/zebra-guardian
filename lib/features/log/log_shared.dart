@@ -8,6 +8,17 @@ import '../../core/photos/photo_store.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 
+/// The meal type a fresh meal form opens on, by time of day
+/// (scenario test, 2026-12-06: dinner logged in the evening
+/// defaulted to Lunch). The user can always change it; this only
+/// stops the untouched default from mislabeling the meal.
+String mealTypeForTime(DateTime now) {
+  final hour = now.hour;
+  if (hour < 11) return 'Breakfast';
+  if (hour < 16) return 'Lunch';
+  return 'Dinner';
+}
+
 /// Small helpers shared by the four per-type log pages (split out of
 /// the old single LogPage, 2026-11-07). Each log type now has its own
 /// page; these are the pieces every one of them used identically.

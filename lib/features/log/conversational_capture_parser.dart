@@ -23,6 +23,16 @@ final Map<String, String> symptomMap = {
   'dizziness': 'dizziness',
   'vomiting': 'vomiting',
   'diarrhea': 'diarrhea',
+  // Speech-to-text variants (owner report, 2026-12-09: a dictated
+  // "diarrhea" produced no text and no chip). The recognizer
+  // returns these spellings often enough that the exact-word map
+  // must carry them, like 'heart burn' below.
+  'diarrhoea': 'diarrhea',
+  'diarrea': 'diarrhea',
+  'loose stools': 'diarrhea',
+  'loose stool': 'diarrhea',
+  'watery stool': 'diarrhea',
+  'bloated': 'bloating',
   'abdominal pain': 'abdominal_pain',
   'joint pain': 'joint_pain',
   'muscle aches': 'muscle_aches',
@@ -99,7 +109,6 @@ final Map<String, String> symptomMap = {
   'hinchazón': 'bloating',
   'bloating': 'bloating',
   'dolor abdominal': 'abdominal_pain',
-  'diarrea': 'diarrhea',
   'estreñimiento': 'constipation',
   'erupción': 'rash',
   'hives': 'hives',
@@ -119,14 +128,17 @@ final Map<String, int> severityMap = {
   'grave': 9,
 };
 
+/// Spoken meal word to the canonical stored meal type. The word
+/// the user said wins over any time-of-day default: "lunch: rice"
+/// dictated at 7pm is lunch (scenario test, 2026-12-06).
 final Map<String, String> mealTypeMap = {
-  'breakfast': 'Meal',
-  'lunch': 'Meal',
-  'dinner': 'Meal',
-  'brunch': 'Meal',
-  'desayuno': 'Meal',
-  'almuerzo': 'Meal',
-  'cena': 'Meal',
+  'breakfast': 'Breakfast',
+  'lunch': 'Lunch',
+  'dinner': 'Dinner',
+  'brunch': 'Breakfast',
+  'desayuno': 'Breakfast',
+  'almuerzo': 'Lunch',
+  'cena': 'Dinner',
   'snack': 'Snack',
   'merienda': 'Snack',
   'tentempié': 'Snack',
@@ -198,7 +210,7 @@ class QuickNoteDraft {
 
 /// Flat result shape used by the conversational-capture tests and the
 /// Quick Note confirm-before-save chips: meal is the meal type string
-/// ('Meal' / 'Snack') and foods is the parsed food list (empty when the
+/// (canonical Breakfast/Lunch/Dinner/Snack) and foods is the parsed
 /// note is not a meal).
 class ConversationalCaptureResult {
   final String originalText;
@@ -438,13 +450,13 @@ QuickNoteDraft parseQuickNote(String text) {
   final Match? colonMatch = mealColonRegex.firstMatch(text);
   if (colonMatch != null) {
     final String mealType =
-        mealTypeMap[colonMatch.group(1)!.toLowerCase()] ?? 'Meal';
+        mealTypeMap[colonMatch.group(1)!.toLowerCase()] ?? 'Lunch';
     meal = ParsedMeal(mealType, _splitFoods(colonMatch.group(2)!));
   } else {
     final Match? forMatch = mealForRegex.firstMatch(text);
     if (forMatch != null) {
       final String mealType =
-          mealTypeMap[forMatch.group(2)!.toLowerCase()] ?? 'Meal';
+          mealTypeMap[forMatch.group(2)!.toLowerCase()] ?? 'Lunch';
       meal = ParsedMeal(mealType, _splitFoods(forMatch.group(1)!));
     }
   }

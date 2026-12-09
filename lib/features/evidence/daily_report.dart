@@ -23,6 +23,8 @@ DoctorReportModel buildDailyReportModel({
   required List<VitalsEntry> vitals,
   required DateTime generatedAt,
   ReportLanguage language = ReportLanguage.english,
+  List<PainEntry> pains = const [],
+  List<BristolEntry> bristols = const [],
 }) {
   final parts = [
     for (final part in language.parts)
@@ -35,6 +37,8 @@ DoctorReportModel buildDailyReportModel({
         meals: meals,
         vitals: vitals,
         generatedAt: generatedAt,
+        pains: pains,
+        bristols: bristols,
       ),
   ];
   if (parts.length == 1) return parts.single;
@@ -61,9 +65,14 @@ DoctorReportModel buildDailyReportModel({
     footerLine: '${en.footerLine} ${es.footerLine}',
     digestTitle: join2(en.digestTitle, es.digestTitle),
     digestLines: [...en.digestLines, ...es.digestLines],
-    statsTitle:
-        en.statLines.isEmpty ? '' : join2(en.statsTitle, es.statsTitle),
+    statsTitle: en.statLines.isEmpty ? '' : join2(en.statsTitle, es.statsTitle),
     statLines: [...en.statLines, ...es.statLines],
+    painTitle: en.painLines.isEmpty ? '' : join2(en.painTitle, es.painTitle),
+    painLines: [...en.painLines, ...es.painLines],
+    bristolTitle: en.bristolLines.isEmpty
+        ? ''
+        : join2(en.bristolTitle, es.bristolTitle),
+    bristolLines: [...en.bristolLines, ...es.bristolLines],
   );
 }
 
@@ -76,6 +85,8 @@ DoctorReportModel _buildPart(
   required List<MealEntry> meals,
   required List<VitalsEntry> vitals,
   required DateTime generatedAt,
+  List<PainEntry> pains = const [],
+  List<BristolEntry> bristols = const [],
 }) {
   final ailments = symptoms.where((e) => e.severity > 0).toList();
   final episodes = ailments
@@ -91,7 +102,9 @@ DoctorReportModel _buildPart(
   final dayLabel = formatDateYmd(day);
   return DoctorReportModel(
     title: s.dailyTitle(dayLabel),
-    patientLine: '${s.patientLabel}: $displayName',
+    patientLine: displayName.isEmpty
+        ? s.patientLabel
+        : '${s.patientLabel}: $displayName',
     generatedLine: '${s.generatedLabel}: ${formatDateTimeYmdHm(generatedAt)}',
     dateRangeLine: '${s.coversLabel}: $dayLabel',
     overviewTitle: s.overviewTitle,
@@ -121,17 +134,18 @@ DoctorReportModel _buildPart(
     digestLines: [
       for (final m in medications)
         s.dailyMedLine(
-          formatDateTimeYmdHm(m.timestamp),
-          m.name,
-          m.dose,
-          m.status != 'skipped',
-        ),
+              formatDateTimeYmdHm(m.timestamp),
+              m.name,
+              m.dose,
+              m.status != 'skipped',
+            ) +
+            (m.notes.isEmpty ? '' : ' - ${m.notes}'),
     ],
     symptomRows: [
       for (final e in symptoms)
         [
           formatDateTimeYmdHm(e.timestamp),
-          e.symptom,
+          e.notes.isEmpty ? e.symptom : '${e.symptom} - ${e.notes}',
           s.severityOf5(e.severity),
         ],
     ],
@@ -140,7 +154,18 @@ DoctorReportModel _buildPart(
         '${formatDateTimeYmdHm(m.timestamp)}: ${s.mealTypeDisplay(m.mealType)}'
             '${m.foods.isEmpty ? '' : ': ${m.foods.join(', ')}'}'
             '${m.glutenFree ? ' (${s.glutenFreeTag})' : ''}'
-            '${m.ateOut ? ' (${s.ateOutTag})' : ''}',
+            '${m.ateOut ? ' (${s.ateOutTag})' : ''}'
+            '${m.notes.isEmpty ? '' : ' - ${m.notes}'}',
+    ],
+    painTitle: pains.isEmpty ? '' : s.painTitle(),
+    painLines: [
+      for (final e in pains)
+        s.painLine(formatDateTimeYmdHm(e.timestamp), e.level),
+    ],
+    bristolTitle: bristols.isEmpty ? '' : s.bristolTitle(),
+    bristolLines: [
+      for (final e in bristols)
+        s.bristolLine(formatDateTimeYmdHm(e.timestamp), e.type, e.color),
     ],
     statsTitle: stats.isEmpty ? '' : s.statsTitle(),
     statLines: [

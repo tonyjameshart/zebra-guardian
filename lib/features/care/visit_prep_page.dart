@@ -41,6 +41,7 @@ class _VisitPrepPageState extends State<VisitPrepPage> {
   List<MedicationEntry> _medications = const [];
   List<MealEntry> _meals = const [];
   List<String> _questions = const [];
+  String _displayName = '';
   final List<StreamSubscription<dynamic>> _subs = [];
   final _questionController = TextEditingController();
 
@@ -51,15 +52,26 @@ class _VisitPrepPageState extends State<VisitPrepPage> {
   @override
   void initState() {
     super.initState();
-    _subs.add(widget.repository.watchSymptoms().listen((rows) {
-      if (mounted) setState(() => _symptoms = rows);
-    }));
-    _subs.add(widget.repository.watchMedications().listen((rows) {
-      if (mounted) setState(() => _medications = rows);
-    }));
-    _subs.add(widget.repository.watchMeals().listen((rows) {
-      if (mounted) setState(() => _meals = rows);
-    }));
+    _subs.add(
+      widget.repository.watchSymptoms().listen((rows) {
+        if (mounted) setState(() => _symptoms = rows);
+      }),
+    );
+    _subs.add(
+      widget.repository.watchMedications().listen((rows) {
+        if (mounted) setState(() => _medications = rows);
+      }),
+    );
+    _subs.add(
+      widget.repository.watchMeals().listen((rows) {
+        if (mounted) setState(() => _meals = rows);
+      }),
+    );
+    _subs.add(
+      widget.repository.watchSetting('patient_display_name').listen((raw) {
+        if (mounted) setState(() => _displayName = (raw ?? '').trim());
+      }),
+    );
     _subs.add(
       widget.repository.watchSetting(kVisitPrepQuestionsKey).listen((raw) {
         if (!mounted) return;
@@ -113,13 +125,12 @@ class _VisitPrepPageState extends State<VisitPrepPage> {
     // page: the visit is about this window, not all history.
     final now = DateTime.now();
     final startOfToday = DateTime(now.year, now.month, now.day);
-    final start =
-        startOfToday.subtract(Duration(days: _windowDays - 1));
+    final start = startOfToday.subtract(Duration(days: _windowDays - 1));
     bool inWindow(DateTime t) =>
         !t.isBefore(start) &&
         t.isBefore(startOfToday.add(const Duration(days: 1)));
     return buildVisitSummaryModel(
-      displayName: 'Me',
+      displayName: _displayName,
       symptoms: _symptoms,
       medications: _medications,
       meals: _meals,
@@ -145,10 +156,8 @@ class _VisitPrepPageState extends State<VisitPrepPage> {
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => DoctorReportPdfPage(
-          bytes: bytes,
-          title: s.visitPrepTitle,
-        ),
+        builder: (_) =>
+            DoctorReportPdfPage(bytes: bytes, title: s.visitPrepTitle),
       ),
     );
   }
@@ -161,12 +170,7 @@ class _VisitPrepPageState extends State<VisitPrepPage> {
     return Scaffold(
       appBar: AppBar(title: Text(s.visitPrepTitle)),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          8,
-          16,
-          pageBottomInset(context, 16),
-        ),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, pageBottomInset(context, 16)),
         children: [
           Text(s.visitPrepIntro(_windowDays)),
           const SizedBox(height: 8),
@@ -186,9 +190,7 @@ class _VisitPrepPageState extends State<VisitPrepPage> {
             onSelectionChanged: (selected) {
               setState(() => _windowDays = selected.first);
             },
-            style: SegmentedButton.styleFrom(
-              minimumSize: const Size(0, 48),
-            ),
+            style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
           ),
           const SizedBox(height: 12),
           if (_isEmpty)
@@ -212,10 +214,7 @@ class _VisitPrepPageState extends State<VisitPrepPage> {
                     for (final line in model.patternLines) Text('• $line'),
                     if (model.statLines.isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      Text(
-                        model.statsTitle,
-                        style: theme.textTheme.titleSmall,
-                      ),
+                      Text(model.statsTitle, style: theme.textTheme.titleSmall),
                       const SizedBox(height: 4),
                       for (final line in model.statLines) Text('• $line'),
                     ],
@@ -225,10 +224,7 @@ class _VisitPrepPageState extends State<VisitPrepPage> {
             ),
           ],
           const SizedBox(height: 16),
-          Text(
-            s.visitPrepQuestionsTitle,
-            style: theme.textTheme.titleMedium,
-          ),
+          Text(s.visitPrepQuestionsTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           if (_questions.isEmpty) Text(s.visitPrepNoQuestions),
           for (var i = 0; i < _questions.length; i++)

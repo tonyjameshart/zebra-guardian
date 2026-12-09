@@ -61,24 +61,36 @@ class _DailyReportPageState extends State<DailyReportPage> {
     _day = DateTime(d.year, d.month, d.day);
     // Streams are subscribed once: handing StreamBuilder a new
     // stream on every build resubscribes endlessly.
-    _subs.add(widget.repository.watchSymptoms().listen((rows) {
-      if (mounted) setState(() => _symptoms = rows);
-    }));
-    _subs.add(widget.repository.watchMedications().listen((rows) {
-      if (mounted) setState(() => _medications = rows);
-    }));
-    _subs.add(widget.repository.watchMeals().listen((rows) {
-      if (mounted) setState(() => _meals = rows);
-    }));
-    _subs.add(widget.repository.watchVitals().listen((rows) {
-      if (mounted) setState(() => _vitals = rows);
-    }));
-    _subs.add(widget.repository.watchPains().listen((rows) {
-      if (mounted) setState(() => _pains = rows);
-    }));
-    _subs.add(widget.repository.watchBristols().listen((rows) {
-      if (mounted) setState(() => _bristols = rows);
-    }));
+    _subs.add(
+      widget.repository.watchSymptoms().listen((rows) {
+        if (mounted) setState(() => _symptoms = rows);
+      }),
+    );
+    _subs.add(
+      widget.repository.watchMedications().listen((rows) {
+        if (mounted) setState(() => _medications = rows);
+      }),
+    );
+    _subs.add(
+      widget.repository.watchMeals().listen((rows) {
+        if (mounted) setState(() => _meals = rows);
+      }),
+    );
+    _subs.add(
+      widget.repository.watchVitals().listen((rows) {
+        if (mounted) setState(() => _vitals = rows);
+      }),
+    );
+    _subs.add(
+      widget.repository.watchPains().listen((rows) {
+        if (mounted) setState(() => _pains = rows);
+      }),
+    );
+    _subs.add(
+      widget.repository.watchBristols().listen((rows) {
+        if (mounted) setState(() => _bristols = rows);
+      }),
+    );
   }
 
   @override
@@ -143,13 +155,18 @@ class _DailyReportPageState extends State<DailyReportPage> {
 
   Future<void> _share() async {
     final spanish = context.appLanguage == AppLanguage.spanish;
+    final displayName =
+        await widget.repository.getSetting('patient_display_name') ?? '';
+    if (!mounted) return;
     final model = buildDailyReportModel(
-      displayName: 'Me',
+      displayName: displayName.trim(),
       day: _day,
       symptoms: _daySymptoms,
       medications: _dayMedications,
       meals: _dayMeals,
       vitals: _dayVitals,
+      pains: _dayPains,
+      bristols: _dayBristols,
       generatedAt: DateTime.now(),
       language: spanish ? ReportLanguage.spanish : ReportLanguage.english,
     );
@@ -193,9 +210,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
   }
 
   Widget _sectionTitle(String text) => Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 4),
-        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-      );
+    padding: const EdgeInsets.only(top: 20, bottom: 4),
+    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -261,17 +278,13 @@ class _DailyReportPageState extends State<DailyReportPage> {
                         children: [
                           const ZebraMascot(size: 64),
                           const SizedBox(height: AppSpacing.md),
-                          Text(
-                            s.dailyReportEmpty,
-                            textAlign: TextAlign.center,
-                          ),
+                          Text(s.dailyReportEmpty, textAlign: TextAlign.center),
                           const SizedBox(height: AppSpacing.md),
                           FilledButton(
                             onPressed: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) => LogHubPage(
-                                  repository: widget.repository,
-                                ),
+                                builder: (_) =>
+                                    LogHubPage(repository: widget.repository),
                               ),
                             ),
                             style: FilledButton.styleFrom(
@@ -312,9 +325,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
                                 '${meds.length - taken} ${s.skippedChip.toLowerCase()}',
                               ),
                               Text('${s.dailyMealsTitle}: ${_dayMeals.length}'),
-                              Text(
-                                '${s.dailyPainTitle}: ${_dayPains.length}',
-                              ),
+                              Text('${s.dailyPainTitle}: ${_dayPains.length}'),
                               Text(
                                 '${s.dailyBristolTitle}: ${_dayBristols.length}',
                               ),
@@ -367,8 +378,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
                                 repository: widget.repository,
                                 entry: entry,
                               ),
-                              delete: () => widget.repository
-                                  .deleteMedication(entry.id),
+                              delete: () =>
+                                  widget.repository.deleteMedication(entry.id),
                             ),
                           ),
                       ],

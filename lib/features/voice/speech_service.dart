@@ -8,6 +8,8 @@
 /// this layer moves around is the recognized text.
 library;
 
+import 'dart:async';
+
 import 'package:speech_to_text/speech_to_text.dart';
 
 /// Recognized words so far, and whether this result is final.
@@ -64,7 +66,7 @@ final SpeechInputService sharedSpeechService = PluginSpeechInputService();
 /// speech_to_text backed [SpeechInputService].
 class PluginSpeechInputService implements SpeechInputService {
   PluginSpeechInputService([SpeechToText? plugin])
-      : _plugin = plugin ?? SpeechToText();
+    : _plugin = plugin ?? SpeechToText();
 
   final SpeechToText _plugin;
 
@@ -79,6 +81,14 @@ class PluginSpeechInputService implements SpeechInputService {
   /// a network recognizer) instead of failing outright.
   bool _sessionGotWords = false;
   bool _sessionRetriedOnline = false;
+
+  /// Grace timer after the recognizer reports done: on Android
+  /// the final result for a short utterance ("diarrhea") can
+  /// arrive AFTER the done status, and ending the session at
+  /// once cleared the callback that would have received it —
+  /// the user saw no text at all (owner report, 2026-12-09).
+  /// The session now stays open briefly so the final words land.
+  Timer? _endGrace;
 
   /// Recognition locale from the app language; null uses the
   /// device's default locale.
@@ -135,6 +145,8 @@ class PluginSpeechInputService implements SpeechInputService {
       }
       await _endSession(notify: true);
     }
+    _endGrace?.cancel();
+    _endGrace = null;
     _onResult = onResult;
     _onSessionEnd = onSessionEnd;
     _sessionGotWords = false;
@@ -148,6 +160,12 @@ class PluginSpeechInputService implements SpeechInputService {
         onResult: (result) {
           if (result.recognizedWords.isNotEmpty) _sessionGotWords = true;
           _onResult?.call(result.recognizedWords, result.finalResult);
+          if (result.finalResult) {
+            // The words are in; no need to wait out the grace.
+            _endGrace?.cancel();
+            _endGrace = null;
+            if (!_listening) _endSession(notify: true);
+          }
         },
         listenOptions: SpeechListenOptions(
           listenMode: ListenMode.dictation,
@@ -180,7 +198,14 @@ class PluginSpeechInputService implements SpeechInputService {
 
   void _handleStatus(String status) {
     if (status == 'done' || status == 'notListening') {
-      _endSession(notify: true);
+      _listening = false;
+      // Hold the callbacks a moment: the final result may still
+      // be in flight behind this status (see _endGrace).
+      _endGrace?.cancel();
+      _endGrace = Timer(const Duration(milliseconds: 900), () {
+        _endGrace = null;
+        _endSession(notify: true);
+      });
     }
   }
 
@@ -190,7 +215,15 @@ class PluginSpeechInputService implements SpeechInputService {
     // with the platform default rather than failing the session.
     if (!_sessionGotWords && !_sessionRetriedOnline && _listening) {
       _sessionRetriedOnline = true;
-      _listen(onDevice: false).ignore();
+      // Stop the failed session first: calling listen again on a
+      // recognizer that has not stopped fails silently on
+      // Android, which read as "voice heard nothing".
+      () async {
+        try {
+          await _plugin.stop();
+        } catch (_) {}
+        await _listen(onDevice: false);
+      }().ignore();
       return;
     }
     _endSession(notify: true);
@@ -198,6 +231,8 @@ class PluginSpeechInputService implements SpeechInputService {
 
   Future<void> _endSession({required bool notify}) async {
     if (!_listening && _onSessionEnd == null) return;
+    _endGrace?.cancel();
+    _endGrace = null;
     _listening = false;
     final end = _onSessionEnd;
     _onResult = null;

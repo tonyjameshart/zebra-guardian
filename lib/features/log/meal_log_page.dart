@@ -41,10 +41,12 @@ class MealLogPage extends StatefulWidget {
 }
 
 class _MealLogPageState extends State<MealLogPage> {
-  String _mealType = 'Lunch';
+  String _mealType = mealTypeForTime(DateTime.now());
   final TextEditingController _foodsController = TextEditingController();
   final TextEditingController _mealNotesController = TextEditingController();
-  bool _glutenFree = true;
+  // Never default ON (scenario test, 2026-12-06): an untouched
+  // toggle must not print a gluten-free claim nobody made.
+  bool _glutenFree = false;
   bool _ateOut = false;
   bool _saveAsFavorite = false;
 

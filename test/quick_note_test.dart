@@ -177,7 +177,8 @@ void main() {
     expect(meals.length, 1);
     expect(meals.single.mealType, 'Lunch');
     expect(meals.single.foods, ['rice', 'beans']);
-    expect(meals.single.glutenFree, isTrue);
+    // Gluten-free never defaults ON (2026-12-06 scenario test).
+    expect(meals.single.glutenFree, isFalse);
     expect(meals.single.ateOut, isFalse);
 
     await unmount(tester);

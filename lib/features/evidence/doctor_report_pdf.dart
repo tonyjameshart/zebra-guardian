@@ -51,6 +51,10 @@ class DoctorReportModel {
     this.trendPoints = const [],
     this.trendStartLabel = '',
     this.trendEndLabel = '',
+    this.painTitle = '',
+    this.painLines = const [],
+    this.bristolTitle = '',
+    this.bristolLines = const [],
   });
 
   final String title;
@@ -110,6 +114,14 @@ class DoctorReportModel {
   final List<int> trendPoints;
   final String trendStartLabel;
   final String trendEndLabel;
+
+  /// Pain (1-10) and Bristol (1-7) sections. Empty when the
+  /// caller supplied none; the printed report dropped both
+  /// until the 2026-12-06 scenario test caught it.
+  final String painTitle;
+  final List<String> painLines;
+  final String bristolTitle;
+  final List<String> bristolLines;
 }
 
 /// Builds the report model from stored entries. Mirrors the markdown
@@ -136,6 +148,8 @@ DoctorReportModel buildDoctorReportModel({
   List<EpisodeMedResponse> medResponses = const [],
   EpisodeSummary? episodeSummary,
   int trendDays = 30,
+  List<PainEntry> pains = const [],
+  List<BristolEntry> bristols = const [],
 }) {
   final parts = [
     for (final part in language.parts)
@@ -144,6 +158,8 @@ DoctorReportModel buildDoctorReportModel({
         displayName: displayName,
         symptoms: symptoms,
         meals: meals,
+        pains: pains,
+        bristols: bristols,
         findings: findings,
         generatedAt: generatedAt,
         digest: digest,
@@ -180,21 +196,28 @@ DoctorReportModel buildDoctorReportModel({
     digestLines: [...en.digestLines, ...es.digestLines],
     yaoTitle: en.yaoLines.isEmpty ? '' : join2(en.yaoTitle, es.yaoTitle),
     yaoLines: [...en.yaoLines, ...es.yaoLines],
-    yaoTrialsTitle:
-        en.yaoTrialLines.isEmpty ? '' : join2(en.yaoTrialsTitle, es.yaoTrialsTitle),
+    yaoTrialsTitle: en.yaoTrialLines.isEmpty
+        ? ''
+        : join2(en.yaoTrialsTitle, es.yaoTrialsTitle),
     yaoTrialLines: [...en.yaoTrialLines, ...es.yaoTrialLines],
     questionsTitle: en.questionLines.isEmpty
         ? ''
         : join2(en.questionsTitle, es.questionsTitle),
     questionLines: [...en.questionLines, ...es.questionLines],
-    statsTitle:
-        en.statLines.isEmpty ? '' : join2(en.statsTitle, es.statsTitle),
+    statsTitle: en.statLines.isEmpty ? '' : join2(en.statsTitle, es.statsTitle),
     statLines: [...en.statLines, ...es.statLines],
-    trendTitle:
-        en.trendPoints.isEmpty ? '' : join2(en.trendTitle, es.trendTitle),
+    trendTitle: en.trendPoints.isEmpty
+        ? ''
+        : join2(en.trendTitle, es.trendTitle),
     trendPoints: en.trendPoints,
     trendStartLabel: en.trendStartLabel,
     trendEndLabel: en.trendEndLabel,
+    painTitle: en.painLines.isEmpty ? '' : join2(en.painTitle, es.painTitle),
+    painLines: [...en.painLines, ...es.painLines],
+    bristolTitle: en.bristolLines.isEmpty
+        ? ''
+        : join2(en.bristolTitle, es.bristolTitle),
+    bristolLines: [...en.bristolLines, ...es.bristolLines],
   );
 }
 
@@ -211,19 +234,18 @@ DoctorReportModel _buildPart(
   List<EpisodeMedResponse> medResponses = const [],
   EpisodeSummary? episodeSummary,
   int trendDays = 30,
+  List<PainEntry> pains = const [],
+  List<BristolEntry> bristols = const [],
 }) {
-  final episodes =
-      symptoms.where((e) => e.severity >= PatternDetector.minSeverity).length;
+  final episodes = symptoms
+      .where((e) => e.severity >= PatternDetector.minSeverity)
+      .length;
   final hasConfirmed = flareEpisodes.any(
     (e) => e.status == FlareEpisode.kStatusConfirmed,
   );
 
   final stats = symptomStats(symptoms);
-  final trend = dailyWorstSeverity(
-    symptoms,
-    days: trendDays,
-    end: generatedAt,
-  );
+  final trend = dailyWorstSeverity(symptoms, days: trendDays, end: generatedAt);
   final trendStart = generatedAt.subtract(Duration(days: trendDays - 1));
 
   final allTimes = <DateTime>[
@@ -236,7 +258,9 @@ DoctorReportModel _buildPart(
 
   return DoctorReportModel(
     title: s.title,
-    patientLine: '${s.patientLabel}: $displayName',
+    patientLine: displayName.isEmpty
+        ? s.patientLabel
+        : '${s.patientLabel}: $displayName',
     generatedLine: '${s.generatedLabel}: ${formatDateTimeYmdHm(generatedAt)}',
     dateRangeLine: '${s.coversLabel}: $dateRange',
     overviewTitle: s.overviewTitle,
@@ -255,10 +279,7 @@ DoctorReportModel _buildPart(
     patternLines: findings.isEmpty
         ? [s.noPatterns]
         : [
-            for (final f in findings) ...[
-              f.summary,
-              s.findingEvidenceLine(f),
-            ],
+            for (final f in findings) ...[f.summary, s.findingEvidenceLine(f)],
           ],
     digestTitle: digest == null ? '' : s.digestTitle,
     digestLines: digest == null
@@ -283,7 +304,13 @@ DoctorReportModel _buildPart(
         : yaoTrialLines(s, episodes: flareEpisodes, responses: medResponses),
     symptomRows: [
       for (final e in symptoms.take(20))
-        [formatDateTimeYmdHm(e.timestamp), e.symptom, s.severityOf5(e.severity)],
+        [
+          formatDateTimeYmdHm(e.timestamp),
+          // Notes print with the row: they are where durations
+          // and detail live (scenario test, 2026-12-06).
+          e.notes.isEmpty ? e.symptom : '${e.symptom} - ${e.notes}',
+          s.severityOf5(e.severity),
+        ],
     ],
     statsTitle: stats.isEmpty ? '' : s.statsTitle(),
     statLines: [
@@ -298,16 +325,25 @@ DoctorReportModel _buildPart(
     ],
     trendTitle: trend.any((v) => v > 0) ? s.trendTitle(trendDays) : '',
     trendPoints: trend.any((v) => v > 0) ? trend : const [],
-    trendStartLabel:
-        trend.any((v) => v > 0) ? formatDateYmd(trendStart) : '',
-    trendEndLabel:
-        trend.any((v) => v > 0) ? formatDateYmd(generatedAt) : '',
+    trendStartLabel: trend.any((v) => v > 0) ? formatDateYmd(trendStart) : '',
+    trendEndLabel: trend.any((v) => v > 0) ? formatDateYmd(generatedAt) : '',
     mealLines: [
       for (final m in meals.take(20))
         '${formatDateTimeYmdHm(m.timestamp)}: ${s.mealTypeDisplay(m.mealType)}'
             '${m.foods.isEmpty ? '' : ': ${m.foods.join(', ')}'}'
             '${m.glutenFree ? ' (${s.glutenFreeTag})' : ''}'
-            '${m.ateOut ? ' (${s.ateOutTag})' : ''}',
+            '${m.ateOut ? ' (${s.ateOutTag})' : ''}'
+            '${m.notes.isEmpty ? '' : ' - ${m.notes}'}',
+    ],
+    painTitle: pains.isEmpty ? '' : s.painTitle(),
+    painLines: [
+      for (final e in pains.take(20))
+        s.painLine(formatDateTimeYmdHm(e.timestamp), e.level),
+    ],
+    bristolTitle: bristols.isEmpty ? '' : s.bristolTitle(),
+    bristolLines: [
+      for (final e in bristols.take(20))
+        s.bristolLine(formatDateTimeYmdHm(e.timestamp), e.type, e.color),
     ],
     footerLine: s.footer,
   );
@@ -397,27 +433,27 @@ Future<Uint8List> buildDoctorReportPdf(DoctorReportModel model) async {
   );
 
   pw.Widget section(String title, List<pw.Widget> children) => pw.Padding(
-        padding: const pw.EdgeInsets.only(top: 14),
-        child: pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Text(title, style: sectionStyle),
-            pw.SizedBox(height: 6),
-            ...children,
-          ],
-        ),
-      );
+    padding: const pw.EdgeInsets.only(top: 14),
+    child: pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(title, style: sectionStyle),
+        pw.SizedBox(height: 6),
+        ...children,
+      ],
+    ),
+  );
 
   pw.Widget bullets(List<String> lines) => pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          for (final line in lines)
-            pw.Padding(
-              padding: const pw.EdgeInsets.only(left: 10, bottom: 3),
-              child: pw.Text('- $line'),
-            ),
-        ],
-      );
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      for (final line in lines)
+        pw.Padding(
+          padding: const pw.EdgeInsets.only(left: 10, bottom: 3),
+          child: pw.Text('- $line'),
+        ),
+    ],
+  );
 
   doc.addPage(
     pw.MultiPage(
@@ -434,11 +470,14 @@ Future<Uint8List> buildDoctorReportPdf(DoctorReportModel model) async {
         pw.Row(
           crossAxisAlignment: pw.CrossAxisAlignment.center,
           children: [
-            pw.Text(model.title, style: pw.TextStyle(
-              fontSize: 24,
-              fontWeight: pw.FontWeight.bold,
-              color: const PdfColor.fromInt(0xFF44532E),
-            )),
+            pw.Text(
+              model.title,
+              style: pw.TextStyle(
+                fontSize: 24,
+                fontWeight: pw.FontWeight.bold,
+                color: const PdfColor.fromInt(0xFF44532E),
+              ),
+            ),
             pw.SizedBox(width: 10),
             // A small zebra-stripe motif: the report stays in a clean
             // print style regardless of the app theme.
@@ -486,22 +525,24 @@ Future<Uint8List> buildDoctorReportPdf(DoctorReportModel model) async {
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
               cellStyle: const pw.TextStyle(fontSize: 10),
               border: null,
-              headerDecoration:
-                  const pw.BoxDecoration(color: PdfColors.grey200),
+              headerDecoration: const pw.BoxDecoration(
+                color: PdfColors.grey200,
+              ),
             ),
           ]),
         if (model.mealLines.isNotEmpty)
           section(model.mealsTitle, [bullets(model.mealLines)]),
+        if (model.painLines.isNotEmpty)
+          section(model.painTitle, [bullets(model.painLines)]),
+        if (model.bristolLines.isNotEmpty)
+          section(model.bristolTitle, [bullets(model.bristolLines)]),
         if (model.questionLines.isNotEmpty)
           section(model.questionsTitle, [bullets(model.questionLines)]),
         pw.Padding(
           padding: const pw.EdgeInsets.only(top: 20),
           child: pw.Text(
             model.footerLine,
-            style: const pw.TextStyle(
-              fontSize: 9,
-              color: PdfColors.grey700,
-            ),
+            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
           ),
         ),
       ],

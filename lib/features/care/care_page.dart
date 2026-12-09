@@ -47,11 +47,11 @@ enum _ReportWindow {
 }
 
 EvidenceExportKind _kindFor(_ExportFormat format) => switch (format) {
-      _ExportFormat.doctorReport => EvidenceExportKind.doctorReport,
-      _ExportFormat.fhirJson => EvidenceExportKind.fhir,
-      _ExportFormat.researchCsv => EvidenceExportKind.researchCsv,
-      _ExportFormat.dataQuality => EvidenceExportKind.dataQuality,
-    };
+  _ExportFormat.doctorReport => EvidenceExportKind.doctorReport,
+  _ExportFormat.fhirJson => EvidenceExportKind.fhir,
+  _ExportFormat.researchCsv => EvidenceExportKind.researchCsv,
+  _ExportFormat.dataQuality => EvidenceExportKind.dataQuality,
+};
 
 /// Care: the care team evidence layer. Generates the Doctor Report or
 /// FHIR R4 JSON export from the local store completely on-device.
@@ -173,11 +173,8 @@ class _CarePageState extends State<CarePage> {
     super.dispose();
   }
 
-  bool get _formatLocked => !canUseExportWithDemo(
-    _entitlement,
-    _kindFor(_format),
-    demo: _demoState,
-  );
+  bool get _formatLocked =>
+      !canUseExportWithDemo(_entitlement, _kindFor(_format), demo: _demoState);
 
   ReportLanguage get _effectiveReportLanguage =>
       _reportLanguage ??
@@ -195,14 +192,17 @@ class _CarePageState extends State<CarePage> {
   List<PatternFinding> _lastFindings = const [];
   List<FlareEpisode> _lastEpisodes = const [];
   List<EpisodeMedResponse> _lastResponses = const [];
+  List<PainEntry> _lastPains = const [];
+  List<BristolEntry> _lastBristols = const [];
+  String _displayName = '';
   EpisodeSummary? _lastEpisodeSummary;
 
   String _formatLabel(AppStrings s) => switch (_format) {
-        _ExportFormat.doctorReport => s.formatDoctorReport,
-        _ExportFormat.fhirJson => s.formatFhir,
-        _ExportFormat.researchCsv => s.formatResearchCsv,
-        _ExportFormat.dataQuality => s.formatDataQuality,
-      };
+    _ExportFormat.doctorReport => s.formatDoctorReport,
+    _ExportFormat.fhirJson => s.formatFhir,
+    _ExportFormat.researchCsv => s.formatResearchCsv,
+    _ExportFormat.dataQuality => s.formatDataQuality,
+  };
 
   /// Symptoms inside the chosen window and (when packs are picked)
   /// inside one of the picked packs' vocabularies. A custom symptom
@@ -213,14 +213,18 @@ class _CarePageState extends State<CarePage> {
     final now = DateTime.now();
     final cutoff = days == null
         ? null
-        : DateTime(now.year, now.month, now.day)
-            .subtract(Duration(days: days - 1));
+        : DateTime(
+            now.year,
+            now.month,
+            now.day,
+          ).subtract(Duration(days: days - 1));
     return [
       for (final e in symptoms)
         if ((cutoff == null || !e.timestamp.isBefore(cutoff)) &&
             (_selectedPackIds.isEmpty ||
-                packsForSymptom(e.symptom)
-                    .any((p) => _selectedPackIds.contains(p.id))))
+                packsForSymptom(
+                  e.symptom,
+                ).any((p) => _selectedPackIds.contains(p.id))))
           e,
     ];
   }
@@ -231,9 +235,32 @@ class _CarePageState extends State<CarePage> {
     final days = _window.days;
     if (days == null) return meals;
     final now = DateTime.now();
-    final cutoff = DateTime(now.year, now.month, now.day)
-        .subtract(Duration(days: days - 1));
-    return [for (final m in meals) if (!m.timestamp.isBefore(cutoff)) m];
+    final cutoff = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(Duration(days: days - 1));
+    return [
+      for (final m in meals)
+        if (!m.timestamp.isBefore(cutoff)) m,
+    ];
+  }
+
+  /// Window-only scope for entry types that carry no pack
+  /// (pain, Bristol), mirroring [_scopeMeals].
+  List<T> _scopeByWindow<T>(List<T> entries, DateTime Function(T) at) {
+    final days = _window.days;
+    if (days == null) return entries;
+    final now = DateTime.now();
+    final cutoff = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(Duration(days: days - 1));
+    return [
+      for (final e in entries)
+        if (!at(e).isBefore(cutoff)) e,
+    ];
   }
 
   Future<void> _buildExport() async {
@@ -246,6 +273,11 @@ class _CarePageState extends State<CarePage> {
     final meals = await widget.repository.meals();
     final medications = await widget.repository.medications();
     final vitals = await widget.repository.vitals();
+    final pains = await widget.repository.pains();
+    final bristols = await widget.repository.bristols();
+    _displayName =
+        (await widget.repository.getSetting('patient_display_name') ?? '')
+            .trim();
     final findings = PatternDetector().detect(symptoms: symptoms, meals: meals);
     final episodeRepo = widget.repository.episodeRepository;
     final flareEpisodes = await episodeRepo.episodes();
@@ -269,11 +301,19 @@ class _CarePageState extends State<CarePage> {
         meals: reportMeals,
       );
     }
-    _lastSymptoms =
-        _format == _ExportFormat.doctorReport ? reportSymptoms : symptoms;
+    _lastSymptoms = _format == _ExportFormat.doctorReport
+        ? reportSymptoms
+        : symptoms;
     _lastMeals = _format == _ExportFormat.doctorReport ? reportMeals : meals;
-    _lastFindings =
-        _format == _ExportFormat.doctorReport ? reportFindings : findings;
+    _lastFindings = _format == _ExportFormat.doctorReport
+        ? reportFindings
+        : findings;
+    _lastPains = _format == _ExportFormat.doctorReport
+        ? _scopeByWindow(pains, (e) => e.timestamp)
+        : pains;
+    _lastBristols = _format == _ExportFormat.doctorReport
+        ? _scopeByWindow(bristols, (e) => e.timestamp)
+        : bristols;
     _lastEpisodes = flareEpisodes;
     _lastResponses = medResponses;
     _lastEpisodeSummary = summarizeEpisodes(
@@ -287,7 +327,7 @@ class _CarePageState extends State<CarePage> {
     switch (_format) {
       case _ExportFormat.doctorReport:
         result = buildDoctorReport(
-          displayName: 'Me',
+          displayName: _displayName,
           symptoms: reportSymptoms,
           meals: reportMeals,
           findings: reportFindings,
@@ -300,6 +340,8 @@ class _CarePageState extends State<CarePage> {
             now: now,
           ),
           demoData: widget.demoDataActive,
+          pains: _lastPains,
+          bristols: _lastBristols,
           flareEpisodes: flareEpisodes,
           medResponses: medResponses,
           episodeSummary: _lastEpisodeSummary,
@@ -333,7 +375,8 @@ class _CarePageState extends State<CarePage> {
         final counts = <String, int>{};
         for (final entry in bundle['entry'] as List<dynamic>) {
           final resource =
-              (entry as Map<String, dynamic>)['resource'] as Map<String, dynamic>;
+              (entry as Map<String, dynamic>)['resource']
+                  as Map<String, dynamic>;
           final type = resource['resourceType'] as String;
           counts[type] = (counts[type] ?? 0) + 1;
         }
@@ -360,7 +403,7 @@ class _CarePageState extends State<CarePage> {
   /// preview with print and share actions.
   Future<void> _openPdf() async {
     final model = buildDoctorReportModel(
-      displayName: 'Me',
+      displayName: _displayName,
       symptoms: _lastSymptoms,
       meals: _lastMeals,
       findings: _lastFindings,
@@ -372,6 +415,8 @@ class _CarePageState extends State<CarePage> {
         findings: _lastFindings,
       ),
       demoData: widget.demoDataActive,
+      pains: _lastPains,
+      bristols: _lastBristols,
       flareEpisodes: _lastEpisodes,
       medResponses: _lastResponses,
       episodeSummary: _lastEpisodeSummary,
@@ -379,7 +424,9 @@ class _CarePageState extends State<CarePage> {
     final bytes = await buildDoctorReportPdf(model);
     if (!mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => DoctorReportPdfPage(bytes: bytes)),
+      MaterialPageRoute<void>(
+        builder: (_) => DoctorReportPdfPage(bytes: bytes),
+      ),
     );
   }
 
@@ -389,7 +436,9 @@ class _CarePageState extends State<CarePage> {
     Clipboard.setData(ClipboardData(text: output));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(context.strings.copiedSnack(_formatLabel(context.strings))),
+        content: Text(
+          context.strings.copiedSnack(_formatLabel(context.strings)),
+        ),
       ),
     );
   }
@@ -409,7 +458,12 @@ class _CarePageState extends State<CarePage> {
     final theme = Theme.of(context);
     final s = context.strings;
     return ListView(
-      padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, pageBottomInset(context, AppSpacing.lg)),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        pageBottomInset(context, AppSpacing.lg),
+      ),
       children: [
         Text(s.careTitle, style: theme.textTheme.headlineSmall),
         const SizedBox(height: AppSpacing.sm),
@@ -512,9 +566,7 @@ class _CarePageState extends State<CarePage> {
             onSelectionChanged: (selected) {
               setState(() => _reportLanguage = selected.first);
             },
-            style: SegmentedButton.styleFrom(
-              minimumSize: const Size(0, 48),
-            ),
+            style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(s.reportWindowLabel, style: theme.textTheme.titleSmall),
@@ -542,9 +594,7 @@ class _CarePageState extends State<CarePage> {
                 _output = null;
               });
             },
-            style: SegmentedButton.styleFrom(
-              minimumSize: const Size(0, 48),
-            ),
+            style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(s.reportPacksLabel, style: theme.textTheme.titleSmall),

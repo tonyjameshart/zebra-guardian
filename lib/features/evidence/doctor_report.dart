@@ -30,6 +30,8 @@ String buildDoctorReport({
   List<FlareEpisode> flareEpisodes = const [],
   List<EpisodeMedResponse> medResponses = const [],
   EpisodeSummary? episodeSummary,
+  List<PainEntry> pains = const [],
+  List<BristolEntry> bristols = const [],
 }) {
   return language.parts
       .map(
@@ -45,6 +47,8 @@ String buildDoctorReport({
           flareEpisodes: flareEpisodes,
           medResponses: medResponses,
           episodeSummary: episodeSummary,
+          pains: pains,
+          bristols: bristols,
         ),
       )
       .join('\n---\n\n');
@@ -62,13 +66,18 @@ String _buildOne(
   List<FlareEpisode> flareEpisodes = const [],
   List<EpisodeMedResponse> medResponses = const [],
   EpisodeSummary? episodeSummary,
+  List<PainEntry> pains = const [],
+  List<BristolEntry> bristols = const [],
 }) {
-  final episodes =
-      symptoms.where((e) => e.severity >= PatternDetector.minSeverity).length;
+  final episodes = symptoms
+      .where((e) => e.severity >= PatternDetector.minSeverity)
+      .length;
   final buffer = StringBuffer()
     ..writeln('# ${s.title}')
     ..writeln()
-    ..writeln('${s.patientLabel}: $displayName')
+    ..writeln(
+      displayName.isEmpty ? s.patientLabel : '${s.patientLabel}: $displayName',
+    )
     ..writeln('${s.generatedLabel}: ${generatedAt.toIso8601String()}')
     ..writeln()
     ..writeln('## ${s.overviewTitle}')
@@ -76,7 +85,8 @@ String _buildOne(
     // Ailments only: severity 0 "feeling well" logs (2026-12-04)
     // are check-ins, not symptoms.
     ..writeln(
-        '- ${s.symptomsLogged(symptoms.where((e) => e.severity > 0).length)}')
+      '- ${s.symptomsLogged(symptoms.where((e) => e.severity > 0).length)}',
+    )
     ..writeln('- ${s.episodesLine(episodes)}')
     ..writeln('- ${s.mealsLogged(meals.length)}')
     ..writeln();
@@ -156,6 +166,26 @@ String _buildOne(
       responses: medResponses,
     )) {
       buffer.writeln('- $line');
+    }
+  }
+  if (pains.isNotEmpty) {
+    buffer
+      ..writeln()
+      ..writeln('## ${s.painTitle()}')
+      ..writeln();
+    for (final e in pains.take(20)) {
+      buffer.writeln('- ${s.painLine(e.timestamp.toIso8601String(), e.level)}');
+    }
+  }
+  if (bristols.isNotEmpty) {
+    buffer
+      ..writeln()
+      ..writeln('## ${s.bristolTitle()}')
+      ..writeln();
+    for (final e in bristols.take(20)) {
+      buffer.writeln(
+        '- ${s.bristolLine(e.timestamp.toIso8601String(), e.type, e.color)}',
+      );
     }
   }
   buffer

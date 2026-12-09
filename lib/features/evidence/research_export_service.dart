@@ -146,7 +146,7 @@ class ResearchExportService {
       ['field', 'applies_to', 'type', 'code_system', 'description'],
       ['record_type', 'all rows', 'string', '', 'symptom, meal, medication, or vitals'],
       ['timestamp_utc', 'all rows', 'datetime (ISO 8601, UTC)', '', 'When the event was logged as happening'],
-      ['code', 'all rows', 'string', 'zebraguardians.us patient-log, or LOINC for vitals', 'symptom-log, meal-log, medication, 8867-4 (heart rate), 85354-9 (blood pressure panel)'],
+      ['code', 'all rows', 'string', 'zebraguardian.app patient-log, or LOINC for vitals', 'symptom-log, meal-log, medication, 8867-4 (heart rate), 85354-9 (blood pressure panel)'],
       ['value', 'all rows', 'string', '', 'Symptom name, meal foods, medication name and dose, or vital value'],
       ['severity', 'symptom', 'integer 0-5', '', 'User-rated severity; 3 or higher counts as a significant episode'],
       ['unit', 'vitals', 'string', 'UCUM', '/min for heart rate, mm[Hg] for blood pressure'],

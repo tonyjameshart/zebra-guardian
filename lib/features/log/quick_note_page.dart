@@ -128,7 +128,9 @@ class _QuickNotePageState extends State<QuickNotePage> {
   List<_SymptomChipState> _symptoms = const [];
   List<String>? _mealFoods;
   String _mealType = 'Lunch';
-  bool _glutenFree = true;
+  // Never default ON (scenario test, 2026-12-06): an untouched
+  // toggle must not print a gluten-free claim nobody made.
+  bool _glutenFree = false;
   bool _ateOut = false;
   String? _medAction;
   String? _timeContext;
@@ -287,7 +289,15 @@ class _QuickNotePageState extends State<QuickNotePage> {
   }
 
   void _voiceSessionEnded() {
-    if (mounted) setState(() => _listening = false);
+    if (!mounted) return;
+    final heardNothing =
+        _listening && _noteController.text.trim() == _voicePrefix.trim();
+    setState(() => _listening = false);
+    // A session that produced no words must say so — silence
+    // reads as "the app ignored me" (owner report, 2026-12-09).
+    if (heardNothing) {
+      showLogSnack(context, context.strings.quickNoteHeardNothing);
+    }
   }
 
   void _showVoiceUnavailable() {
@@ -348,11 +358,10 @@ class _QuickNotePageState extends State<QuickNotePage> {
     final hasMeal = result.meal != null;
     if (!hasMeal) _mealRemoved = false;
     final nextMealFoods = hasMeal && !_mealRemoved ? result.foods : null;
-    // The parser only knows Meal vs Snack; the first time a meal
-    // appears, the type defaults like the manual page ('Lunch'),
-    // or 'Snack' when the note said snack.
+    // The parser carries the meal word the user said; the first
+    // time a meal appears, that word sets the type.
     if (hasMeal && _mealFoods == null) {
-      _mealType = result.meal == 'Snack' ? 'Snack' : 'Lunch';
+      _mealType = result.meal!;
     }
 
     final hasMed = result.medicationAction != null;
@@ -722,10 +731,7 @@ class _QuickNotePageState extends State<QuickNotePage> {
                     const SizedBox(height: AppSpacing.sm),
                     Text(s.quickNoteHint),
                     const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      s.quickNoteSaveHint,
-                      style: theme.textTheme.bodySmall,
-                    ),
+                    Text(s.quickNoteSaveHint, style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),

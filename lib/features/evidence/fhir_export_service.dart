@@ -37,7 +37,7 @@ class FhirExportService {
 
   /// Code system for the app's patient-log concepts.
   static const String codeSystem =
-      'http://zebraguardians.us/fhir/CodeSystem/patient-log';
+      'https://zebraguardian.app/fhir/CodeSystem/patient-log';
 
   /// Standard code systems used alongside the local one.
   static const String loincSystem = 'http://loinc.org';

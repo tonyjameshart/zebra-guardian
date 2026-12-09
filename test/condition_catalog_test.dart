@@ -38,9 +38,9 @@ void main() {
       final lc = packById('long_covid');
       expect(lc.id, 'long_covid');
       expect(lc.name, 'Long COVID');
-      expect(lc.symptomOptions, hasLength(22));
+      expect(lc.symptomOptions, hasLength(23));
       expect(lc.factorOptions, hasLength(9));
-      expect(lc.symptomOptionsEs, hasLength(22));
+      expect(lc.symptomOptionsEs, hasLength(23));
       expect(lc.factorOptionsEs, hasLength(9));
       expect(lc.symptomOptions, contains('Post-exertional malaise'));
       expect(lc.symptomOptions, contains('Brain fog'));

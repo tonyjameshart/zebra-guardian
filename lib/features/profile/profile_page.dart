@@ -73,6 +73,8 @@ class _ProfilePageState extends State<ProfilePage> {
   StreamSubscription<String?>? _tierSub;
   StreamSubscription<String?>? _guidedSub;
   final TextEditingController _customController = TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
+  StreamSubscription<String?>? _nameSub;
   bool _saving = false;
   bool _guidedMode = false;
   Entitlement _entitlement = const Entitlement();
@@ -108,6 +110,11 @@ class _ProfilePageState extends State<ProfilePage> {
     super.initState();
     _guidedSub = _settings.watchSetting('guided_mode').listen((v) {
       if (mounted) setState(() => _guidedMode = v == 'true');
+    });
+    _nameSub = _settings.watchSetting('patient_display_name').listen((v) {
+      if (!mounted) return;
+      final name = v ?? '';
+      if (_nameController.text != name) _nameController.text = name;
     });
     _sub = widget.repository.watchProfile().listen((p) {
       if (mounted) {
@@ -244,7 +251,9 @@ class _ProfilePageState extends State<ProfilePage> {
     _activePacksSub?.cancel();
     _yaoAutoGroupSub?.cancel();
     _guidedSub?.cancel();
+    _nameSub?.cancel();
     _customController.dispose();
+    _nameController.dispose();
     super.dispose();
   }
 
@@ -373,6 +382,30 @@ class _ProfilePageState extends State<ProfilePage> {
                 '$activeLine '
                 '${s.profileWatching(profile.activeDefs.map((d) => d.labelFor(s.isSpanish)).join(', '))}'
                 '${profile.customAllergens.isEmpty ? '' : s.profilePlusCustom(profile.customAllergens.length)}',
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          // Patient name for reports (scenario test, 2026-12-06:
+          // reports printed a hardcoded "Patient: Me"). Stored
+          // only in the on-device settings; blank prints no name.
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: TextField(
+                controller: _nameController,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: s.profileNameTitle,
+                  helperText: s.profileNameHint,
+                  border: const OutlineInputBorder(),
+                ),
+                onSubmitted: (value) =>
+                    _settings.setSetting('patient_display_name', value.trim()),
+                onTapOutside: (_) => _settings.setSetting(
+                  'patient_display_name',
+                  _nameController.text.trim(),
+                ),
               ),
             ),
           ),

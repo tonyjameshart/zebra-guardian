@@ -264,6 +264,9 @@ class AppStrings {
     required this.quickNoteStartDictation,
     required this.quickNoteStopDictation,
     required this.quickNoteVoiceUnavailable,
+    required this.quickNoteHeardNothing,
+    required this.profileNameTitle,
+    required this.profileNameHint,
     required this.quickNoteSave,
     required this.quickNoteNothingToSave,
     required this.quickNoteSaveHint,
@@ -943,6 +946,9 @@ class AppStrings {
   final String quickNoteStartDictation;
   final String quickNoteStopDictation;
   final String quickNoteVoiceUnavailable;
+  final String quickNoteHeardNothing;
+  final String profileNameTitle;
+  final String profileNameHint;
   final String quickNoteSave;
   final String quickNoteNothingToSave;
   final String quickNoteSaveHint;
@@ -1537,8 +1543,10 @@ class AppStrings {
       painLevelLabels[(level - 1).clamp(0, painLevelLabels.length - 1)];
 
   String painLevelDescription(int level) =>
-      painLevelDescriptions[(level - 1)
-          .clamp(0, painLevelDescriptions.length - 1)];
+      painLevelDescriptions[(level - 1).clamp(
+        0,
+        painLevelDescriptions.length - 1,
+      )];
 
   String painLevelLine(int level) =>
       '$painAction $level · ${painLevelLabel(level)}';
@@ -1550,8 +1558,10 @@ class AppStrings {
       bristolTypeLabels[(type - 1).clamp(0, bristolTypeLabels.length - 1)];
 
   String bristolTypeDescription(int type) =>
-      bristolTypeDescriptions[(type - 1)
-          .clamp(0, bristolTypeDescriptions.length - 1)];
+      bristolTypeDescriptions[(type - 1).clamp(
+        0,
+        bristolTypeDescriptions.length - 1,
+      )];
 
   /// The stored color key's display name; an unknown key shows
   /// as stored rather than crashing the row.
@@ -1592,9 +1602,8 @@ class AppStrings {
   String medsLastLoggedToday(String time) =>
       isSpanish ? 'Último registro hoy $time' : 'Last logged today $time';
 
-  String medsLastLoggedYesterday(String time) => isSpanish
-      ? 'Último registro ayer $time'
-      : 'Last logged yesterday $time';
+  String medsLastLoggedYesterday(String time) =>
+      isSpanish ? 'Último registro ayer $time' : 'Last logged yesterday $time';
 
   String medsLastLoggedDate(String dateTime) =>
       isSpanish ? 'Último registro $dateTime' : 'Last logged $dateTime';
@@ -2332,6 +2341,11 @@ class AppStrings {
     quickNoteStopDictation: 'Listening… tap to stop',
     quickNoteVoiceUnavailable:
         'Voice input is not available right now. Typing works as usual.',
+    quickNoteHeardNothing:
+        "I didn't catch that. Tap the microphone and try again, "
+        'or type it.',
+    profileNameTitle: 'Your name for reports',
+    profileNameHint: 'Shown as the patient name on reports you share.',
     quickNoteSave: 'Save voice log',
     quickNoteNothingToSave: 'Nothing to save yet.',
     quickNoteSaveHint:
@@ -2359,7 +2373,8 @@ class AppStrings {
     visitPrepAddQuestion: 'Add a question',
     visitPrepQuestionHint: 'Type a question for your care team',
     visitPrepShareAction: 'Share visit summary',
-    visitPrepNoQuestions: 'No questions yet. Add one above — it will be on the summary.',
+    visitPrepNoQuestions:
+        'No questions yet. Add one above — it will be on the summary.',
     guidedStepOf: 'of',
     guidedNext: 'Next',
     guidedBack: 'Back',
@@ -3294,6 +3309,13 @@ class AppStrings {
     quickNoteVoiceUnavailable:
         'La entrada por voz no está disponible ahora. '
         'Escribir funciona como siempre.',
+    quickNoteHeardNothing:
+        'No escuché eso. Toca el micrófono e inténtalo de nuevo, '
+        'o escríbelo.',
+    profileNameTitle: 'Tu nombre para los informes',
+    profileNameHint:
+        'Se muestra como el nombre del paciente en los informes '
+        'que compartes.',
     quickNoteSave: 'Guardar registro por voz',
     quickNoteNothingToSave: 'Aún no hay nada que guardar.',
     quickNoteSaveHint:
@@ -3322,7 +3344,8 @@ class AppStrings {
     visitPrepAddQuestion: 'Añadir una pregunta',
     visitPrepQuestionHint: 'Escribe una pregunta para tu equipo de salud',
     visitPrepShareAction: 'Compartir resumen de la visita',
-    visitPrepNoQuestions: 'Aún no hay preguntas. Añade una arriba; aparecerá en el resumen.',
+    visitPrepNoQuestions:
+        'Aún no hay preguntas. Añade una arriba; aparecerá en el resumen.',
     guidedStepOf: 'de',
     guidedNext: 'Siguiente',
     guidedBack: 'Atrás',
