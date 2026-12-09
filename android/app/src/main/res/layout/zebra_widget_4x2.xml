@@ -77,7 +77,7 @@
             android:background="@drawable/zg_tile_log"
             android:gravity="center"
             android:padding="8dp"
-            android:text="Log"
+            android:text="Symptom"
             android:textColor="#4A3428"
             android:textStyle="bold" />
 

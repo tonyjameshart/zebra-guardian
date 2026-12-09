@@ -91,6 +91,29 @@ abstract final class ZebraWidgetTiles {
           ),
       ];
 
+  /// The one-tap symptom tile (Novellia borrow, 2026-12-08). Not
+  /// part of the 2x2 grid: the 1x1 symptom widget and the Quick Log
+  /// tiles on the 2x2 and 4x2 widgets fire this deep link, landing
+  /// straight on the symptom log page instead of the Log hub — one
+  /// tap from the home screen to logging. The 'log' tile above
+  /// stays: the Wear bridge's open_log action resolves through it
+  /// to the Log tab.
+  static final ZebraWidgetTile symptom = ZebraWidgetTile(
+    id: 'symptom',
+    label: 'Log a symptom',
+    subtitle: 'Straight to the symptom log, one tap',
+    deepLink: _base.replace(path: '/symptom'),
+  );
+
+  /// The symptom tile with its words in the app language, the same
+  /// way [allFor] localizes the 2x2 four.
+  static ZebraWidgetTile symptomFor(AppStrings s) => ZebraWidgetTile(
+        id: symptom.id,
+        label: s.widgetSymptomLabel,
+        subtitle: s.widgetSymptomSubtitle,
+        deepLink: symptom.deepLink,
+      );
+
   /// Resolves a tile tap (deep link or bare id) to a tile, or null when
   /// the tap did not come from this widget.
   static ZebraWidgetTile? fromTap(Uri? uri) {
@@ -103,7 +126,7 @@ abstract final class ZebraWidgetTiles {
     // shortcut, and Recipes live under the Pantry tab (v12), so the
     // recipes deep link resolves to the Pantry tile.
     final resolved = id == 'recipes' ? 'pantry' : id;
-    for (final tile in all) {
+    for (final tile in [...all, symptom]) {
       if (tile.id == resolved) return tile;
     }
     return null;

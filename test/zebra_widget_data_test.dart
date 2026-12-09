@@ -16,6 +16,25 @@ void main() {
       }
     });
 
+    test('the one-tap symptom deep link resolves to the symptom tile', () {
+      final tile = ZebraWidgetTiles.fromTap(
+        Uri.parse('zebraguardian://symptom'),
+      );
+      expect(tile?.id, 'symptom');
+      expect(tile?.deepLink, ZebraWidgetTiles.symptom.deepLink);
+    });
+
+    test('the log deep link still resolves for the Wear bridge', () {
+      expect(
+        ZebraWidgetTiles.fromTap(Uri.parse('zebraguardian://log'))?.id,
+        'log',
+      );
+      expect(
+        ZebraWidgetTiles.fromTap(Uri.parse('zebraguardian://recipes'))?.id,
+        'pantry',
+      );
+    });
+
     test('foreign URIs do not resolve', () {
       expect(ZebraWidgetTiles.fromTap(Uri.parse('https://example.com')), null);
       expect(ZebraWidgetTiles.fromTap(null), null);

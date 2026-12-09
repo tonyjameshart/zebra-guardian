@@ -656,6 +656,8 @@ class AppStrings {
     required this.widgetScanSubtitle,
     required this.widgetLogLabel,
     required this.widgetLogSubtitle,
+    required this.widgetSymptomLabel,
+    required this.widgetSymptomSubtitle,
     required this.widgetPantrySubtitle,
     required this.widgetTodaySubtitle,
     required this.widgetStreakNone,
@@ -1415,6 +1417,8 @@ class AppStrings {
   final String widgetScanSubtitle;
   final String widgetLogLabel;
   final String widgetLogSubtitle;
+  final String widgetSymptomLabel;
+  final String widgetSymptomSubtitle;
   final String widgetPantrySubtitle;
   final String widgetTodaySubtitle;
   final String widgetStreakNone;
@@ -2915,6 +2919,8 @@ class AppStrings {
     widgetScanSubtitle: 'Check a barcode before you eat it',
     widgetLogLabel: 'Quick Log',
     widgetLogSubtitle: 'Meal, symptom, or flare in one tap',
+    widgetSymptomLabel: 'Log a symptom',
+    widgetSymptomSubtitle: 'Straight to the symptom log, one tap',
     widgetPantrySubtitle: 'What is safe on your shelf',
     widgetTodaySubtitle: 'Meds, streak & today at a glance',
     widgetStreakNone: 'No slips logged',
@@ -3900,6 +3906,8 @@ class AppStrings {
     widgetScanSubtitle: 'Revisa un código de barras antes de comerlo',
     widgetLogLabel: 'Registro rápido',
     widgetLogSubtitle: 'Comida, síntoma o brote con un toque',
+    widgetSymptomLabel: 'Registrar un síntoma',
+    widgetSymptomSubtitle: 'Directo al registro de síntomas, un toque',
     widgetPantrySubtitle: 'Lo seguro en tu estante',
     widgetTodaySubtitle: 'Medicamentos, racha y el día de un vistazo',
     widgetStreakNone: 'Sin descuidos registrados',

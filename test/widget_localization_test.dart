@@ -34,6 +34,17 @@ void main() {
         ZebraWidgetTiles.all.map((t) => t.subtitle),
       );
     });
+
+    test('symptom tile words follow the app language', () {
+      final en = ZebraWidgetTiles.symptomFor(AppStrings.en);
+      expect(en.label, 'Log a symptom');
+      expect(en.subtitle, 'Straight to the symptom log, one tap');
+      final es = ZebraWidgetTiles.symptomFor(AppStrings.es);
+      expect(es.label, 'Registrar un síntoma');
+      expect(es.subtitle, 'Directo al registro de síntomas, un toque');
+      expect(es.id, 'symptom');
+      expect(es.deepLink, ZebraWidgetTiles.symptom.deepLink);
+    });
   });
 
   group('ZebraWidgetData labels', () {

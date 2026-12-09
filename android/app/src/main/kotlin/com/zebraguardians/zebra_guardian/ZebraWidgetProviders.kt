@@ -6,10 +6,10 @@ import android.content.Context
 import android.widget.RemoteViews
 
 /**
- * The three new phone widgets of the suite. The 2x2 provider lives in
- * widget-2x2/android/ZebraWidget2x2Provider.kt and is unchanged.
- * Each class must be registered in AndroidManifest.xml exactly as the
- * 2x2 one is, with its own @xml info file.
+ * The phone widgets of the suite beyond the 2x2. The 2x2 provider
+ * lives in ZebraWidget2x2Provider.kt. Each class must be registered
+ * in AndroidManifest.xml exactly as the 2x2 one is, with its own
+ * @xml info file.
  */
 
 /** 1x1: one job. The grocery-aisle Scan button. */
@@ -21,6 +21,27 @@ class ZebraWidget1x1ScanProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.zebra_widget_1x1)
             views.setOnClickPendingIntent(
                 R.id.zg_widget_1x1, ZebraWidgets.deepLink(context, "scan")
+            )
+            manager.updateAppWidget(id, views)
+        }
+    }
+}
+
+/**
+ * 1x1: one job. The one-tap symptom button (Novellia borrow,
+ * 2026-12-08): straight to the symptom log page, no hub in between.
+ */
+class ZebraWidget1x1SymptomProvider : AppWidgetProvider() {
+    override fun onUpdate(
+        context: Context, manager: AppWidgetManager, appWidgetIds: IntArray
+    ) {
+        for (id in appWidgetIds) {
+            val views = RemoteViews(
+                context.packageName, R.layout.zebra_widget_1x1_symptom
+            )
+            views.setOnClickPendingIntent(
+                R.id.zg_widget_1x1_symptom,
+                ZebraWidgets.deepLink(context, "symptom")
             )
             manager.updateAppWidget(id, views)
         }
@@ -78,7 +99,7 @@ class ZebraWidget4x2DashboardProvider : AppWidgetProvider() {
                 R.id.zg_dash_scan, ZebraWidgets.deepLink(context, "scan")
             )
             views.setOnClickPendingIntent(
-                R.id.zg_dash_log, ZebraWidgets.deepLink(context, "log")
+                R.id.zg_dash_log, ZebraWidgets.deepLink(context, "symptom")
             )
             views.setOnClickPendingIntent(
                 R.id.zg_dash_pantry_btn, ZebraWidgets.deepLink(context, "pantry")

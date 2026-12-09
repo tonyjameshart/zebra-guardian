@@ -4,15 +4,15 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.widget.RemoteViews
 
 /**
  * Zebra Guardian 2x2 home-screen widget.
  *
  * Four tiles, each a deep link into the app:
- *   zebraguardian://scan, /log, /pantry, /today
+ *   zebraguardian://scan, /symptom, /pantry, /today
+ * The Quick Log tile goes straight to the symptom log page
+ * (one-tap symptom logging, 2026-12-08), not the Log hub.
  * The Flutter side (home_widget package) writes two strings into
  * SharedPreferences "HomeWidgetPreferences": streak_label and
  * today_subtitle. This provider only reads and renders them.
@@ -42,7 +42,7 @@ class ZebraWidget2x2Provider : AppWidgetProvider() {
                 R.id.zg_tile_scan, deepLink(context, "scan")
             )
             views.setOnClickPendingIntent(
-                R.id.zg_tile_log, deepLink(context, "log")
+                R.id.zg_tile_log, deepLink(context, "symptom")
             )
             views.setOnClickPendingIntent(
                 R.id.zg_tile_pantry, deepLink(context, "pantry")
@@ -58,18 +58,10 @@ class ZebraWidget2x2Provider : AppWidgetProvider() {
         }
     }
 
-    private fun deepLink(context: Context, tile: String): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-            data = Uri.parse("zebraguardian://$tile")
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        return PendingIntent.getActivity(
-            context,
-            tile.hashCode(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
+    // One deep-link builder for the whole suite (ZebraWidgets):
+    // the home_widget plugin only routes its own launch action, so
+    // a second hand-rolled copy here is how taps silently stopped
+    // routing (caught on glass 2026-12-08).
+    private fun deepLink(context: Context, tile: String): PendingIntent =
+        ZebraWidgets.deepLink(context, tile)
 }

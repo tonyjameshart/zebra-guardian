@@ -2,4 +2,5 @@
 <!-- Merge into the app strings.xml; do not ship as a second strings file. -->
 <resources>
   <string name="zg_widget_description">Scan, log, pantry and today for Zebra Guardian, in a 2x2 widget</string>
+  <string name="zg_widget_symptom_description">Log a symptom in one tap, straight from the home screen</string>
 </resources>

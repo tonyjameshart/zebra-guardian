@@ -86,7 +86,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Quick Log"
+                android:text="Log a symptom"
                 android:textColor="#4A3428"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -94,7 +94,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Meal, symptom, or flare in one tap"
+                android:text="Straight to the symptom log"
                 android:textColor="#4A3428"
                 android:textSize="11sp" />
         </LinearLayout>

@@ -22,6 +22,14 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Widget deep links are routed by the home_widget
+                 stream in Dart. Without this, the engine also pushes
+                 a route for the intent data on every warm widget tap,
+                 stacking a second shell over the app. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
+              />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -45,6 +53,13 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/zebra_widget_1x1_info" />
+        </receiver>
+        <receiver android:name=".ZebraWidget1x1SymptomProvider" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/zebra_widget_1x1_symptom_info" />
         </receiver>
         <receiver android:name=".ZebraWidget2x1StripProvider" android:exported="true">
             <intent-filter>

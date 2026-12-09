@@ -16,6 +16,7 @@ import 'features/insights/insights_page.dart';
 import 'features/log/flare_log_page.dart';
 import 'features/log/log_hub_page.dart';
 import 'features/log/quick_note_page.dart';
+import 'features/log/symptom_log_page.dart';
 import 'features/onboarding/onboarding_page.dart';
 import 'features/packs/condition_pack.dart';
 import 'features/pantry/pantry_page.dart';
@@ -241,6 +242,12 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
       ],
       builder: (context, child) =>
           AppStringsScope(language: _language, child: child!),
+      // Widget deep links are routed by the home_widget stream in
+      // HomeShell. The engine would ALSO push a route for the
+      // intent data on every warm widget tap (pushRouteInformation
+      // with the zebraguardian:// URI), stacking a second shell
+      // over the app; flutter_deeplinking_enabled=false in the
+      // Android manifest turns that off. Do not remove it.
       home: !_loaded
           ? const _SplashPage()
           : _onboarded
@@ -457,6 +464,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     switch (tile.id) {
       case 'scan':
         _openScan();
+      case 'symptom':
+        _openSymptomLog();
       case 'log':
         setState(() => _index = _logTab);
       case 'pantry':
@@ -538,6 +547,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// straight to the voice log page, bypassing the Log hub.
   Future<void> _openVoiceLog() async =>
       _pushPage(QuickNotePage(repository: widget.repository));
+
+  /// The widget one-tap symptom entry (Novellia borrow,
+  /// 2026-12-08): straight to the symptom log page, bypassing the
+  /// Log hub. The Log tab is selected underneath, so backing out
+  /// of the symptom page lands on the hub for the next log.
+  Future<void> _openSymptomLog() async {
+    setState(() => _index = _logTab);
+    await _pushPage(SymptomLogPage(repository: widget.repository));
+  }
 
   @override
   Widget build(BuildContext context) {
