@@ -404,6 +404,11 @@ class AppStrings {
     required this.appointmentsTitle,
     required this.last24Title,
     required this.last24Empty,
+    required this.verify24Body,
+    required this.historyTitle,
+    required this.historyHint,
+    required this.historySearchHint,
+    required this.historyEmpty,
     required this.appointmentsEmpty,
     required this.addAppointmentAction,
     required this.appointmentTitleHint,
@@ -1145,6 +1150,11 @@ class AppStrings {
   final String appointmentsTitle;
   final String last24Title;
   final String last24Empty;
+  final String verify24Body;
+  final String historyTitle;
+  final String historyHint;
+  final String historySearchHint;
+  final String historyEmpty;
   final String appointmentsEmpty;
   final String addAppointmentAction;
   final String appointmentTitleHint;
@@ -2578,6 +2588,11 @@ class AppStrings {
     appointmentsTitle: 'Appointments',
     last24Title: 'Last 24 hours',
     last24Empty: 'Nothing entered in the last 24 hours yet.',
+    verify24Body: 'Check the last 24 hours. Tap any entry to fix it.',
+    historyTitle: 'History',
+    historyHint: 'View and edit everything you have logged',
+    historySearchHint: 'Search your logs',
+    historyEmpty: 'Nothing logged yet.',
     appointmentsEmpty: 'No appointments yet. Tap Add appointment.',
     addAppointmentAction: 'Add appointment',
     appointmentTitleHint: 'What is it for? (Echo, follow-up...)',
@@ -3575,6 +3590,12 @@ class AppStrings {
     appointmentsTitle: 'Citas',
     last24Title: 'Últimas 24 horas',
     last24Empty: 'Aún no hay nada registrado en las últimas 24 horas.',
+    verify24Body:
+        'Revisa las últimas 24 horas. Toca una entrada para corregirla.',
+    historyTitle: 'Historial',
+    historyHint: 'Ver y editar todo lo que has registrado',
+    historySearchHint: 'Busca en tus registros',
+    historyEmpty: 'Aún no hay nada registrado.',
     appointmentsEmpty: 'Aún no hay citas. Toca Agregar cita.',
     addAppointmentAction: 'Agregar cita',
     appointmentTitleHint: '¿Para qué es? (ecocardiograma, control...)',

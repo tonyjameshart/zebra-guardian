@@ -332,6 +332,11 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
       repository: widget.repository,
       symptoms: entries,
     );
+    // Verification step (owner clarification, 2026-12-09): the
+    // last 24 hours, editable, so accuracy can be checked and
+    // changed right after logging.
+    if (!mounted) return;
+    await showLast24Verification(context, repository: widget.repository);
   }
 
   void _addCustomFactor() {

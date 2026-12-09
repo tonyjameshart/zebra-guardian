@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zebra_guardian/core/database/app_database.dart';
 import 'package:zebra_guardian/core/database/log_repository.dart';
+import 'package:zebra_guardian/features/log/history_page.dart';
 import 'package:zebra_guardian/features/log/last_24_hours_card.dart';
 import 'package:zebra_guardian/features/log/quick_note_page.dart';
 import 'package:zebra_guardian/features/voice/speech_service.dart';
@@ -114,6 +115,48 @@ void main() {
     expect(find.textContaining('headache'), findsOneWidget);
     expect(find.textContaining('7/10'), findsOneWidget);
     expect(find.textContaining('oldache'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('history shows past logs, searchable, editable', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repository = LogRepository(db);
+    addTearDown(db.close);
+
+    await repository.logSymptom(
+      symptom: 'migraine',
+      severity: 4,
+      at: DateTime.now().subtract(const Duration(days: 5)),
+    );
+    await repository.logSymptom(
+      symptom: 'headache',
+      severity: 2,
+      at: DateTime.now().subtract(const Duration(days: 1)),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.data(AppThemeId.cuteSoft, Brightness.light),
+        home: AppStringsScope(
+          language: AppLanguage.english,
+          child: HistoryPage(repository: repository),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('History'), findsOneWidget);
+    expect(find.textContaining('migraine'), findsOneWidget);
+    expect(find.byIcon(Icons.edit_outlined), findsWidgets);
+
+    await tester.enterText(find.byType(TextField), 'migra');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('migraine'), findsOneWidget);
+    expect(find.textContaining('headache'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 100));

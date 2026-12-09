@@ -7,6 +7,7 @@ import '../../theme/zebra_mascot.dart';
 import '../packs/condition_pack.dart';
 import 'daily_report_page.dart';
 import 'episodes_page.dart';
+import 'history_page.dart';
 import 'log_flow.dart';
 import 'log_shared.dart';
 import 'med_trial_page.dart';
@@ -196,6 +197,23 @@ class _LogHubPageState extends State<LogHubPage> {
             ),
           ),
         ],
+        // History (owner direction, 2026-12-09): a named home
+        // for viewing and editing previously entered logs —
+        // edit-logs in the Daily Report was not findable.
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.history),
+            title: Text(s.historyTitle),
+            subtitle: Text(s.historyHint),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => HistoryPage(repository: widget.repository),
+              ),
+            ),
+          ),
+        ),
         // Footer (UI assessment, 2026-12-06): the hub ends in
         // blank paper on a tall phone. Say what the tab is for
         // and offer the one next action — today's report.
