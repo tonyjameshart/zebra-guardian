@@ -1,7 +1,7 @@
-name: zebra_guardian
+﻿name: zebra_guardian
 description: "Zebra Guardian: one app for the chronic illness and rare-disease community. Track symptoms and meals, detect patterns on-device, and bring your care team evidence."
 publish_to: 'none'
-version: 1.1.0+29
+version: 1.1.0+30
 
 environment:
   sdk: ^3.11.1
@@ -92,3 +92,4 @@ hooks:
 
 dependency_overrides:
   archive: 4.6.0
+
