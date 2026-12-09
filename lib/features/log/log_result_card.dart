@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/database/log_repository.dart';
 import '../../core/models/log_entries.dart';
 import '../../l10n/app_language.dart';
+import 'log_entry_editor.dart';
 import 'log_shared.dart';
-import 'stool_color_picker.dart';
 
 /// The log result card (owner spec, 2026-12-04, refined the same
 /// day): after ANY save — voice or manual — a card pops up for
@@ -20,7 +20,10 @@ import 'stool_color_picker.dart';
 /// standard post-log landing for every logging path; it extends
 /// the cc3479f confirmation dialog, which could be read but not
 /// corrected. The full patient log report and the daily report
-/// live in history for review and sharing.
+/// live in history for review and sharing — and since
+/// 2026-12-07 the daily report offers the same edit/remove
+/// actions (shared dialogs in log_entry_editor.dart), so a
+/// mistake found after this card closes can still be fixed.
 Future<void> showLogResultCard(
   BuildContext context, {
   required LogRepository repository,
@@ -87,107 +90,27 @@ class _LogResultCardState extends State<LogResultCard> {
       _pains.isEmpty &&
       _bristols.isEmpty;
 
+  // The edit dialogs themselves live in log_entry_editor.dart,
+  // shared with the daily report (owner request, 2026-12-07:
+  // edit logs after the card closes too). The card's part is
+  // only keeping its local copies in step with the result.
   Future<void> _remove({
     required Future<void> Function() delete,
     required void Function() drop,
   }) async {
-    final s = context.strings;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(s.logResultRemoveTitle),
-        content: Text(s.logResultRemoveBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(s.cancelAction),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(s.removeAction),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    if (!await confirmRemoveEntry(context) || !mounted) return;
     await delete();
     if (!mounted) return;
     setState(drop);
   }
 
   Future<void> _editSymptom(SymptomEntry entry) async {
-    final s = context.strings;
-    final isFeelingWell = entry.symptom == kFeelingWellSymptom;
-    var severity = entry.severity;
-    final notes = TextEditingController(text: entry.notes);
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(s.logResultEditTitle),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  symptomDisplayName(s, entry),
-                  style: Theme.of(dialogContext).textTheme.titleMedium,
-                ),
-                // The feeling-well entry's severity is 0 by
-                // definition; it is not offered for editing.
-                if (!isFeelingWell) ...[
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (var i = 0; i <= 5; i++)
-                        ChoiceChip(
-                          label: Text(
-                            i == 0
-                                ? s.severityNoneWord
-                                : '$i · ${s.severityWord(i)}',
-                          ),
-                          selected: severity == i,
-                          onSelected: (_) => setDialogState(() => severity = i),
-                        ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 12),
-                TextField(
-                  controller: notes,
-                  decoration: InputDecoration(labelText: s.notesOptional),
-                  maxLines: 2,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(s.cancelAction),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(s.saveAction),
-            ),
-          ],
-        ),
-      ),
+    final updated = await editSymptomEntry(
+      context,
+      repository: widget.repository,
+      entry: entry,
     );
-    if (saved != true || !mounted) return;
-    final updated = SymptomEntry(
-      id: entry.id,
-      timestamp: entry.timestamp,
-      symptom: entry.symptom,
-      severity: severity,
-      notes: notes.text.trim(),
-      photoId: entry.photoId,
-    );
-    await widget.repository.updateSymptomEntry(updated);
-    if (!mounted) return;
+    if (updated == null || !mounted) return;
     setState(() {
       final i = _symptoms.indexWhere((e) => e.id == entry.id);
       if (i >= 0) _symptoms[i] = updated;
@@ -195,76 +118,12 @@ class _LogResultCardState extends State<LogResultCard> {
   }
 
   Future<void> _editMedication(MedicationEntry entry) async {
-    final s = context.strings;
-    var status = entry.status;
-    final notes = TextEditingController(text: entry.notes);
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(s.logResultEditTitle),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  entry.dose.isEmpty
-                      ? entry.name
-                      : '${entry.name} · ${entry.dose}',
-                  style: Theme.of(dialogContext).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: Text(s.takenChip),
-                      selected: status == 'taken',
-                      onSelected: (_) => setDialogState(() => status = 'taken'),
-                    ),
-                    ChoiceChip(
-                      label: Text(s.skippedChip),
-                      selected: status == 'skipped',
-                      onSelected: (_) =>
-                          setDialogState(() => status = 'skipped'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: notes,
-                  decoration: InputDecoration(labelText: s.notesOptional),
-                  maxLines: 2,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(s.cancelAction),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(s.saveAction),
-            ),
-          ],
-        ),
-      ),
+    final updated = await editMedicationEntry(
+      context,
+      repository: widget.repository,
+      entry: entry,
     );
-    if (saved != true || !mounted) return;
-    final updated = MedicationEntry(
-      id: entry.id,
-      timestamp: entry.timestamp,
-      name: entry.name,
-      dose: entry.dose,
-      notes: notes.text.trim(),
-      status: status,
-      photoId: entry.photoId,
-    );
-    await widget.repository.updateMedicationEntry(updated);
-    if (!mounted) return;
+    if (updated == null || !mounted) return;
     setState(() {
       final i = _medications.indexWhere((e) => e.id == entry.id);
       if (i >= 0) _medications[i] = updated;
@@ -272,68 +131,12 @@ class _LogResultCardState extends State<LogResultCard> {
   }
 
   Future<void> _editMeal(MealEntry entry) async {
-    final s = context.strings;
-    final foods = TextEditingController(text: entry.foods.join(', '));
-    final notes = TextEditingController(text: entry.notes);
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(s.logResultEditTitle),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                entry.mealType,
-                style: Theme.of(dialogContext).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: foods,
-                decoration: InputDecoration(labelText: s.foodsLabel),
-                maxLines: 2,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: notes,
-                decoration: InputDecoration(labelText: s.notesOptional),
-                maxLines: 2,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(s.cancelAction),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(s.saveAction),
-          ),
-        ],
-      ),
+    final updated = await editMealEntry(
+      context,
+      repository: widget.repository,
+      entry: entry,
     );
-    if (saved != true || !mounted) return;
-    final parsedFoods = foods.text
-        .split(',')
-        .map((f) => f.trim())
-        .where((f) => f.isNotEmpty)
-        .toList();
-    if (parsedFoods.isEmpty) return;
-    final updated = MealEntry(
-      id: entry.id,
-      timestamp: entry.timestamp,
-      mealType: entry.mealType,
-      foods: parsedFoods,
-      glutenFree: entry.glutenFree,
-      ateOut: entry.ateOut,
-      notes: notes.text.trim(),
-      photoId: entry.photoId,
-    );
-    await widget.repository.updateMealEntry(updated);
-    if (!mounted) return;
+    if (updated == null || !mounted) return;
     setState(() {
       final i = _meals.indexWhere((e) => e.id == entry.id);
       if (i >= 0) _meals[i] = updated;
@@ -341,59 +144,12 @@ class _LogResultCardState extends State<LogResultCard> {
   }
 
   Future<void> _editPain(PainEntry entry) async {
-    final s = context.strings;
-    var level = entry.level;
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(s.logResultEditTitle),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.painLevelLine(entry.level),
-                  style: Theme.of(dialogContext).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (var i = 1; i <= 10; i++)
-                      ChoiceChip(
-                        label: Text('$i · ${s.painLevelLabel(i)}'),
-                        selected: level == i,
-                        onSelected: (_) => setDialogState(() => level = i),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(s.cancelAction),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(s.saveAction),
-            ),
-          ],
-        ),
-      ),
+    final updated = await editPainEntry(
+      context,
+      repository: widget.repository,
+      entry: entry,
     );
-    if (saved != true || !mounted) return;
-    final updated = PainEntry(
-      id: entry.id,
-      timestamp: entry.timestamp,
-      level: level,
-    );
-    await widget.repository.updatePainEntry(updated);
-    if (!mounted) return;
+    if (updated == null || !mounted) return;
     setState(() {
       final i = _pains.indexWhere((e) => e.id == entry.id);
       if (i >= 0) _pains[i] = updated;
@@ -401,72 +157,12 @@ class _LogResultCardState extends State<LogResultCard> {
   }
 
   Future<void> _editBristol(BristolEntry entry) async {
-    final s = context.strings;
-    var type = entry.type;
-    var color = entry.color;
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(s.logResultEditTitle),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.bristolTypeLine(entry.type, entry.color),
-                  style: Theme.of(dialogContext).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (var i = 1; i <= 7; i++)
-                      ChoiceChip(
-                        label: Text(s.bristolTypeLabel(i)),
-                        selected: type == i,
-                        onSelected: (_) => setDialogState(() => type = i),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  s.bristolColorTitle,
-                  style: Theme.of(dialogContext).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                StoolColorPicker(
-                  selected: color,
-                  onSelected: (picked) =>
-                      setDialogState(() => color = picked),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(s.cancelAction),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(s.saveAction),
-            ),
-          ],
-        ),
-      ),
+    final updated = await editBristolEntry(
+      context,
+      repository: widget.repository,
+      entry: entry,
     );
-    if (saved != true || !mounted) return;
-    final updated = BristolEntry(
-      id: entry.id,
-      timestamp: entry.timestamp,
-      type: type,
-      color: color,
-    );
-    await widget.repository.updateBristolEntry(updated);
-    if (!mounted) return;
+    if (updated == null || !mounted) return;
     setState(() {
       final i = _bristols.indexWhere((e) => e.id == entry.id);
       if (i >= 0) _bristols[i] = updated;

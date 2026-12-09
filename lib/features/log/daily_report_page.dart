@@ -11,6 +11,7 @@ import '../care/doctor_report_pdf_page.dart';
 import '../evidence/daily_report.dart';
 import '../evidence/doctor_report_pdf.dart';
 import '../evidence/report_language.dart';
+import 'log_entry_editor.dart';
 import 'log_hub_page.dart';
 import 'log_shared.dart';
 
@@ -23,6 +24,10 @@ import 'log_shared.dart';
 /// in the app), ready to print or hand to a clinician. This page
 /// supersedes the symptoms-only log report as the history view;
 /// that page's per-entry source derivation is reused here.
+/// Every row carries edit and remove actions (owner request,
+/// 2026-12-07: "need to be able to edit logs if mistake is
+/// made") using the same dialogs as the post-save result card;
+/// the page watches the repository, so a fix shows at once.
 class DailyReportPage extends StatefulWidget {
   const DailyReportPage({
     super.key,
@@ -157,6 +162,33 @@ class _DailyReportPageState extends State<DailyReportPage> {
           title: context.strings.dailyReportTitle,
         ),
       ),
+    );
+  }
+
+  Future<void> _remove(Future<void> Function() delete) async {
+    if (!await confirmRemoveEntry(context) || !mounted) return;
+    await delete();
+  }
+
+  Widget _actions({
+    required VoidCallback onEdit,
+    required Future<void> Function() delete,
+  }) {
+    final s = context.strings;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.edit_outlined),
+          tooltip: s.logResultEditTitle,
+          onPressed: onEdit,
+        ),
+        IconButton(
+          icon: const Icon(Icons.delete_outline),
+          tooltip: s.removeAction,
+          onPressed: () => _remove(delete),
+        ),
+      ],
     );
   }
 
@@ -303,6 +335,15 @@ class _DailyReportPageState extends State<DailyReportPage> {
                               '${_sourceLabel(s, entry)}'
                               '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}',
                             ),
+                            trailing: _actions(
+                              onEdit: () => editSymptomEntry(
+                                context,
+                                repository: widget.repository,
+                                entry: entry,
+                              ),
+                              delete: () =>
+                                  widget.repository.deleteSymptom(entry.id),
+                            ),
                           ),
                       ],
                       if (meds.isNotEmpty) ...[
@@ -320,6 +361,15 @@ class _DailyReportPageState extends State<DailyReportPage> {
                               '${entry.status == 'skipped' ? s.skippedChip : s.takenChip}'
                               '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}',
                             ),
+                            trailing: _actions(
+                              onEdit: () => editMedicationEntry(
+                                context,
+                                repository: widget.repository,
+                                entry: entry,
+                              ),
+                              delete: () => widget.repository
+                                  .deleteMedication(entry.id),
+                            ),
                           ),
                       ],
                       if (_dayMeals.isNotEmpty) ...[
@@ -332,6 +382,15 @@ class _DailyReportPageState extends State<DailyReportPage> {
                               '${formatLogTime(entry.timestamp)} · '
                               '${entry.foods.join(', ')}'
                               '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}',
+                            ),
+                            trailing: _actions(
+                              onEdit: () => editMealEntry(
+                                context,
+                                repository: widget.repository,
+                                entry: entry,
+                              ),
+                              delete: () =>
+                                  widget.repository.deleteMeal(entry.id),
                             ),
                           ),
                       ],
@@ -354,6 +413,15 @@ class _DailyReportPageState extends State<DailyReportPage> {
                               '${entry.position}'
                               '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}',
                             ),
+                            trailing: _actions(
+                              onEdit: () => editVitalsEntry(
+                                context,
+                                repository: widget.repository,
+                                entry: entry,
+                              ),
+                              delete: () =>
+                                  widget.repository.deleteVitals(entry.id),
+                            ),
                           ),
                       ],
                       if (_dayPains.isNotEmpty) ...[
@@ -365,6 +433,15 @@ class _DailyReportPageState extends State<DailyReportPage> {
                             subtitle: Text(
                               '${formatLogTime(entry.timestamp)} · '
                               '${s.painLevelDescription(entry.level)}',
+                            ),
+                            trailing: _actions(
+                              onEdit: () => editPainEntry(
+                                context,
+                                repository: widget.repository,
+                                entry: entry,
+                              ),
+                              delete: () =>
+                                  widget.repository.deletePain(entry.id),
                             ),
                           ),
                       ],
@@ -379,6 +456,15 @@ class _DailyReportPageState extends State<DailyReportPage> {
                             subtitle: Text(
                               '${formatLogTime(entry.timestamp)} · '
                               '${s.bristolTypeDescription(entry.type)}',
+                            ),
+                            trailing: _actions(
+                              onEdit: () => editBristolEntry(
+                                context,
+                                repository: widget.repository,
+                                entry: entry,
+                              ),
+                              delete: () =>
+                                  widget.repository.deleteBristol(entry.id),
                             ),
                           ),
                       ],

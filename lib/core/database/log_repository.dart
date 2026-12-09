@@ -433,6 +433,21 @@ class LogRepository {
   Future<void> deleteVitals(String id) =>
       (_db.delete(_db.vitalLogs)..where((t) => t.id.equals(id))).go();
 
+  /// Corrects a stored vitals entry in place (edit logs, owner
+  /// request 2026-12-07): same id and timestamp, new position,
+  /// readings, and notes. Vitals were the one entry type with no
+  /// update path — the daily report's editor calls this.
+  Future<void> updateVitalsEntry(VitalsEntry entry) =>
+      (_db.update(_db.vitalLogs)..where((t) => t.id.equals(entry.id))).write(
+        VitalLogsCompanion(
+          position: Value(entry.position),
+          heartRate: Value(entry.heartRate),
+          systolic: Value(entry.systolic),
+          diastolic: Value(entry.diastolic),
+          notes: Value(entry.notes),
+        ),
+      );
+
   VitalsEntry _vitalsFromRow(VitalLog row) => VitalsEntry(
     id: row.id,
     timestamp: row.timestamp,
