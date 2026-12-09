@@ -14,6 +14,7 @@ import '../../theme/zara_mirror.dart';
 import '../packs/condition_pack.dart';
 import '../voice/voice_text_field.dart';
 import 'daily_report_page.dart';
+import 'last_24_hours_card.dart';
 import 'log_flow.dart';
 import 'log_result_card.dart';
 import 'log_shared.dart';
@@ -506,6 +507,10 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(24, 24, 24, pageBottomInset(context, 24)),
         children: [
+          // What is already on the record (owner direction,
+          // 2026-12-09), before adding more.
+          Last24HoursCard(repository: widget.repository),
+          const SizedBox(height: 16),
           if (_guided) ...[
             const GuidedStepHeader(step: symptomLogStep),
             const SizedBox(height: 16),
@@ -585,8 +590,7 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
                   // can proceed. onSurfaceVariant is the theme's
                   // AA-verified secondary text color on paper.
                   // The enabled state is untouched.
-                  disabledForegroundColor:
-                      theme.colorScheme.onSurfaceVariant,
+                  disabledForegroundColor: theme.colorScheme.onSurfaceVariant,
                 ),
                 child: Text(s.addAction),
               ),

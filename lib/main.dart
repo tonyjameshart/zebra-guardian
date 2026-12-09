@@ -515,38 +515,36 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// Pushes [page] and refreshes the shell when it pops: the page may
   /// have logged, scanned, or changed a setting the shell displays.
   Future<void> _pushPage(Widget page) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => page),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => page));
     if (mounted) setState(() {});
   }
 
   Future<void> _openScan({String? initialBarcode}) async => _pushPage(
-        ScanPage(
-          repository: widget.repository,
-          initialBarcode: initialBarcode,
-        ),
-      );
+    ScanPage(repository: widget.repository, initialBarcode: initialBarcode),
+  );
 
   Future<void> _openProfile() async => _pushPage(
-        ProfilePage(
-          repository: widget.repository,
-          settingsRepository: widget.settingsRepository,
-          demoDataActive: widget.demoDataActive,
-          themeId: widget.themeId,
-          onThemeChanged: widget.onThemeChanged,
-          language: widget.language,
-          onLanguageChanged: widget.onLanguageChanged,
-        ),
-      );
+    ProfilePage(
+      repository: widget.repository,
+      settingsRepository: widget.settingsRepository,
+      demoDataActive: widget.demoDataActive,
+      themeId: widget.themeId,
+      onThemeChanged: widget.onThemeChanged,
+      language: widget.language,
+      onLanguageChanged: widget.onLanguageChanged,
+    ),
+  );
 
   Future<void> _openFlare() async =>
       _pushPage(FlareLogPage(repository: widget.repository));
 
   /// Today's direct voice entry (product/UX audit, 2026-12-04):
   /// straight to the voice log page, bypassing the Log hub.
-  Future<void> _openVoiceLog() async =>
-      _pushPage(QuickNotePage(repository: widget.repository));
+  Future<void> _openVoiceLog() async => _pushPage(
+    QuickNotePage(repository: widget.repository, autoStartVoice: true),
+  );
 
   /// The widget one-tap symptom entry (Novellia borrow,
   /// 2026-12-08): straight to the symptom log page, bypassing the

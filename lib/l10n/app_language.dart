@@ -402,6 +402,8 @@ class AppStrings {
     required this.careTeamBody,
     required this.careTeamEmpty,
     required this.appointmentsTitle,
+    required this.last24Title,
+    required this.last24Empty,
     required this.appointmentsEmpty,
     required this.addAppointmentAction,
     required this.appointmentTitleHint,
@@ -1141,6 +1143,8 @@ class AppStrings {
   final String careTeamBody;
   final String careTeamEmpty;
   final String appointmentsTitle;
+  final String last24Title;
+  final String last24Empty;
   final String appointmentsEmpty;
   final String addAppointmentAction;
   final String appointmentTitleHint;
@@ -2364,7 +2368,7 @@ class AppStrings {
     quickNoteFeelingWellChip: 'Feeling well',
     quickNoteMedWhichOne: 'Which medication?',
     quickNoteStartDictation: 'Tap to dictate',
-    quickNoteStopDictation: 'Listening… tap to stop',
+    quickNoteStopDictation: 'Listening… tap Stop when you are done',
     quickNoteVoiceUnavailable:
         'Voice input is not available right now. Typing works as usual.',
     quickNoteHeardNothing:
@@ -2572,6 +2576,8 @@ class AppStrings {
         'No care team saved yet. Tap Add provider, or import from '
         'MyChart to bring yours in.',
     appointmentsTitle: 'Appointments',
+    last24Title: 'Last 24 hours',
+    last24Empty: 'Nothing entered in the last 24 hours yet.',
     appointmentsEmpty: 'No appointments yet. Tap Add appointment.',
     addAppointmentAction: 'Add appointment',
     appointmentTitleHint: 'What is it for? (Echo, follow-up...)',
@@ -3345,7 +3351,7 @@ class AppStrings {
     quickNoteFeelingWellChip: 'Me siento bien',
     quickNoteMedWhichOne: '¿Cuál medicamento?',
     quickNoteStartDictation: 'Toca para dictar',
-    quickNoteStopDictation: 'Escuchando… toca para detener',
+    quickNoteStopDictation: 'Escuchando… toca Detener al terminar',
     quickNoteVoiceUnavailable:
         'La entrada por voz no está disponible ahora. '
         'Escribir funciona como siempre.',
@@ -3567,6 +3573,8 @@ class AppStrings {
         'Aún no hay equipo de cuidado guardado. Toca Agregar '
         'proveedor o importa de MyChart.',
     appointmentsTitle: 'Citas',
+    last24Title: 'Últimas 24 horas',
+    last24Empty: 'Aún no hay nada registrado en las últimas 24 horas.',
     appointmentsEmpty: 'Aún no hay citas. Toca Agregar cita.',
     addAppointmentAction: 'Agregar cita',
     appointmentTitleHint: '¿Para qué es? (ecocardiograma, control...)',

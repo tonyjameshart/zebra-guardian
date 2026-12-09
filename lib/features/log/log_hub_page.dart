@@ -68,7 +68,8 @@ class _LogHubPageState extends State<LogHubPage> {
   void _openQuickNote() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => QuickNotePage(repository: widget.repository),
+        builder: (_) =>
+            QuickNotePage(repository: widget.repository, autoStartVoice: true),
       ),
     );
   }
@@ -154,10 +155,8 @@ class _LogHubPageState extends State<LogHubPage> {
             title: Text(s.painAction),
             subtitle: Text(s.painHubHint),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => showPainScaleSheet(
-              context,
-              repository: widget.repository,
-            ),
+            onTap: () =>
+                showPainScaleSheet(context, repository: widget.repository),
           ),
         ),
         const SizedBox(height: 12),
@@ -167,10 +166,8 @@ class _LogHubPageState extends State<LogHubPage> {
             title: Text(s.bristolAction),
             subtitle: Text(s.bristolHubHint),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => showBristolScaleSheet(
-              context,
-              repository: widget.repository,
-            ),
+            onTap: () =>
+                showBristolScaleSheet(context, repository: widget.repository),
           ),
         ),
         // Episodes (Yao Stripe, Q12.3): not a log type, so like

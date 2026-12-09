@@ -34,9 +34,15 @@ abstract class SpeechInputService {
   /// when the session ends. Returns false when the session could not
   /// be started (recognition unavailable); the caller should then
   /// leave the field as a normal keyboard field.
+  /// With [continuous] (owner direction, 2026-12-09) the session
+  /// keeps listening across pauses — the recognizer is restarted
+  /// behind the scenes and [onResult] delivers the cumulative
+  /// text — until [stop] is pressed. Without it, one utterance
+  /// ends the session as before.
   Future<bool> start({
     required SpeechResultCallback onResult,
     required SpeechSessionEndCallback onSessionEnd,
+    bool continuous = false,
   });
 
   /// Stops the active session, keeping the words recognized so far.
@@ -90,6 +96,16 @@ class PluginSpeechInputService implements SpeechInputService {
   /// The session now stays open briefly so the final words land.
   Timer? _endGrace;
 
+  /// Continuous dictation state (owner direction, 2026-12-09):
+  /// keep listening until stop is pressed. Finalized segments
+  /// accumulate in [_committedText]; each recognizer restart
+  /// begins a fresh segment appended after it.
+  bool _continuous = false;
+  bool _userStopped = false;
+  bool _onDeviceUsed = true;
+  String _committedText = '';
+  int _wordlessFailures = 0;
+
   /// Recognition locale from the app language; null uses the
   /// device's default locale.
   String? _localeId;
@@ -135,6 +151,7 @@ class PluginSpeechInputService implements SpeechInputService {
   Future<bool> start({
     required SpeechResultCallback onResult,
     required SpeechSessionEndCallback onSessionEnd,
+    bool continuous = false,
   }) async {
     if (!await initialize()) return false;
     if (_listening) {
@@ -151,20 +168,39 @@ class PluginSpeechInputService implements SpeechInputService {
     _onSessionEnd = onSessionEnd;
     _sessionGotWords = false;
     _sessionRetriedOnline = false;
+    _continuous = continuous;
+    _userStopped = false;
+    _committedText = '';
+    _wordlessFailures = 0;
     return _listen(onDevice: true);
   }
 
   Future<bool> _listen({required bool onDevice}) async {
+    _onDeviceUsed = onDevice;
     try {
       await _plugin.listen(
         onResult: (result) {
-          if (result.recognizedWords.isNotEmpty) _sessionGotWords = true;
-          _onResult?.call(result.recognizedWords, result.finalResult);
+          if (result.recognizedWords.isNotEmpty) {
+            _sessionGotWords = true;
+            _wordlessFailures = 0;
+          }
+          final segment = result.recognizedWords.trim();
+          final cumulative = [
+            if (_committedText.isNotEmpty) _committedText,
+            if (segment.isNotEmpty) segment,
+          ].join(' ');
+          _onResult?.call(cumulative, result.finalResult);
           if (result.finalResult) {
-            // The words are in; no need to wait out the grace.
-            _endGrace?.cancel();
-            _endGrace = null;
-            if (!_listening) _endSession(notify: true);
+            if (_continuous && !_userStopped) {
+              // Bank the finished segment; the done status that
+              // follows restarts the recognizer for the next one.
+              _committedText = cumulative;
+            } else {
+              // The words are in; no need to wait out the grace.
+              _endGrace?.cancel();
+              _endGrace = null;
+              if (!_listening) _endSession(notify: true);
+            }
           }
         },
         listenOptions: SpeechListenOptions(
@@ -173,8 +209,15 @@ class PluginSpeechInputService implements SpeechInputService {
           localeId: _localeId,
           partialResults: true,
           cancelOnError: false,
-          listenFor: const Duration(minutes: 1),
-          pauseFor: const Duration(seconds: 3),
+          // Continuous sessions run long and tolerate pauses;
+          // the restart loop covers recognizers that still end
+          // on their own schedule.
+          listenFor: _continuous
+              ? const Duration(minutes: 10)
+              : const Duration(minutes: 1),
+          pauseFor: _continuous
+              ? const Duration(seconds: 10)
+              : const Duration(seconds: 3),
         ),
       );
       _listening = true;
@@ -185,9 +228,35 @@ class PluginSpeechInputService implements SpeechInputService {
     }
   }
 
+  /// Restart the recognizer for the next segment of a continuous
+  /// session. Gives up after repeated wordless failures so a
+  /// broken recognizer cannot loop forever draining battery.
+  Future<void> _restartContinuous() async {
+    if (!_continuous || _userStopped) {
+      await _endSession(notify: true);
+      return;
+    }
+    if (!_sessionGotWords) {
+      _wordlessFailures++;
+      if (_wordlessFailures > 8) {
+        await _endSession(notify: true);
+        return;
+      }
+    }
+    try {
+      await _plugin.stop();
+    } catch (_) {}
+    if (_userStopped) {
+      await _endSession(notify: true);
+      return;
+    }
+    await _listen(onDevice: _onDeviceUsed);
+  }
+
   @override
   Future<void> stop() async {
-    if (!_listening) return;
+    _userStopped = true;
+    if (!_listening && _onSessionEnd == null) return;
     try {
       await _plugin.stop();
     } catch (_) {
@@ -204,7 +273,11 @@ class PluginSpeechInputService implements SpeechInputService {
       _endGrace?.cancel();
       _endGrace = Timer(const Duration(milliseconds: 900), () {
         _endGrace = null;
-        _endSession(notify: true);
+        if (_continuous && !_userStopped) {
+          _restartContinuous().ignore();
+        } else {
+          _endSession(notify: true);
+        }
       });
     }
   }
@@ -226,6 +299,10 @@ class PluginSpeechInputService implements SpeechInputService {
       }().ignore();
       return;
     }
+    if (_continuous && !_userStopped) {
+      _restartContinuous().ignore();
+      return;
+    }
     _endSession(notify: true);
   }
 
@@ -234,6 +311,7 @@ class PluginSpeechInputService implements SpeechInputService {
     _endGrace?.cancel();
     _endGrace = null;
     _listening = false;
+    _continuous = false;
     final end = _onSessionEnd;
     _onResult = null;
     _onSessionEnd = null;

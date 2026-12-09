@@ -24,6 +24,7 @@ class FakeSpeechService implements SpeechInputService {
   Future<bool> start({
     required SpeechResultCallback onResult,
     required SpeechSessionEndCallback onSessionEnd,
+  bool continuous = false,
   }) async {
     if (!available) return false;
     startCalls++;

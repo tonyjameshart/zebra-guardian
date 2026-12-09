@@ -99,9 +99,19 @@ class _SymptomChipState {
 ///   review notice and the save-as-written offer, never silently
 ///   dropped.
 class QuickNotePage extends StatefulWidget {
-  const QuickNotePage({super.key, required this.repository, this.service});
+  const QuickNotePage({
+    super.key,
+    required this.repository,
+    this.service,
+    this.autoStartVoice = false,
+  });
 
   final LogRepository repository;
+
+  /// Open already listening (owner direction, 2026-12-09): the
+  /// voice log button lands here with dictation running, and it
+  /// keeps listening until the stop button is pressed.
+  final bool autoStartVoice;
 
   /// Test hook: the speech service to check for a Spanish
   /// recognizer. Defaults to the shared plugin-backed service.
@@ -221,6 +231,13 @@ class _QuickNotePageState extends State<QuickNotePage> {
     });
     // A name the user types or edits themselves ends the
     // auto-fill: the matcher only ever touches its own fill.
+    if (widget.autoStartVoice) {
+      // After the first frame, so the listening state is what
+      // the user sees the page open with.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_listening) _toggleVoice();
+      });
+    }
     _medNameController.addListener(() {
       if (_autoMedName != null &&
           _medNameController.text.trim() != _autoMedName) {
@@ -251,9 +268,9 @@ class _QuickNotePageState extends State<QuickNotePage> {
   }
 
   /// The large voice toggle: start or stop dictation. Starting
-  /// streams partial results into the transcription field live;
-  /// the session also ends on its own when the recognizer times
-  /// out a pause, which _voiceSessionEnded reflects in the button.
+  /// streams partial results into the transcription field live
+  /// and keeps listening across pauses; only pressing stop (or
+  /// leaving the page) ends the session.
   Future<void> _toggleVoice() async {
     if (_listening) {
       await _service.stop();
@@ -267,6 +284,9 @@ class _QuickNotePageState extends State<QuickNotePage> {
     final started = await _service.start(
       onResult: _applyVoiceResult,
       onSessionEnd: _voiceSessionEnded,
+      // Keep listening across pauses until stop is pressed
+      // (owner direction, 2026-12-09).
+      continuous: true,
     );
     if (!mounted) return;
     if (started) {

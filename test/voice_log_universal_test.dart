@@ -27,6 +27,7 @@ class FakeSpeechService implements SpeechInputService {
   Future<bool> start({
     required SpeechResultCallback onResult,
     required SpeechSessionEndCallback onSessionEnd,
+  bool continuous = false,
   }) async {
     listening = true;
     _onResult = onResult;
@@ -214,7 +215,7 @@ void main() {
       await tester.tap(find.text('Tap to dictate'));
       await tester.pumpAndSettle();
       expect(fake.listening, isTrue);
-      expect(find.text('Listening… tap to stop'), findsOneWidget);
+      expect(find.text('Listening… tap Stop when you are done'), findsOneWidget);
       // Dictated words land in the front-and-center field and
       // parse live into the confirmation below it.
       fake.say('heartburn');
@@ -222,7 +223,7 @@ void main() {
       expect(find.widgetWithText(TextField, 'heartburn'), findsOneWidget);
       expect(find.textContaining('Acid reflux'), findsWidgets);
       // The same toggle stops the session.
-      await tester.tap(find.text('Listening… tap to stop'));
+      await tester.tap(find.text('Listening… tap Stop when you are done'));
       await tester.pumpAndSettle();
       expect(fake.listening, isFalse);
       await unmount(tester);

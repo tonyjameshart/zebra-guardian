@@ -20,11 +20,17 @@ class FakeSpeechService implements SpeechInputService {
   @override
   Future<bool> initialize() async => true;
 
+  bool lastContinuous = false;
+
   @override
   Future<bool> start({
     required SpeechResultCallback onResult,
     required SpeechSessionEndCallback onSessionEnd,
-  }) async => false;
+    bool continuous = false,
+  }) async {
+    lastContinuous = continuous;
+    return false;
+  }
 
   @override
   Future<void> stop() async {}

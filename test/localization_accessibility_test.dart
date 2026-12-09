@@ -150,7 +150,30 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'hinch');
     await tester.pumpAndSettle();
     expect(find.text('Hinchazón'), findsOneWidget);
+    // The last-24-hours card (2026-12-09) pushes the results
+    // down; bring the chip fully on screen before tapping.
+    await tester.ensureVisible(find.text('Hinchazón'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Hinchazón'));
+    await tester.pumpAndSettle();
+    // Stepped jump: ListView children below the fold are not
+    // built until scrolled to, and scrollUntilVisible is flaky
+    // reaching them under suite load.
+    final scrollPosition = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    for (
+      var offset = 0.0;
+      offset <= scrollPosition.maxScrollExtent &&
+          find
+              .byKey(const ValueKey('selected-symptom-Bloating'))
+              .evaluate()
+              .isEmpty;
+      offset += 300
+    ) {
+      scrollPosition.jumpTo(offset);
+      await tester.pump();
+    }
     await tester.pumpAndSettle();
     // Probe: the pick must be in the to-log list before saving.
     expect(
