@@ -274,7 +274,10 @@ class _LogResultCardState extends State<LogResultCard> {
                       detail:
                           '${formatLogTime(entry.timestamp)} · '
                           '${symptomSeverityLine(s, entry)}'
-                          '${entry.notes.isEmpty ? '' : ' · ${entry.notes}'}',
+                          // Notes (the full Factors list) on their
+                          // own line so severity can never read
+                          // as a factor count (2026-12-09).
+                          '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}',
                       onEdit: () => _editSymptom(entry),
                       onRemove: () => _remove(
                         delete: () => widget.repository.deleteSymptom(entry.id),
@@ -324,8 +327,7 @@ class _LogResultCardState extends State<LogResultCard> {
                       onEdit: () => _editPain(entry),
                       onRemove: () => _remove(
                         delete: () => widget.repository.deletePain(entry.id),
-                        drop: () =>
-                            _pains.removeWhere((e) => e.id == entry.id),
+                        drop: () => _pains.removeWhere((e) => e.id == entry.id),
                       ),
                     ),
                   for (final entry in _bristols)
@@ -337,11 +339,9 @@ class _LogResultCardState extends State<LogResultCard> {
                           '${s.bristolTypeDescription(entry.type)}',
                       onEdit: () => _editBristol(entry),
                       onRemove: () => _remove(
-                        delete: () =>
-                            widget.repository.deleteBristol(entry.id),
-                        drop: () => _bristols.removeWhere(
-                          (e) => e.id == entry.id,
-                        ),
+                        delete: () => widget.repository.deleteBristol(entry.id),
+                        drop: () =>
+                            _bristols.removeWhere((e) => e.id == entry.id),
                       ),
                     ),
                 ],

@@ -1569,8 +1569,10 @@ class AppStrings {
 
   String oneDayGlutenFree() => isSpanish ? '1 día sin gluten' : '1 day GF';
 
+  // Slash form, never "4 of 5": next to a Factors list that
+  // read as "4 of 5 factors" (owner report, 2026-12-09).
   String severityOf(int severity) =>
-      isSpanish ? 'gravedad $severity de 5' : 'severity $severity of 5';
+      isSpanish ? 'gravedad $severity/5' : 'severity $severity/5';
 
   String severityWord(int severity) =>
       severityWords[(severity - 1).clamp(0, severityWords.length - 1)];
