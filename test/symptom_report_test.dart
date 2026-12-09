@@ -212,8 +212,8 @@ void main() {
     // The feeling-well entry shows its localized label, its
     // severity-0 line with the "None" word, and its source.
     expect(find.text('Feeling well — no symptoms'), findsOneWidget);
-    expect(find.textContaining('severity 3 of 5'), findsOneWidget);
-    expect(find.textContaining('severity 0 of 5'), findsOneWidget);
+    expect(find.textContaining('severity 3/5'), findsOneWidget);
+    expect(find.textContaining('severity 0/5'), findsOneWidget);
     expect(find.textContaining('None'), findsWidgets);
     expect(find.textContaining('Symptom log'), findsWidgets);
     expect(find.textContaining('Check-in'), findsWidgets);
@@ -256,7 +256,7 @@ void main() {
     expect(find.text('Log result'), findsOneWidget);
     expect(find.text('Headache'), findsOneWidget);
     expect(find.textContaining('2:30 PM'), findsOneWidget);
-    expect(find.textContaining('severity 3 of 5'), findsOneWidget);
+    expect(find.textContaining('severity 3/5'), findsOneWidget);
     expect(find.textContaining('After lunch'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Done'));

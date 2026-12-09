@@ -63,7 +63,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await settleStreams(tester);
 
-    expect(find.textContaining('severity 5 of 5'), findsOneWidget);
+    expect(find.textContaining('severity 5/5'), findsOneWidget);
     final stored = await repo.symptoms();
     expect(stored.single.severity, 5);
     await unmount(tester);

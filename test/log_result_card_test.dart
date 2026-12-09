@@ -76,7 +76,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Acid reflux'), findsOneWidget);
-    expect(find.textContaining('severity 3 of 5'), findsOneWidget);
+    expect(find.textContaining('severity 3/5'), findsOneWidget);
     expect(find.text('Vitamin D3'), findsOneWidget);
     expect(find.textContaining('Taken'), findsWidgets);
     // The meal row sits below the fold of the card's list.
@@ -108,7 +108,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('severity 5 of 5'), findsOneWidget);
+    expect(find.textContaining('severity 5/5'), findsOneWidget);
     final stored = await repo.symptoms();
     expect(stored.single.severity, 5);
     await unmount(tester);
