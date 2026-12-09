@@ -313,6 +313,8 @@ class _QuickNotePageState extends State<QuickNotePage> {
     final heardNothing =
         _listening && _noteController.text.trim() == _voicePrefix.trim();
     setState(() => _listening = false);
+    // All words are in: parse the full transcript now.
+    _onNoteChanged();
     // A session that produced no words must say so — silence
     // reads as "the app ignored me" (owner report, 2026-12-09).
     if (heardNothing) {
@@ -355,10 +357,14 @@ class _QuickNotePageState extends State<QuickNotePage> {
   bool get _canSave =>
       _hasAnythingToSave || _noteController.text.trim().isNotEmpty;
 
-  /// Live parse: runs on every text change, but the page rebuilds
-  /// only when the derived chip state actually changes, so typing
-  /// does not rebuild the form per character (v17 keystroke rule).
+  /// Parse: runs on every typed text change, but NOT while voice
+  /// is listening — owner direction, 2026-12-09: recognize all
+  /// the words first, then parse the whole transcript once when
+  /// stop is pressed. Parsing partials mid-sentence misread
+  /// half-heard words. The page rebuilds only when the derived
+  /// chip state actually changes (v17 keystroke rule).
   void _onNoteChanged() {
+    if (_listening) return;
     final result = ConversationalCaptureParser.parse(_noteController.text);
     final parsedNames = result.symptoms.map((s) => s.name).toSet();
     _removedSymptoms.removeWhere((name) => !parsedNames.contains(name));

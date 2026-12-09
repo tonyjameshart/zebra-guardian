@@ -216,16 +216,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(fake.listening, isTrue);
       expect(find.text('Listening… tap Stop when you are done'), findsOneWidget);
-      // Dictated words land in the front-and-center field and
-      // parse live into the confirmation below it.
+      // Dictated words land in the front-and-center field.
+      // Parsing waits for stop (owner direction, 2026-12-09:
+      // recognize all words, then parse).
       fake.say('heartburn');
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, 'heartburn'), findsOneWidget);
-      expect(find.textContaining('Acid reflux'), findsWidgets);
-      // The same toggle stops the session.
+      expect(find.textContaining('Acid reflux'), findsNothing);
+      // The same toggle stops the session, and the full
+      // transcript parses at once.
       await tester.tap(find.text('Listening… tap Stop when you are done'));
       await tester.pumpAndSettle();
       expect(fake.listening, isFalse);
+      expect(find.textContaining('Acid reflux'), findsWidgets);
       await unmount(tester);
     });
 

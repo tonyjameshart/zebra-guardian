@@ -104,6 +104,12 @@ class PluginSpeechInputService implements SpeechInputService {
   bool _userStopped = false;
   bool _onDeviceUsed = true;
   String _committedText = '';
+
+  /// Latest words of the current segment, final or not. If the
+  /// recognizer ends a segment without a final result, these
+  /// words are banked instead of lost — every recognized word
+  /// reaches the transcript (owner direction, 2026-12-09).
+  String _segmentText = '';
   int _wordlessFailures = 0;
 
   /// Recognition locale from the app language; null uses the
@@ -171,6 +177,7 @@ class PluginSpeechInputService implements SpeechInputService {
     _continuous = continuous;
     _userStopped = false;
     _committedText = '';
+    _segmentText = '';
     _wordlessFailures = 0;
     return _listen(onDevice: true);
   }
@@ -185,6 +192,7 @@ class PluginSpeechInputService implements SpeechInputService {
             _wordlessFailures = 0;
           }
           final segment = result.recognizedWords.trim();
+          if (segment.isNotEmpty) _segmentText = segment;
           final cumulative = [
             if (_committedText.isNotEmpty) _committedText,
             if (segment.isNotEmpty) segment,
@@ -195,6 +203,7 @@ class PluginSpeechInputService implements SpeechInputService {
               // Bank the finished segment; the done status that
               // follows restarts the recognizer for the next one.
               _committedText = cumulative;
+              _segmentText = '';
             } else {
               // The words are in; no need to wait out the grace.
               _endGrace?.cancel();
@@ -232,6 +241,16 @@ class PluginSpeechInputService implements SpeechInputService {
   /// session. Gives up after repeated wordless failures so a
   /// broken recognizer cannot loop forever draining battery.
   Future<void> _restartContinuous() async {
+    // Bank any unfinalized words before restarting so nothing
+    // recognized is dropped between segments.
+    if (_segmentText.isNotEmpty) {
+      _committedText = [
+        if (_committedText.isNotEmpty) _committedText,
+        _segmentText,
+      ].join(' ');
+      _segmentText = '';
+      _onResult?.call(_committedText, false);
+    }
     if (!_continuous || _userStopped) {
       await _endSession(notify: true);
       return;

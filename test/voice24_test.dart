@@ -16,6 +16,8 @@ import 'package:zebra_guardian/theme.dart';
 class _RecordingFake implements SpeechInputService {
   bool started = false;
   bool continuous = false;
+  SpeechResultCallback? onResult;
+  SpeechSessionEndCallback? onSessionEnd;
 
   @override
   bool get isListening => started;
@@ -31,11 +33,16 @@ class _RecordingFake implements SpeechInputService {
   }) async {
     started = true;
     this.continuous = continuous;
+    this.onResult = onResult;
+    this.onSessionEnd = onSessionEnd;
     return true;
   }
 
   @override
-  Future<void> stop() async => started = false;
+  Future<void> stop() async {
+    started = false;
+    onSessionEnd?.call();
+  }
 
   @override
   void setLocaleId(String? localeId) {}
@@ -75,6 +82,46 @@ void main() {
     expect(fake.continuous, isTrue);
     expect(find.textContaining('tap Stop'), findsOneWidget);
 
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('voice words parse only after stop, all words first', (
+    tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repository = LogRepository(db);
+    addTearDown(db.close);
+    final fake = _RecordingFake();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.data(AppThemeId.cuteSoft, Brightness.light),
+        home: AppStringsScope(
+          language: AppLanguage.english,
+          child: Scaffold(
+            body: QuickNotePage(
+              repository: repository,
+              service: fake,
+              autoStartVoice: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // Words stream in while listening: transcript shows, but
+    // nothing is parsed yet.
+    fake.onResult?.call('I have a headache', false);
+    await tester.pump();
+    expect(find.textContaining('headache'), findsWidgets);
+    fake.onResult?.call('I have a headache and nausea', false);
+    await tester.pump();
+    // Stop: the full transcript parses at once.
+    await fake.stop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('nausea'), findsWidgets);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 100));
   });
