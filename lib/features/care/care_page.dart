@@ -13,7 +13,6 @@ import '../../core/patterns/pattern_detector.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../billing/entitlement.dart';
-import '../billing/plus_page.dart';
 import '../demo/celiac_resources.dart';
 import '../demo/demo_config.dart';
 import '../evidence/doctor_report.dart';
@@ -46,13 +45,6 @@ enum _ReportWindow {
     _ReportWindow.days14 => 14,
   };
 }
-
-EvidenceExportKind _kindFor(_ExportFormat format) => switch (format) {
-  _ExportFormat.doctorReport => EvidenceExportKind.doctorReport,
-  _ExportFormat.fhirJson => EvidenceExportKind.fhir,
-  _ExportFormat.researchCsv => EvidenceExportKind.researchCsv,
-  _ExportFormat.dataQuality => EvidenceExportKind.dataQuality,
-};
 
 /// Care: the care team evidence layer. Generates the Doctor Report or
 /// FHIR R4 JSON export from the local store completely on-device.
@@ -93,7 +85,6 @@ class _CarePageState extends State<CarePage> {
   _ExportFormat _format = _ExportFormat.doctorReport;
   String? _output;
   bool _busy = false;
-  Entitlement _entitlement = const Entitlement();
 
   /// The per-report language choice; null means "follow the app
   /// language", resolved at build time.
@@ -113,7 +104,6 @@ class _CarePageState extends State<CarePage> {
   /// real store even when this page is showing demo data.
   LogRepository get _settings => widget.settingsRepository ?? widget.repository;
 
-  StreamSubscription<String?>? _tierSub;
   StreamSubscription<String?>? _demoEnabledSub;
   StreamSubscription<String?>? _demoTierSub;
   PackDemoState _demoState = const PackDemoState();
@@ -145,12 +135,6 @@ class _CarePageState extends State<CarePage> {
         setState(() => _activePackIds = set.packIds);
       });
     });
-    _tierSub = _settings.watchSetting(kEntitlementTierKey).listen((tier) {
-      if (!mounted) return;
-      setState(() {
-        _entitlement = Entitlement(tier: EntitlementTier.fromStorage(tier));
-      });
-    });
     _demoEnabledSub = _settings.watchSetting(kDemoModeEnabledKey).listen((v) {
       if (!mounted) return;
       setState(() {
@@ -168,25 +152,16 @@ class _CarePageState extends State<CarePage> {
   @override
   void dispose() {
     _profileSub?.cancel();
-    _tierSub?.cancel();
     _demoEnabledSub?.cancel();
     _demoTierSub?.cancel();
     super.dispose();
   }
-
-  bool get _formatLocked =>
-      !canUseExportWithDemo(_entitlement, _kindFor(_format), demo: _demoState);
 
   ReportLanguage get _effectiveReportLanguage =>
       _reportLanguage ??
       (context.appLanguage == AppLanguage.spanish
           ? ReportLanguage.spanish
           : ReportLanguage.english);
-
-  // The entitlement watcher in initState picks up any purchase made on
-  // the Plus page; nothing to re-read here.
-  Future<void> _openPlus() =>
-      PlusPage.open(context, settings: _settings, demoState: _demoState);
 
   List<SymptomEntry> _lastSymptoms = const [];
   List<MealEntry> _lastMeals = const [];
@@ -265,10 +240,6 @@ class _CarePageState extends State<CarePage> {
   }
 
   Future<void> _buildExport() async {
-    if (_formatLocked) {
-      await _openPlus();
-      return;
-    }
     setState(() => _busy = true);
     final symptoms = await widget.repository.symptoms();
     final meals = await widget.repository.meals();
@@ -636,39 +607,13 @@ class _CarePageState extends State<CarePage> {
             ),
         ],
         const SizedBox(height: AppSpacing.md),
-        if (_formatLocked)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(s.plusLockedBody),
-                  if (_demoState.enabled) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(s.careDemoTierHint),
-                  ],
-                  const SizedBox(height: AppSpacing.sm),
-                  FilledButton.icon(
-                    onPressed: _openPlus,
-                    icon: const Icon(Icons.lock_open_outlined),
-                    label: Text(s.seePlusAction),
-                  ),
-                ],
-              ),
-            ),
-          ),
         Row(
           children: [
             Expanded(
               child: FilledButton.icon(
                 onPressed: _busy ? null : _buildExport,
                 icon: const Icon(Icons.auto_awesome),
-                label: Text(
-                  _formatLocked
-                      ? s.unlockExportAction(_formatLabel(s))
-                      : s.buildExportAction(_formatLabel(s)),
-                ),
+                label: Text(s.buildExportAction(_formatLabel(s))),
               ),
             ),
             if (_output != null) ...[

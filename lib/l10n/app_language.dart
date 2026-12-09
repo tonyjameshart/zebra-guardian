@@ -2947,7 +2947,7 @@ class AppStrings {
     chipPlusLabel: 'Plus',
     demoModeTitle: 'Demo mode',
     demoModeBody:
-        'Preview any condition pack on this device without buying Plus. Turn demo mode on, then switch on the packs you want to try, one or several at a time. Demo access is labeled DEMO, stays on this device, and never changes your purchases.',
+        'Preview any condition pack on this device. Turn demo mode on, then switch on the packs you want to try, one or several at a time. Demo access is labeled DEMO and stays on this device.',
     demoModeSwitchLabel: 'Enable demo mode',
     chipDemoLabel: 'DEMO',
     demoClearAllLabel: 'Clear all demo packs',
@@ -3959,7 +3959,7 @@ class AppStrings {
     chipPlusLabel: 'Plus',
     demoModeTitle: 'Modo de demostración',
     demoModeBody:
-        'Prueba cualquier paquete de condiciones en este dispositivo sin comprar Plus. Activa el modo de demostración y luego activa los paquetes que quieras probar, uno o varios a la vez. El acceso de demostración lleva la marca DEMO, se queda en este dispositivo y nunca cambia tus compras.',
+        'Prueba cualquier paquete de condiciones en este dispositivo. Activa el modo de demostración y luego activa los paquetes que quieras probar, uno o varios a la vez. El acceso de demostración lleva la marca DEMO y se queda en este dispositivo.',
     demoModeSwitchLabel: 'Activar el modo de demostración',
     chipDemoLabel: 'DEMO',
     demoClearAllLabel: 'Quitar todos los paquetes de demostración',

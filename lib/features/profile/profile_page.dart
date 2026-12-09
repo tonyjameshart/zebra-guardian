@@ -7,7 +7,6 @@ import '../../core/models/allergy_profile.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../billing/entitlement.dart';
-import '../billing/plus_page.dart';
 import '../care/backup_section.dart';
 import '../demo/pack_demo_data.dart';
 import '../import/universal_import_page.dart';
@@ -70,14 +69,12 @@ class _ProfilePageState extends State<ProfilePage> {
 
   AllergyProfile? _profile;
   StreamSubscription<AllergyProfile>? _sub;
-  StreamSubscription<String?>? _tierSub;
   StreamSubscription<String?>? _guidedSub;
   final TextEditingController _customController = TextEditingController();
   final TextEditingController _nameController = TextEditingController();
   StreamSubscription<String?>? _nameSub;
   bool _saving = false;
   bool _guidedMode = false;
-  Entitlement _entitlement = const Entitlement();
   bool _demoEnabled = false;
   Set<String> _demoPackIds = const {};
   DemoTier _demoTier = DemoTier.none;
@@ -95,16 +92,6 @@ class _ProfilePageState extends State<ProfilePage> {
     tier: _demoTier,
   );
 
-  String _demoTierLabel(AppStrings s, DemoTier tier) => switch (tier) {
-    DemoTier.none => s.demoTierNoneLabel,
-    DemoTier.plus => const Entitlement(
-      tier: EntitlementTier.plus,
-    ).labelFor(s.isSpanish),
-    DemoTier.lifetime => const Entitlement(
-      tier: EntitlementTier.lifetime,
-    ).labelFor(s.isSpanish),
-  };
-
   @override
   void initState() {
     super.initState();
@@ -120,13 +107,6 @@ class _ProfilePageState extends State<ProfilePage> {
       if (mounted) {
         setState(() => _profile = p);
         unawaited(_loadActivePackIds(p));
-      }
-    });
-    _tierSub = _settings.watchSetting(kEntitlementTierKey).listen((tier) {
-      if (mounted) {
-        setState(() {
-          _entitlement = Entitlement(tier: EntitlementTier.fromStorage(tier));
-        });
       }
     });
     _demoEnabledSub = _settings.watchSetting(kDemoModeEnabledKey).listen((v) {
@@ -154,9 +134,6 @@ class _ProfilePageState extends State<ProfilePage> {
       if (mounted) setState(() => _yaoAutoGroup = v == 'true');
     });
   }
-
-  Future<void> _openPlus() =>
-      PlusPage.open(context, settings: _settings, demoState: _demoState);
 
   /// The universal import, opened from the Import records tile
   /// below: portal PDFs, pill bottles, pharmacy sheets, and care
@@ -215,19 +192,6 @@ class _ProfilePageState extends State<ProfilePage> {
       );
       return;
     }
-    if (on &&
-        !canTogglePackOn(
-          _entitlement,
-          packId: pack.id,
-          activePackIds: current,
-          demo: _demoState,
-        )) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.strings.packPartOfPlusSnack)),
-      );
-      unawaited(_openPlus());
-      return;
-    }
     final next = ActivePackSet(packIds: current).withPackToggled(pack.id, on);
     setState(() => _activePackIds = next.packIds);
     await _settings.setActivePackSet(next);
@@ -244,7 +208,6 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void dispose() {
     _sub?.cancel();
-    _tierSub?.cancel();
     _demoEnabledSub?.cancel();
     _demoPacksSub?.cancel();
     _demoTierSub?.cancel();
@@ -323,11 +286,6 @@ class _ProfilePageState extends State<ProfilePage> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(s.demoResetDoneSnack)));
-  }
-
-  Future<void> _setDemoTier(DemoTier tier) async {
-    setState(() => _demoTier = tier);
-    await _settings.setSetting(kDemoTierKey, tier.storageKey);
   }
 
   Future<void> _save(AllergyProfile profile) async {
@@ -410,74 +368,6 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          // Plus paywall card (design): terracotta, with the two
-          // price pills from the product plan and Restore Purchases
-          // under it. Gating is unchanged; the card opens the
-          // existing Plus page, where buying and restoring live.
-          Card(
-            color: context.tokens.terracotta,
-            child: InkWell(
-              onTap: _openPlus,
-              borderRadius: BorderRadius.circular(context.tokens.cardRadius),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.workspace_premium_outlined,
-                          color: context.tokens.onTerracotta,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        // Expanded so the title wraps inside the
-                        // card at 200 percent text instead of
-                        // overflowing the row (2026-11-09).
-                        Expanded(
-                          child: Text(
-                            s.plusTitle,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: context.tokens.onTerracotta,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      _entitlement.isPlus
-                          ? s.plusCardActive(_entitlement.labelFor(s.isSpanish))
-                          : s.plusCardBody,
-                      style: TextStyle(color: context.tokens.onTerracotta),
-                    ),
-                    if (!_entitlement.isPlus) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      // A Wrap, not a Row (accessibility pass
-                      // 2026-11-09): the two intrinsic-width pills
-                      // overflowed the card at 200 percent text.
-                      // Same pills, allowed to stack.
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.sm,
-                        children: [
-                          _pricePill(context, s.priceYearlyLabel),
-                          _pricePill(context, s.priceLifetimeLabel),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Center(
-            child: TextButton(
-              onPressed: _openPlus,
-              child: Text(s.restorePurchases),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
           Text(s.conditionPacksTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
           Text(s.conditionPacksBody),
@@ -524,33 +414,6 @@ class _ProfilePageState extends State<ProfilePage> {
             Card(
               child: Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      AppSpacing.md,
-                      AppSpacing.md,
-                      AppSpacing.xs,
-                    ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        s.demoTierTitle,
-                        style: theme.textTheme.titleSmall,
-                      ),
-                    ),
-                  ),
-                  for (final tier in DemoTier.values)
-                    ListTile(
-                      leading: Icon(
-                        _demoTier == tier
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_unchecked,
-                      ),
-                      title: Text(_demoTierLabel(s, tier)),
-                      selected: _demoTier == tier,
-                      onTap: () => _setDemoTier(tier),
-                    ),
-                  const Divider(height: 1),
                   for (final pack in allPacks)
                     SwitchListTile(
                       title: Text(pack.name),
@@ -811,49 +674,17 @@ class _ProfilePageState extends State<ProfilePage> {
     AllergyProfile profile,
     ConditionPack pack,
   ) {
-    final demoMarked =
-        _demoState.grantsAccessTo(pack.id) &&
-        packRequiresPlus(pack.id) &&
-        !_entitlement.isPlus;
     final isActive = _currentActivePackIds(profile).contains(pack.id);
-    final marker = isActive
-        ? s.chipActiveLabel
-        : demoMarked
-        ? s.chipDemoLabel
-        : packRequiresPlus(pack.id) && !_entitlement.isPlus
-        ? s.chipPlusLabel
-        : null;
+    final marker = isActive ? s.chipActiveLabel : null;
     return SwitchListTile(
       secondary: const Icon(Icons.shield_outlined),
       title: Text(pack.name),
       subtitle: Text(
-        '${s.packContentsLine(pack.symptomOptions.length, pack.factorOptions.length, packRequiresPlus(pack.id))}'
+        '${s.packContentsLine(pack.symptomOptions.length, pack.factorOptions.length, false)}'
         '${marker == null ? '' : ' $marker'}',
       ),
       value: isActive,
       onChanged: (on) => _onPackToggle(profile, pack, on),
-    );
-  }
-
-  Widget _pricePill(BuildContext context, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          // accentText: the terracotta token itself fell under
-          // 4.5:1 on this surface in four of six combinations.
-          color: context.tokens.accentText,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
     );
   }
 

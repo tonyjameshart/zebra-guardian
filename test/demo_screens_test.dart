@@ -138,7 +138,7 @@ void main() {
   });
 
   testWidgets(
-    'with demo on but no simulated tier, the Care lock card explains the demo shortcut',
+    'exports are never locked: no lock card with demo on and no tier',
     (tester) async {
       final dataDb = AppDatabase(NativeDatabase.memory());
       final settingsDb = AppDatabase(NativeDatabase.memory());
@@ -152,11 +152,15 @@ void main() {
       await pumpCareFhir(tester, data: data, settings: settings);
 
       await tester.scrollUntilVisible(
-        find.text(AppStrings.en.plusLockedBody),
+        find.widgetWithText(
+          FilledButton,
+          AppStrings.en.buildExportAction(AppStrings.en.formatFhir),
+        ),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text(AppStrings.en.careDemoTierHint), findsOneWidget);
+      expect(find.text(AppStrings.en.plusLockedBody), findsNothing);
+      expect(find.text(AppStrings.en.careDemoTierHint), findsNothing);
       await unmount(tester);
     },
   );
@@ -192,7 +196,10 @@ void main() {
       MaterialApp(
         home: AppStringsScope(
           language: AppLanguage.english,
-          child: PlusPage(repository: LogRepository(db), gateway: _FakeGateway()),
+          child: PlusPage(
+            repository: LogRepository(db),
+            gateway: _FakeGateway(),
+          ),
         ),
       ),
     );

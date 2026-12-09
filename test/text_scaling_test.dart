@@ -36,9 +36,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: MediaQuery(
-          data: MediaQueryData.fromView(tester.view).copyWith(
-            textScaler: const TextScaler.linear(2.0),
-          ),
+          data: MediaQueryData.fromView(
+            tester.view,
+          ).copyWith(textScaler: const TextScaler.linear(2.0)),
           child: AppStringsScope(language: language, child: page),
         ),
       ),
@@ -88,8 +88,9 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('Today digest title lays out at 200 percent ($tag)',
-        (tester) async {
+    testWidgets('Today digest title lays out at 200 percent ($tag)', (
+      tester,
+    ) async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       final repo = await repoFor(db);
@@ -121,8 +122,7 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('Scan result lays out at 200 percent ($tag)',
-        (tester) async {
+    testWidgets('Scan result lays out at 200 percent ($tag)', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       final repo = await repoFor(db);
@@ -153,8 +153,9 @@ void main() {
       // non-wrapping line inside a scale-down FittedBox, so the
       // digits shrink instead of splitting mid-number.
       expect(find.text(s.barcodeLine(barcode)), findsOneWidget);
-      final barcodeText =
-          tester.widget<Text>(find.text(s.barcodeLine(barcode)));
+      final barcodeText = tester.widget<Text>(
+        find.text(s.barcodeLine(barcode)),
+      );
       expect(barcodeText.softWrap, isFalse);
       expect(
         find.ancestor(
@@ -167,8 +168,9 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('Pantry item card lays out at 200 percent ($tag)',
-        (tester) async {
+    testWidgets('Pantry item card lays out at 200 percent ($tag)', (
+      tester,
+    ) async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       final repo = await repoFor(db);
@@ -217,23 +219,24 @@ void main() {
         ),
       );
       expect(find.text(s.allergyProfileTitle), findsWidgets);
-      // The price pills were one of the two restructured rows:
-      // scroll to them so they are built and laid out.
+      // Pricing UI removed (owner ruling, 2026-12-09): scroll to
+      // the condition packs so they are built and laid out, and
+      // no price label appears anywhere.
       await tester.scrollUntilVisible(
-        find.text(s.priceYearlyLabel),
+        find.text(s.conditionPacksTitle),
         200,
         scrollable: find.byType(Scrollable).first,
         maxScrolls: 100,
       );
       await tester.pumpAndSettle();
-      expect(find.text(s.priceYearlyLabel), findsOneWidget);
-      expect(find.text(s.priceLifetimeLabel), findsOneWidget);
+      expect(find.text(s.conditionPacksTitle), findsOneWidget);
+      expect(find.text(s.priceYearlyLabel), findsNothing);
+      expect(find.text(s.priceLifetimeLabel), findsNothing);
       expect(tester.takeException(), isNull);
       await unmount(tester);
     });
 
-    testWidgets('Symptom log lays out at 200 percent ($tag)',
-        (tester) async {
+    testWidgets('Symptom log lays out at 200 percent ($tag)', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       final repo = await repoFor(db);
@@ -261,8 +264,9 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('Medication log lays out at 200 percent ($tag)',
-        (tester) async {
+    testWidgets('Medication log lays out at 200 percent ($tag)', (
+      tester,
+    ) async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       final repo = await repoFor(db);
@@ -276,8 +280,7 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('Vitals log lays out at 200 percent ($tag)',
-        (tester) async {
+    testWidgets('Vitals log lays out at 200 percent ($tag)', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       final repo = await repoFor(db);
