@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../features/billing/entitlement.dart';
+import '../../features/care/appointment.dart';
 import '../../features/care/care_team.dart';
 import '../../features/medications/medication_schedule.dart';
 import '../../features/pantry/pantry.dart';
@@ -497,9 +498,7 @@ class LogRepository {
       _db.painLogs,
     )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).get();
     return rows
-        .map(
-          (r) => PainEntry(id: r.id, timestamp: r.timestamp, level: r.level),
-        )
+        .map((r) => PainEntry(id: r.id, timestamp: r.timestamp, level: r.level))
         .toList();
   }
 
@@ -519,8 +518,7 @@ class LogRepository {
     )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).watch().map(
       (rows) => rows
           .map(
-            (r) =>
-                PainEntry(id: r.id, timestamp: r.timestamp, level: r.level),
+            (r) => PainEntry(id: r.id, timestamp: r.timestamp, level: r.level),
           )
           .toList(),
     );
@@ -847,6 +845,91 @@ class LogRepository {
           ..orderBy([(t) => OrderingTerm.asc(t.name)]))
         .watch()
         .map((rows) => rows.map(_careTeamFromRow).toList());
+  }
+
+  Future<void> updateCareTeamMember(CareTeamMember member) =>
+      (_db.update(
+        _db.careTeamRows,
+      )..where((t) => t.id.equals(member.id))).write(
+        CareTeamRowsCompanion(
+          name: Value(member.name),
+          role: Value(member.role),
+          contact: Value(member.contact),
+        ),
+      );
+
+  // Appointments (owner request, 2026-12-09) --------------------------------
+
+  Appointment _appointmentFromRow(AppointmentRow row) => Appointment(
+    id: row.id,
+    title: row.title,
+    providerName: row.providerName,
+    startsAt: row.startsAt,
+    location: row.location,
+    notes: row.notes,
+    createdAt: row.createdAt,
+  );
+
+  Future<Appointment> addAppointment({
+    String title = '',
+    String providerName = '',
+    required DateTime startsAt,
+    String location = '',
+    String notes = '',
+  }) async {
+    final appointment = Appointment(
+      id: newId(),
+      title: title,
+      providerName: providerName,
+      startsAt: startsAt,
+      location: location,
+      notes: notes,
+      createdAt: DateTime.now(),
+    );
+    await _db
+        .into(_db.appointmentRows)
+        .insert(
+          AppointmentRowsCompanion.insert(
+            id: appointment.id,
+            title: Value(appointment.title),
+            providerName: Value(appointment.providerName),
+            startsAt: appointment.startsAt,
+            location: Value(appointment.location),
+            notes: Value(appointment.notes),
+            createdAt: appointment.createdAt,
+          ),
+        );
+    return appointment;
+  }
+
+  Future<void> updateAppointment(Appointment appointment) =>
+      (_db.update(
+        _db.appointmentRows,
+      )..where((t) => t.id.equals(appointment.id))).write(
+        AppointmentRowsCompanion(
+          title: Value(appointment.title),
+          providerName: Value(appointment.providerName),
+          startsAt: Value(appointment.startsAt),
+          location: Value(appointment.location),
+          notes: Value(appointment.notes),
+        ),
+      );
+
+  Future<void> deleteAppointment(String id) =>
+      (_db.delete(_db.appointmentRows)..where((t) => t.id.equals(id))).go();
+
+  Future<List<Appointment>> appointments() async {
+    final rows = await (_db.select(
+      _db.appointmentRows,
+    )..orderBy([(t) => OrderingTerm.asc(t.startsAt)])).get();
+    return rows.map(_appointmentFromRow).toList();
+  }
+
+  Stream<List<Appointment>> watchAppointments() {
+    return (_db.select(_db.appointmentRows)
+          ..orderBy([(t) => OrderingTerm.asc(t.startsAt)]))
+        .watch()
+        .map((rows) => rows.map(_appointmentFromRow).toList());
   }
 
   // Favorites -------------------------------------------------------------------
@@ -1271,6 +1354,7 @@ class LogRepository {
       'recipes': [for (final r in recipeList) r.toJson()],
       'trustedProducts': [for (final t in trustedList) t.toJson()],
       'careTeam': [for (final m in careTeamList) m.toJson()],
+      'appointments': [for (final a in await appointments()) a.toJson()],
       'photos': [for (final p in photoList) p.toJson()],
       'documents': [for (final d in documentList) d.toJson()],
     };
@@ -1301,6 +1385,7 @@ class LogRepository {
       await _db.delete(_db.recipeRows).go();
       await _db.delete(_db.trustedProductRows).go();
       await _db.delete(_db.careTeamRows).go();
+      await _db.delete(_db.appointmentRows).go();
       await _db.delete(_db.photoRows).go();
       await _db.delete(_db.documentRecordRows).go();
 
@@ -1552,6 +1637,22 @@ class LogRepository {
                 role: Value(member.role),
                 contact: Value(member.contact),
                 createdAt: member.createdAt,
+              ),
+            );
+      }
+      for (final json in rows('appointments')) {
+        final a = Appointment.fromJson(json);
+        await _db
+            .into(_db.appointmentRows)
+            .insert(
+              AppointmentRowsCompanion.insert(
+                id: a.id,
+                title: Value(a.title),
+                providerName: Value(a.providerName),
+                startsAt: a.startsAt,
+                location: Value(a.location),
+                notes: Value(a.notes),
+                createdAt: a.createdAt,
               ),
             );
       }
@@ -1816,8 +1917,16 @@ class LogRepository {
       watchMedicationSchedules(),
       watchPains(),
       watchBristols(),
-      (symptoms, meals, medications, favorites, vitals, schedules, pains,
-          bristols) {
+      (
+        symptoms,
+        meals,
+        medications,
+        favorites,
+        vitals,
+        schedules,
+        pains,
+        bristols,
+      ) {
         final now = DateTime.now();
         bool isToday(DateTime t) => dayOf(t) == dayOf(now);
         final allTimes = [
@@ -1860,8 +1969,7 @@ class LogRepository {
             meals.where((m) => !m.glutenFree).map((m) => m.timestamp),
             now: now,
           ),
-          lastMedicationLog:
-              medications.isEmpty ? null : medications.first,
+          lastMedicationLog: medications.isEmpty ? null : medications.first,
           todayPains: pains.where((e) => isToday(e.timestamp)).toList(),
           todayBristols: bristols.where((e) => isToday(e.timestamp)).toList(),
         );

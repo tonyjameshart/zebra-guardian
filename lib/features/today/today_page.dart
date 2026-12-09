@@ -10,6 +10,8 @@ import '../../core/time_utils.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zara_alive.dart';
+import '../care/appointment.dart';
+import '../care/care_sections.dart';
 import '../demo/demo_config.dart';
 import '../medications/meds_log_page.dart';
 
@@ -147,7 +149,12 @@ class _TodayPageState extends State<TodayPage> {
           return const Center(child: CircularProgressIndicator());
         }
         return ListView(
-          padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, pageBottomInset(context, AppSpacing.lg)),
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            pageBottomInset(context, AppSpacing.lg),
+          ),
           children: [
             // Demo builds announce themselves at the top of Today,
             // so a demo can never be mistaken for the real app
@@ -206,6 +213,7 @@ class _TodayPageState extends State<TodayPage> {
             // and a tap opens the dedicated meds log page. The full
             // dose list used to live here; it moved to MedsLogPage.
             _medActionCard(context, data),
+            _nextAppointmentCard(context),
             const SizedBox(height: AppSpacing.md),
             if (!data.hasHistory) ...[
               _welcomeCard(context),
@@ -217,7 +225,10 @@ class _TodayPageState extends State<TodayPage> {
             const SizedBox(height: AppSpacing.md),
             _countsRow(context, data),
             const SizedBox(height: AppSpacing.lg),
-            Text(context.strings.quickLog, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              context.strings.quickLog,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: AppSpacing.sm),
             _quickLogRow(context),
             _yesterdayCard(context),
@@ -283,8 +294,9 @@ class _TodayPageState extends State<TodayPage> {
                         ateOut: data.lastMeal!.ateOut,
                       ),
                       style: FilledButton.styleFrom(
-                        backgroundColor:
-                            Theme.of(context).colorScheme.surfaceContainerLowest,
+                        backgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerLowest,
                         foregroundColor: context.tokens.ink,
                         minimumSize: const Size(0, 48),
                       ),
@@ -346,9 +358,7 @@ class _TodayPageState extends State<TodayPage> {
                                 Expanded(child: Text(v.summary)),
                                 Text(
                                   formatTime12h(v.timestamp),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall,
+                                  style: Theme.of(context).textTheme.bodySmall,
                                 ),
                                 IconButton(
                                   icon: const Icon(Icons.delete_outline),
@@ -365,7 +375,7 @@ class _TodayPageState extends State<TodayPage> {
                   ),
                 ),
               ],
-            const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.lg),
               Text(
                 context.strings.loggedToday,
                 style: Theme.of(context).textTheme.titleMedium,
@@ -530,8 +540,10 @@ class _TodayPageState extends State<TodayPage> {
             t.year == yesterday.year &&
             t.month == yesterday.month &&
             t.day == yesterday.day;
-        final meals =
-            all.where((m) => isYesterday(m.timestamp)).take(3).toList();
+        final meals = all
+            .where((m) => isYesterday(m.timestamp))
+            .take(3)
+            .toList();
         if (meals.isEmpty) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.only(top: AppSpacing.md),
@@ -559,7 +571,7 @@ class _TodayPageState extends State<TodayPage> {
                             meal.foods.isEmpty
                                 ? _mealTypeDisplay(context, meal.mealType)
                                 : '${_mealTypeDisplay(context, meal.mealType)}: '
-                                    '${meal.foods.first}',
+                                      '${meal.foods.first}',
                           ),
                           onPressed: () => _relogMeal(
                             mealType: meal.mealType,
@@ -599,9 +611,7 @@ class _TodayPageState extends State<TodayPage> {
             const SizedBox(height: AppSpacing.sm),
             FilledButton(
               onPressed: widget.onQuickLog,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 48),
-              ),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
               child: Text(s.addALog),
             ),
           ],
@@ -694,7 +704,10 @@ class _TodayPageState extends State<TodayPage> {
             children: [
               Expanded(
                 child: _countCard(
-                    context, '${data.todayMeals.length}', s.mealsToday),
+                  context,
+                  '${data.todayMeals.length}',
+                  s.mealsToday,
+                ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -777,14 +790,12 @@ class _TodayPageState extends State<TodayPage> {
                       ),
                       Text(
                         s.scanAFoodBody,
-                        style:
-                            TextStyle(color: context.tokens.onTerracotta),
+                        style: TextStyle(color: context.tokens.onTerracotta),
                       ),
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right,
-                    color: context.tokens.onTerracotta),
+                Icon(Icons.chevron_right, color: context.tokens.onTerracotta),
               ],
             ),
           ),
@@ -870,8 +881,10 @@ class _TodayPageState extends State<TodayPage> {
           children: [
             Row(
               children: [
-                Icon(Icons.summarize_outlined,
-                    color: theme.colorScheme.primary),
+                Icon(
+                  Icons.summarize_outlined,
+                  color: theme.colorScheme.primary,
+                ),
                 const SizedBox(width: AppSpacing.sm),
                 // The title was a bare Text in a Row: at 200 percent
                 // text on a 360dp viewport it overflowed (same
@@ -934,10 +947,7 @@ class _TodayPageState extends State<TodayPage> {
                 ? PhotoThumb(repository: widget.repository, photoId: e.photoId!)
                 : const Icon(Icons.healing),
             title: Text('${e.symptom} (${s.severityOf(e.severity)})'),
-            subtitle: Text(
-              formatTime12h(e.timestamp),
-              style: subtitleStyle,
-            ),
+            subtitle: Text(formatTime12h(e.timestamp), style: subtitleStyle),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
               tooltip: s.deleteSymptomEntry,
@@ -1012,6 +1022,43 @@ class _TodayPageState extends State<TodayPage> {
             ),
           ),
       ],
+    );
+  }
+
+  /// Next upcoming appointment, when one exists (owner request,
+  /// 2026-12-09). Absent entirely when there is none: no empty
+  /// card taking the fold.
+  Widget _nextAppointmentCard(BuildContext context) {
+    final s = context.strings;
+    final spanish = Localizations.localeOf(context).languageCode == 'es';
+    return StreamBuilder<List<Appointment>>(
+      stream: widget.repository.watchAppointments(),
+      builder: (context, snapshot) {
+        final now = DateTime.now();
+        final upcoming = [
+          for (final a in snapshot.data ?? const <Appointment>[])
+            if (a.isUpcoming(now)) a,
+        ];
+        if (upcoming.isEmpty) return const SizedBox.shrink();
+        final a = upcoming.first;
+        return Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.md),
+          child: Card(
+            child: ListTile(
+              leading: const Icon(Icons.event_outlined),
+              title: Text(s.nextAppointmentTitle),
+              subtitle: Text(
+                [
+                  formatAppointmentWhen(s, a.startsAt, spanish: spanish),
+                  if (a.title.isNotEmpty) a.title,
+                  if (a.providerName.isNotEmpty) a.providerName,
+                  if (a.location.isNotEmpty) a.location,
+                ].join(' · '),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

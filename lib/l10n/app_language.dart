@@ -401,6 +401,19 @@ class AppStrings {
     required this.careTeamTitle,
     required this.careTeamBody,
     required this.careTeamEmpty,
+    required this.appointmentsTitle,
+    required this.appointmentsEmpty,
+    required this.addAppointmentAction,
+    required this.appointmentTitleHint,
+    required this.appointmentProviderHint,
+    required this.appointmentLocationHint,
+    required this.appointmentNotesHint,
+    required this.appointmentWhenLabel,
+    required this.nextAppointmentTitle,
+    required this.addProviderAction,
+    required this.providerNameHint,
+    required this.providerRoleHint,
+    required this.providerContactHint,
     required this.backupTitle,
     required this.backupBody,
     required this.exportBackupAction,
@@ -1127,6 +1140,19 @@ class AppStrings {
   final String careTeamTitle;
   final String careTeamBody;
   final String careTeamEmpty;
+  final String appointmentsTitle;
+  final String appointmentsEmpty;
+  final String addAppointmentAction;
+  final String appointmentTitleHint;
+  final String appointmentProviderHint;
+  final String appointmentLocationHint;
+  final String appointmentNotesHint;
+  final String appointmentWhenLabel;
+  final String nextAppointmentTitle;
+  final String addProviderAction;
+  final String providerNameHint;
+  final String providerRoleHint;
+  final String providerContactHint;
 
   // Backup and restore (Care tab, v16 string pass).
   final String backupTitle;
@@ -2540,10 +2566,24 @@ class AppStrings {
     reportPacksNoneHint: 'No conditions picked: all are included.',
     careTeamTitle: 'Your care team',
     careTeamBody:
-        'The people on your care team, imported from MyChart. '
-        'Stored only on this device.',
+        'The people who look after you. Add them here, or import '
+        'from MyChart. Stored only on this device.',
     careTeamEmpty:
-        'No care team saved yet. Import from MyChart to bring yours in.',
+        'No care team saved yet. Tap Add provider, or import from '
+        'MyChart to bring yours in.',
+    appointmentsTitle: 'Appointments',
+    appointmentsEmpty: 'No appointments yet. Tap Add appointment.',
+    addAppointmentAction: 'Add appointment',
+    appointmentTitleHint: 'What is it for? (Echo, follow-up...)',
+    appointmentProviderHint: 'Who is it with?',
+    appointmentLocationHint: 'Where? (optional)',
+    appointmentNotesHint: 'Notes (optional)',
+    appointmentWhenLabel: 'When',
+    nextAppointmentTitle: 'Next appointment',
+    addProviderAction: 'Add provider',
+    providerNameHint: 'Name (Dr. ...)',
+    providerRoleHint: 'Role or specialty (optional)',
+    providerContactHint: 'Phone or contact (optional)',
     backupTitle: 'Backup and restore',
     backupBody:
         'Move your data to a new device with one encrypted backup '
@@ -3521,11 +3561,24 @@ class AppStrings {
     reportPacksNoneHint: 'Sin condiciones seleccionadas: se incluyen todas.',
     careTeamTitle: 'Tu equipo de cuidado',
     careTeamBody:
-        'Las personas de tu equipo de cuidado, importadas de '
+        'Las personas que te cuidan. Agrégalas aquí o importa de '
         'MyChart. Se guardan solo en este dispositivo.',
     careTeamEmpty:
-        'Aún no hay equipo de cuidado guardado. Importa de '
-        'MyChart para traer el tuyo.',
+        'Aún no hay equipo de cuidado guardado. Toca Agregar '
+        'proveedor o importa de MyChart.',
+    appointmentsTitle: 'Citas',
+    appointmentsEmpty: 'Aún no hay citas. Toca Agregar cita.',
+    addAppointmentAction: 'Agregar cita',
+    appointmentTitleHint: '¿Para qué es? (ecocardiograma, control...)',
+    appointmentProviderHint: '¿Con quién es?',
+    appointmentLocationHint: '¿Dónde? (opcional)',
+    appointmentNotesHint: 'Notas (opcional)',
+    appointmentWhenLabel: 'Cuándo',
+    nextAppointmentTitle: 'Próxima cita',
+    addProviderAction: 'Agregar proveedor',
+    providerNameHint: 'Nombre (Dr./Dra. ...)',
+    providerRoleHint: 'Rol o especialidad (opcional)',
+    providerContactHint: 'Teléfono o contacto (opcional)',
     backupTitle: 'Copia de seguridad y restauración',
     backupBody:
         'Mueve tus datos a un dispositivo nuevo con un solo '

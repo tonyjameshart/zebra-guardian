@@ -156,6 +156,21 @@ class CareTeamRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Care appointments (schema v14, owner request 2026-12-09): who,
+/// when, where. On-device only, like the care team.
+class AppointmentRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text().withDefault(const Constant(''))();
+  TextColumn get providerName => text().withDefault(const Constant(''))();
+  DateTimeColumn get startsAt => dateTime()();
+  TextColumn get location => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Vitals readings: heart rate and blood pressure with the body
 /// position at the time (lying, sitting, standing), so positional
 /// changes can be captured for the POTS pack.
@@ -485,6 +500,7 @@ class BristolLogs extends Table {
     DocumentRecordRows,
     PainLogs,
     BristolLogs,
+    AppointmentRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -493,7 +509,7 @@ class AppDatabase extends _$AppDatabase {
   /// The current schema version, as a constant so the pre-upgrade
   /// safety copy (below) can compare it against the version marker
   /// without opening the store.
-  static const int currentSchemaVersion = 13;
+  static const int currentSchemaVersion = 14;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -598,6 +614,10 @@ class AppDatabase extends _$AppDatabase {
           'ON bristol_logs (timestamp)',
         );
       }
+      if (from < 14) {
+        // Appointments (owner request, 2026-12-09).
+        await m.createTable(appointmentRows);
+      }
     },
   );
 
@@ -645,9 +665,7 @@ class AppDatabase extends _$AppDatabase {
         recorded = int.tryParse((await versionMarker.readAsString()).trim());
       }
       if (recorded == currentVersion) return null;
-      final copy = File(
-        '${dbFile.path}.pre-upgrade-v${recorded ?? 'unknown'}',
-      );
+      final copy = File('${dbFile.path}.pre-upgrade-v${recorded ?? 'unknown'}');
       if (await copy.exists()) return copy;
       return await dbFile.copy(copy.path);
     } catch (_) {
@@ -663,9 +681,7 @@ class AppDatabase extends _$AppDatabase {
     }
     // If this open is about to migrate an older store, keep the
     // pre-upgrade bytes aside first (see makePreUpgradeCopy).
-    final versionMarker = File(
-      p.join(folder.path, '$fileName.schema-version'),
-    );
+    final versionMarker = File(p.join(folder.path, '$fileName.schema-version'));
     await makePreUpgradeCopy(
       dbFile: file,
       versionMarker: versionMarker,

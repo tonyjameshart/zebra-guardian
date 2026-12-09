@@ -25,6 +25,7 @@ import '../evidence/visit_summary.dart';
 import '../import/mychart_care_team.dart';
 import '../packs/condition_pack.dart';
 import 'backup_section.dart';
+import 'care_sections.dart';
 import 'care_team.dart';
 import 'doctor_report_pdf_page.dart';
 import 'visit_prep_page.dart';
@@ -701,6 +702,8 @@ class _CarePageState extends State<CarePage> {
             ),
           ),
         const Divider(height: 48),
+        AppointmentsSection(repository: widget.repository),
+        const Divider(height: 48),
         _careTeamSection(context),
         const Divider(height: 48),
         BackupSection(
@@ -720,7 +723,21 @@ class _CarePageState extends State<CarePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(s.careTeamTitle, style: theme.textTheme.headlineSmall),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                s.careTeamTitle,
+                style: theme.textTheme.headlineSmall,
+              ),
+            ),
+            FilledButton.tonalIcon(
+              onPressed: () => showProviderDialog(context, widget.repository),
+              icon: const Icon(Icons.add),
+              label: Text(s.addProviderAction),
+            ),
+          ],
+        ),
         const SizedBox(height: AppSpacing.sm),
         Text(s.careTeamBody),
         const SizedBox(height: AppSpacing.sm),
@@ -743,11 +760,25 @@ class _CarePageState extends State<CarePage> {
                         if (member.contact.isNotEmpty) member.contact,
                       ].join(' · '),
                     ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      tooltip: s.deleteTooltip,
-                      onPressed: () =>
-                          widget.repository.deleteCareTeamMember(member.id),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined),
+                          tooltip: s.editTooltip,
+                          onPressed: () => showProviderDialog(
+                            context,
+                            widget.repository,
+                            existing: member,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline),
+                          tooltip: s.deleteTooltip,
+                          onPressed: () =>
+                              widget.repository.deleteCareTeamMember(member.id),
+                        ),
+                      ],
                     ),
                   ),
               ],

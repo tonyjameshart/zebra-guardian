@@ -254,7 +254,7 @@ class AppTheme {
           // the two the other way round. The cream now lives in
           // surfaceContainerLow (the card color); paper is the
           // near-white.
-          paper: dark ? const Color(0xFF2E2620) : const Color(0xFFFFFDF8),
+          paper: dark ? const Color(0xFF2E2620) : const Color(0xFFFFF3DC),
           ink: dark ? const Color(0xFFF3E6D3) : const Color(0xFF4A3428),
           outline: dark ? const Color(0xFF9A7B57) : const Color(0xFFA9805A),
           // Caution darkened in light (2026-11-09): as text on card
@@ -286,8 +286,8 @@ class AppTheme {
           // (2026-12-04): cards ~14-16px radius with a soft
           // border, controls ~10-12px. The demo's chips are pills;
           // that lives in the chip theme, not these tokens.
-          cardRadius: 16,
-          controlRadius: 12,
+          cardRadius: 20,
+          controlRadius: 14,
           borderWidth: 1,
           mascotStyle: MascotStyle.soft,
           paletteDots: const [
@@ -392,7 +392,7 @@ class AppTheme {
           surface: tokensFor(id, brightness).paper,
           surfaceContainerLow: dark
               ? const Color(0xFF3A2F26)
-              : const Color(0xFFFFF6E8),
+              : const Color(0xFFFFFDF8),
           surfaceContainer: dark
               ? const Color(0xFF443829)
               : const Color(0xFFF7EAD2),
@@ -475,10 +475,11 @@ class AppTheme {
     // The Material 2021 base hardcodes Roboto on every style;
     // apply Nunito across the whole base first, so no slot
     // keeps Roboto, then Baloo 2 takes the display slots below.
-    final baseText = (brightness == Brightness.dark
-            ? Typography.material2021(colorScheme: scheme).white
-            : Typography.material2021(colorScheme: scheme).black)
-        .apply(fontFamily: 'Nunito');
+    final baseText =
+        (brightness == Brightness.dark
+                ? Typography.material2021(colorScheme: scheme).white
+                : Typography.material2021(colorScheme: scheme).black)
+            .apply(fontFamily: 'Nunito');
     final textTheme = baseText.copyWith(
       displayLarge: baseText.displayLarge?.copyWith(fontFamily: 'Baloo2'),
       displayMedium: baseText.displayMedium?.copyWith(fontFamily: 'Baloo2'),
@@ -536,20 +537,20 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 52),
+          minimumSize: const Size(48, 56),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(tokens.controlRadius),
           ),
           textStyle: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
             letterSpacing: retro ? 0.5 : 0,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(48, 52),
+          minimumSize: const Size(48, 56),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(tokens.controlRadius),
           ),
@@ -595,17 +596,17 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surfaceContainer,
-        // No pill behind the selected destination: the website
-        // demo marks the current tab with deep-red text alone
-        // (accentText — the token documented for exactly this).
-        // Unselected labels and icons sit back at 65% ink.
-        indicatorColor: Colors.transparent,
+        backgroundColor: scheme.surfaceContainerLow,
+        // Fresh design pass (2026-12-09): a filled sage pill
+        // behind the selected destination, so the current tab
+        // reads at a glance. Unselected labels and icons sit
+        // back at 65% ink.
+        indicatorColor: scheme.secondaryContainer,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             color: selected
-                ? tokens.accentText
+                ? scheme.onSecondaryContainer
                 : scheme.onSurface.withValues(alpha: 0.65),
           );
         }),
@@ -621,6 +622,20 @@ class AppTheme {
         }),
       ),
       dividerTheme: DividerThemeData(color: scheme.outlineVariant),
+      dialogTheme: DialogThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(tokens.cardRadius),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(tokens.cardRadius),
+        ),
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(

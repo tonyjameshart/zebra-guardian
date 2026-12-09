@@ -20,8 +20,8 @@ void main() {
     await db.close();
   });
 
-  test('schema v13 round-trips the episode tables', () async {
-    expect(db.schemaVersion, 13);
+  test('schema v14 round-trips the episode tables', () async {
+    expect(db.schemaVersion, 14);
 
     const episodeId = 'ep-001';
     final now = DateTime(2026, 11, 20, 9, 30);

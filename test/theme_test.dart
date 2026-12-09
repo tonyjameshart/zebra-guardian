@@ -31,8 +31,8 @@ void main() {
 
       expect(
         cute.paper,
-        const Color(0xFFFFFDF8),
-      ); // the demo phone surface (2026-12-04: UI matched to the website demo; the book cream moved to the cards)
+        const Color(0xFFFFF3DC),
+      ); // fresh design pass (2026-12-09): cream paper, near-white cards
       expect(cute.mascotStyle, MascotStyle.soft);
       expect(cute.cardRadius, greaterThan(clinical.cardRadius));
 

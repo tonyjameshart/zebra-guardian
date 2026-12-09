@@ -9464,6 +9464,463 @@ class BristolLogsCompanion extends UpdateCompanion<BristolLog> {
   }
 }
 
+class $AppointmentRowsTable extends AppointmentRows
+    with TableInfo<$AppointmentRowsTable, AppointmentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AppointmentRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _providerNameMeta = const VerificationMeta(
+    'providerName',
+  );
+  @override
+  late final GeneratedColumn<String> providerName = GeneratedColumn<String>(
+    'provider_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _startsAtMeta = const VerificationMeta(
+    'startsAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startsAt = GeneratedColumn<DateTime>(
+    'starts_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _locationMeta = const VerificationMeta(
+    'location',
+  );
+  @override
+  late final GeneratedColumn<String> location = GeneratedColumn<String>(
+    'location',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    providerName,
+    startsAt,
+    location,
+    notes,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'appointment_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AppointmentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('provider_name')) {
+      context.handle(
+        _providerNameMeta,
+        providerName.isAcceptableOrUnknown(
+          data['provider_name']!,
+          _providerNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('starts_at')) {
+      context.handle(
+        _startsAtMeta,
+        startsAt.isAcceptableOrUnknown(data['starts_at']!, _startsAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startsAtMeta);
+    }
+    if (data.containsKey('location')) {
+      context.handle(
+        _locationMeta,
+        location.isAcceptableOrUnknown(data['location']!, _locationMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AppointmentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AppointmentRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      providerName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_name'],
+      )!,
+      startsAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}starts_at'],
+      )!,
+      location: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}location'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AppointmentRowsTable createAlias(String alias) {
+    return $AppointmentRowsTable(attachedDatabase, alias);
+  }
+}
+
+class AppointmentRow extends DataClass implements Insertable<AppointmentRow> {
+  final String id;
+  final String title;
+  final String providerName;
+  final DateTime startsAt;
+  final String location;
+  final String notes;
+  final DateTime createdAt;
+  const AppointmentRow({
+    required this.id,
+    required this.title,
+    required this.providerName,
+    required this.startsAt,
+    required this.location,
+    required this.notes,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['title'] = Variable<String>(title);
+    map['provider_name'] = Variable<String>(providerName);
+    map['starts_at'] = Variable<DateTime>(startsAt);
+    map['location'] = Variable<String>(location);
+    map['notes'] = Variable<String>(notes);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  AppointmentRowsCompanion toCompanion(bool nullToAbsent) {
+    return AppointmentRowsCompanion(
+      id: Value(id),
+      title: Value(title),
+      providerName: Value(providerName),
+      startsAt: Value(startsAt),
+      location: Value(location),
+      notes: Value(notes),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory AppointmentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AppointmentRow(
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      providerName: serializer.fromJson<String>(json['providerName']),
+      startsAt: serializer.fromJson<DateTime>(json['startsAt']),
+      location: serializer.fromJson<String>(json['location']),
+      notes: serializer.fromJson<String>(json['notes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String>(title),
+      'providerName': serializer.toJson<String>(providerName),
+      'startsAt': serializer.toJson<DateTime>(startsAt),
+      'location': serializer.toJson<String>(location),
+      'notes': serializer.toJson<String>(notes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  AppointmentRow copyWith({
+    String? id,
+    String? title,
+    String? providerName,
+    DateTime? startsAt,
+    String? location,
+    String? notes,
+    DateTime? createdAt,
+  }) => AppointmentRow(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    providerName: providerName ?? this.providerName,
+    startsAt: startsAt ?? this.startsAt,
+    location: location ?? this.location,
+    notes: notes ?? this.notes,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  AppointmentRow copyWithCompanion(AppointmentRowsCompanion data) {
+    return AppointmentRow(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      providerName: data.providerName.present
+          ? data.providerName.value
+          : this.providerName,
+      startsAt: data.startsAt.present ? data.startsAt.value : this.startsAt,
+      location: data.location.present ? data.location.value : this.location,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppointmentRow(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('providerName: $providerName, ')
+          ..write('startsAt: $startsAt, ')
+          ..write('location: $location, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    providerName,
+    startsAt,
+    location,
+    notes,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AppointmentRow &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.providerName == this.providerName &&
+          other.startsAt == this.startsAt &&
+          other.location == this.location &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt);
+}
+
+class AppointmentRowsCompanion extends UpdateCompanion<AppointmentRow> {
+  final Value<String> id;
+  final Value<String> title;
+  final Value<String> providerName;
+  final Value<DateTime> startsAt;
+  final Value<String> location;
+  final Value<String> notes;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const AppointmentRowsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.providerName = const Value.absent(),
+    this.startsAt = const Value.absent(),
+    this.location = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AppointmentRowsCompanion.insert({
+    required String id,
+    this.title = const Value.absent(),
+    this.providerName = const Value.absent(),
+    required DateTime startsAt,
+    this.location = const Value.absent(),
+    this.notes = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       startsAt = Value(startsAt),
+       createdAt = Value(createdAt);
+  static Insertable<AppointmentRow> custom({
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? providerName,
+    Expression<DateTime>? startsAt,
+    Expression<String>? location,
+    Expression<String>? notes,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (providerName != null) 'provider_name': providerName,
+      if (startsAt != null) 'starts_at': startsAt,
+      if (location != null) 'location': location,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AppointmentRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? title,
+    Value<String>? providerName,
+    Value<DateTime>? startsAt,
+    Value<String>? location,
+    Value<String>? notes,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return AppointmentRowsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      providerName: providerName ?? this.providerName,
+      startsAt: startsAt ?? this.startsAt,
+      location: location ?? this.location,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (providerName.present) {
+      map['provider_name'] = Variable<String>(providerName.value);
+    }
+    if (startsAt.present) {
+      map['starts_at'] = Variable<DateTime>(startsAt.value);
+    }
+    if (location.present) {
+      map['location'] = Variable<String>(location.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppointmentRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('providerName: $providerName, ')
+          ..write('startsAt: $startsAt, ')
+          ..write('location: $location, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -9504,6 +9961,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $DocumentRecordRowsTable(this);
   late final $PainLogsTable painLogs = $PainLogsTable(this);
   late final $BristolLogsTable bristolLogs = $BristolLogsTable(this);
+  late final $AppointmentRowsTable appointmentRows = $AppointmentRowsTable(
+    this,
+  );
   late final Index idxSymptomLogsTimestamp = Index(
     'idx_symptom_logs_timestamp',
     'CREATE INDEX idx_symptom_logs_timestamp ON symptom_logs (timestamp)',
@@ -9567,6 +10027,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     documentRecordRows,
     painLogs,
     bristolLogs,
+    appointmentRows,
     idxSymptomLogsTimestamp,
     idxMealLogsTimestamp,
     idxMedicationLogsTimestamp,
@@ -14703,6 +15164,252 @@ typedef $$BristolLogsTableProcessedTableManager =
       BristolLog,
       PrefetchHooks Function()
     >;
+typedef $$AppointmentRowsTableCreateCompanionBuilder =
+    AppointmentRowsCompanion Function({
+      required String id,
+      Value<String> title,
+      Value<String> providerName,
+      required DateTime startsAt,
+      Value<String> location,
+      Value<String> notes,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$AppointmentRowsTableUpdateCompanionBuilder =
+    AppointmentRowsCompanion Function({
+      Value<String> id,
+      Value<String> title,
+      Value<String> providerName,
+      Value<DateTime> startsAt,
+      Value<String> location,
+      Value<String> notes,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$AppointmentRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $AppointmentRowsTable> {
+  $$AppointmentRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get providerName => $composableBuilder(
+    column: $table.providerName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startsAt => $composableBuilder(
+    column: $table.startsAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get location => $composableBuilder(
+    column: $table.location,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AppointmentRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AppointmentRowsTable> {
+  $$AppointmentRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get providerName => $composableBuilder(
+    column: $table.providerName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startsAt => $composableBuilder(
+    column: $table.startsAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get location => $composableBuilder(
+    column: $table.location,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AppointmentRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AppointmentRowsTable> {
+  $$AppointmentRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get providerName => $composableBuilder(
+    column: $table.providerName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get startsAt =>
+      $composableBuilder(column: $table.startsAt, builder: (column) => column);
+
+  GeneratedColumn<String> get location =>
+      $composableBuilder(column: $table.location, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$AppointmentRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AppointmentRowsTable,
+          AppointmentRow,
+          $$AppointmentRowsTableFilterComposer,
+          $$AppointmentRowsTableOrderingComposer,
+          $$AppointmentRowsTableAnnotationComposer,
+          $$AppointmentRowsTableCreateCompanionBuilder,
+          $$AppointmentRowsTableUpdateCompanionBuilder,
+          (
+            AppointmentRow,
+            BaseReferences<
+              _$AppDatabase,
+              $AppointmentRowsTable,
+              AppointmentRow
+            >,
+          ),
+          AppointmentRow,
+          PrefetchHooks Function()
+        > {
+  $$AppointmentRowsTableTableManager(
+    _$AppDatabase db,
+    $AppointmentRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AppointmentRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AppointmentRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AppointmentRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> providerName = const Value.absent(),
+                Value<DateTime> startsAt = const Value.absent(),
+                Value<String> location = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AppointmentRowsCompanion(
+                id: id,
+                title: title,
+                providerName: providerName,
+                startsAt: startsAt,
+                location: location,
+                notes: notes,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> title = const Value.absent(),
+                Value<String> providerName = const Value.absent(),
+                required DateTime startsAt,
+                Value<String> location = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AppointmentRowsCompanion.insert(
+                id: id,
+                title: title,
+                providerName: providerName,
+                startsAt: startsAt,
+                location: location,
+                notes: notes,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AppointmentRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AppointmentRowsTable,
+      AppointmentRow,
+      $$AppointmentRowsTableFilterComposer,
+      $$AppointmentRowsTableOrderingComposer,
+      $$AppointmentRowsTableAnnotationComposer,
+      $$AppointmentRowsTableCreateCompanionBuilder,
+      $$AppointmentRowsTableUpdateCompanionBuilder,
+      (
+        AppointmentRow,
+        BaseReferences<_$AppDatabase, $AppointmentRowsTable, AppointmentRow>,
+      ),
+      AppointmentRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -14760,4 +15467,6 @@ class $AppDatabaseManager {
       $$PainLogsTableTableManager(_db, _db.painLogs);
   $$BristolLogsTableTableManager get bristolLogs =>
       $$BristolLogsTableTableManager(_db, _db.bristolLogs);
+  $$AppointmentRowsTableTableManager get appointmentRows =>
+      $$AppointmentRowsTableTableManager(_db, _db.appointmentRows);
 }
