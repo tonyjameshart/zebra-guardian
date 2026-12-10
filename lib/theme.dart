@@ -19,10 +19,10 @@ import 'package:flutter/material.dart';
 enum AppThemeId {
   cuteSoft(
     'cute_soft',
-    'Cute and Soft',
-    'Warm storybook paper, sage and terracotta, gentle and rounded.',
-    'Dulce y suave',
-    'Papel cálido de cuento, salvia y terracota, suave y redondeado.',
+    'Lavender',
+    'Soft lavender, deep purple headings, rounded and gentle.',
+    'Lavanda',
+    'Lavanda suave, títulos morados, redondeado y amable.',
   ),
   retroFantasy(
     'retro_fantasy',
@@ -247,55 +247,41 @@ class AppTheme {
     final dark = brightness == Brightness.dark;
     switch (id) {
       case AppThemeId.cuteSoft:
+        // Gaila design adapted (Tony, 2026-12-09: her mockups
+        // as inspiration, adapted to the current version).
+        // Soft lavender paper, deep purple ink, lavender tiles,
+        // peach accent, very rounded. Contrast pairings clear
+        // WCAG AA 4.5:1 (pinned by theme_contrast_test).
         return AppThemeTokens(
-          // Light paper aligned to the website demo (2026-12-04):
-          // the demo's phone surface is the near-white #FFFDF8 and
-          // its CARDS carry the cream #FFF6E8, where the app had
-          // the two the other way round. The cream now lives in
-          // surfaceContainerLow (the card color); paper is the
-          // near-white.
-          paper: dark ? const Color(0xFF2E2620) : const Color(0xFFFFF3DC),
-          ink: dark ? const Color(0xFFF3E6D3) : const Color(0xFF4A3428),
-          outline: dark ? const Color(0xFF9A7B57) : const Color(0xFFA9805A),
-          // Caution darkened in light (2026-11-09): as text on card
-          // and paper it was 3.57 and 3.39, under the 4.5 AA floor.
-          caution: dark ? const Color(0xFFE0A93E) : const Color(0xFF89620C),
-          // Dark sage darkened so white text on it clears 4.5:1
-          // (was 3.08); light sage keeps ink text (6.06).
-          sage: dark ? const Color(0xFF607658) : const Color(0xFFA8C3A0),
-          // Terracotta darkened in both brightnesses so white text
-          // on it clears 4.5:1 (was 3.12 light, 2.78 dark).
-          terracotta: dark ? const Color(0xFF96634F) : const Color(0xFFA95D44),
-          // Dark mustard darkened so the cream ink on it clears
-          // 4.5:1 (was 2.61).
-          mustard: dark ? const Color(0xFF785E23) : const Color(0xFFF2D38A),
-          // The demo's severity mustard, deeper than the surface
-          // mustard token; ink on it clears 4.5:1 in both
-          // brightnesses (5.4 light, 6.1 dark).
-          severitySelected: const Color(0xFFD9A441),
-          onSeveritySelected: dark
-              ? const Color(0xFF2E2620)
-              : const Color(0xFF4A3428),
-          onSage: dark ? Colors.white : const Color(0xFF4A3428),
+          paper: dark ? const Color(0xFF241245) : const Color(0xFFF3EFFF),
+          ink: dark ? const Color(0xFFF5F0FF) : const Color(0xFF2E1065),
+          outline: dark ? const Color(0xFF8B7BC7) : const Color(0xFFB7A6E8),
+          caution: dark ? const Color(0xFFFBBF24) : const Color(0xFF92400E),
+          // Lavender tile surface (was sage): ink text in light,
+          // white on the deeper dark lavender.
+          sage: dark ? const Color(0xFF4C1D95) : const Color(0xFFDDD0FA),
+          // Purple primary accent (was terracotta).
+          terracotta: dark ? const Color(0xFF7C3AED) : const Color(0xFF6D28D9),
+          // Peach/amber highlight (was mustard).
+          mustard: dark ? const Color(0xFF92400E) : const Color(0xFFFDE8D7),
+          // Selected severity: Gaila's dark-purple chip, light text.
+          severitySelected: dark
+              ? const Color(0xFFC4B5FD)
+              : const Color(0xFF5B21B6),
+          onSeveritySelected: dark ? const Color(0xFF241245) : Colors.white,
+          onSage: dark ? Colors.white : const Color(0xFF2E1065),
           onTerracotta: Colors.white,
-          // Text form of the accent: in dark it keeps the previous
-          // terracotta value, which reads at 5.97 on the lightest
-          // dark surface; in light it is the darkened token itself.
-          accentText: dark ? const Color(0xFFD08A6E) : const Color(0xFFA95D44),
-          // Radii and border weight aligned to the website demo
-          // (2026-12-04): cards ~14-16px radius with a soft
-          // border, controls ~10-12px. The demo's chips are pills;
-          // that lives in the chip theme, not these tokens.
-          cardRadius: 20,
-          controlRadius: 14,
+          accentText: dark ? const Color(0xFFC4B5FD) : const Color(0xFF5B21B6),
+          cardRadius: 24,
+          controlRadius: 16,
           borderWidth: 1,
           mascotStyle: MascotStyle.soft,
           paletteDots: const [
-            Color(0xFFFFF6E8),
-            Color(0xFFA8C3A0),
-            Color(0xFFA95D44),
-            Color(0xFFF2D38A),
-            Color(0xFF4A3428),
+            Color(0xFFF3EFFF),
+            Color(0xFFDDD0FA),
+            Color(0xFF6D28D9),
+            Color(0xFFFDE8D7),
+            Color(0xFF2E1065),
           ],
         );
       case AppThemeId.retroFantasy:
@@ -376,41 +362,34 @@ class AppTheme {
     switch (id) {
       case AppThemeId.cuteSoft:
         final base = ColorScheme.fromSeed(
-          seedColor: seed,
+          seedColor: const Color(0xFF7C3AED),
           brightness: brightness,
         );
         return base.copyWith(
-          // Primary and selection colors aligned to the website
-          // demo (2026-12-04): primary actions are the demo's deep
-          // red #9C4526 (cream text clears 4.5:1 at 6.0), and the
-          // selected-chip / selected-surface pair is the demo's
-          // deep sage #5A6C3B with cream text (5.4:1). The dark
-          // primary lightens to the dark accentText terracotta so
-          // dark-ink text on it clears 4.5:1 (5.6).
-          primary: dark ? const Color(0xFFD08A6E) : const Color(0xFF9C4526),
-          onPrimary: dark ? const Color(0xFF2E2620) : const Color(0xFFFFF9F0),
+          primary: dark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9),
+          onPrimary: dark ? const Color(0xFF241245) : Colors.white,
           surface: tokensFor(id, brightness).paper,
           surfaceContainerLow: dark
-              ? const Color(0xFF3A2F26)
-              : const Color(0xFFFFFDF8),
+              ? const Color(0xFF2E1A57)
+              : const Color(0xFFFFFFFF),
           surfaceContainer: dark
-              ? const Color(0xFF443829)
-              : const Color(0xFFF7EAD2),
+              ? const Color(0xFF3B1470)
+              : const Color(0xFFE9E2FD),
           surfaceContainerLowest: dark
-              ? const Color(0xFF241D17)
-              : const Color(0xFFFFFDF6),
+              ? const Color(0xFF1B0B38)
+              : const Color(0xFFFBFAFF),
           onSurface: tokensFor(id, brightness).ink,
-          outline: const Color(0xFFA9805A),
+          outline: dark ? const Color(0xFF8B7BC7) : const Color(0xFFB7A6E8),
           outlineVariant: dark
-              ? const Color(0xFF5C4A36)
-              : const Color(0xFFD8C3A5),
-          tertiary: dark ? const Color(0xFFD08A6E) : const Color(0xFFD97757),
+              ? const Color(0xFF4C3575)
+              : const Color(0xFFD9CFF7),
+          tertiary: dark ? const Color(0xFFFDBA74) : const Color(0xFFB45309),
+          // Selected chip/nav pill: deep purple, white text
+          // (Gaila's selected-state treatment).
           secondaryContainer: dark
-              ? const Color(0xFF3A4A34)
-              : const Color(0xFF5A6C3B),
-          onSecondaryContainer: dark
-              ? const Color(0xFFF3E6D3)
-              : const Color(0xFFFFF9F0),
+              ? const Color(0xFFC4B5FD)
+              : const Color(0xFF5B21B6),
+          onSecondaryContainer: dark ? const Color(0xFF241245) : Colors.white,
         );
       case AppThemeId.retroFantasy:
         final base = ColorScheme.fromSeed(

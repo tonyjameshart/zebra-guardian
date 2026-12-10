@@ -21,14 +21,14 @@ void main() {
     await tester.pumpWidget(ZebraGuardianApp(repository: repository));
     await tester.pumpAndSettle();
 
-    // Onboarding: welcome + theme choice, defaulting to Cute and Soft.
+    // Onboarding: welcome + theme choice, defaulting to Lavender.
     // The v15 page leads with the language picker, so the theme
     // cards sit below the fold of the lazy list: scroll each into
     // view before asserting it, the same pattern 'Get started'
     // uses below.
     expect(find.text('Welcome to Zebra Guardian'), findsOneWidget);
     for (final themeName in [
-      'Cute and Soft',
+      'Lavender',
       'Retro Fantasy',
       'Clinical Clean',
     ]) {

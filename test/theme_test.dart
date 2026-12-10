@@ -31,8 +31,8 @@ void main() {
 
       expect(
         cute.paper,
-        const Color(0xFFFFF3DC),
-      ); // fresh design pass (2026-12-09): cream paper, near-white cards
+        const Color(0xFFF3EFFF),
+      ); // Gaila adaptation (2026-12-09): lavender paper, white cards
       expect(cute.mascotStyle, MascotStyle.soft);
       expect(cute.cardRadius, greaterThan(clinical.cardRadius));
 

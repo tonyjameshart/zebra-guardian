@@ -663,31 +663,34 @@ class _HomeNavBar extends StatelessWidget {
                       button: true,
                       selected: i == index,
                       label: destinations[i].$2,
-                      child: Padding(
+                      // Gaila adaptation (2026-12-09): the
+                      // selected destination sits in a filled
+                      // pill, her selected-state treatment.
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 6,
+                        ),
                         padding: const EdgeInsets.symmetric(
                           vertical: AppSpacing.sm,
+                        ),
+                        decoration: BoxDecoration(
+                          color: i == index
+                              ? scheme.secondaryContainer
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(24),
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: i == index
-                                    ? tokens.accentText
-                                    : Colors.transparent,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
                             Icon(
                               destinations[i].$1,
                               size: 22,
                               color: i == index
-                                  ? tokens.accentText
+                                  ? scheme.onSecondaryContainer
                                   : scheme.onSurfaceVariant,
                             ),
+                            const SizedBox(height: 2),
                             Text(
                               destinations[i].$2,
                               style: TextStyle(
@@ -695,14 +698,8 @@ class _HomeNavBar extends StatelessWidget {
                                 fontWeight: i == index
                                     ? FontWeight.w700
                                     : FontWeight.w500,
-                                // accentText, not the terracotta
-                                // token: the token is darkened for
-                                // white text on top of it in the
-                                // dark themes, where as text on the
-                                // bar it fell under 4.5:1 in four of
-                                // six combinations (2026-11-09).
                                 color: i == index
-                                    ? tokens.accentText
+                                    ? scheme.onSecondaryContainer
                                     : scheme.onSurfaceVariant,
                               ),
                             ),
