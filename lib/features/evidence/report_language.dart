@@ -10,7 +10,9 @@
 /// mirroring the UI's canonical-storage rule.
 library;
 
+import '../../core/models/correction_format.dart';
 import '../../core/models/episode.dart';
+import '../../core/models/log_entries.dart';
 import '../../core/patterns/pattern_detector.dart';
 
 /// The per-report language choice.
@@ -175,6 +177,16 @@ class ReportStrings {
 
   String severityOf5(int severity) =>
       isSpanish ? '$severity de 5' : '$severity of 5';
+
+  /// Correction audit suffix for a report line (2026-12-13):
+  /// the corrected values are what the line itself shows; this
+  /// appends what changed, in the report's language. '' when
+  /// the entry was never corrected.
+  String correctionSuffix(List<LogCorrection> corrections) {
+    final lines = formatCorrections(corrections, spanish: isSpanish);
+    if (lines.isEmpty) return '';
+    return ' [${lines.replaceAll('\n', '; ')}]';
+  }
 
   // Daily log report (2026-12-04): one day's entries as a
   // presentable patient report, rendered through the same model

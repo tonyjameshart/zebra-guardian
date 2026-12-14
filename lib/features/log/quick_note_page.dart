@@ -136,6 +136,11 @@ class _QuickNotePageState extends State<QuickNotePage> {
 
   /// Chips derived from the latest parse, after the user's edits.
   List<_SymptomChipState> _symptoms = const [];
+
+  /// Pain level 1-10 from "pain 6/10" (2026-12-13): saved on
+  /// the pain scale exactly as said, never halved onto the
+  /// 1-5 symptom severity scale.
+  int? _painLevel;
   List<String>? _mealFoods;
   String _mealType = 'Lunch';
   // Never default ON (scenario test, 2026-12-06): an untouched
@@ -172,6 +177,8 @@ class _QuickNotePageState extends State<QuickNotePage> {
   bool _mealRemoved = false;
   bool _medRemoved = false;
   bool _feelingWellRemoved = false;
+  bool _painRemoved = false;
+  int? _painOverride;
 
   /// The Spanish recognizer card: null while the device is still
   /// being checked, true/false once the check lands. Dismissal is
@@ -347,6 +354,7 @@ class _QuickNotePageState extends State<QuickNotePage> {
 
   bool get _hasAnythingToSave =>
       _symptoms.isNotEmpty ||
+      _painLevel != null ||
       _mealFoods != null ||
       _medAction != null ||
       _feelingWell;
@@ -380,6 +388,14 @@ class _QuickNotePageState extends State<QuickNotePage> {
               : quickNoteSeverityToAppScale(parsed.severity!));
       nextSymptoms.add(_SymptomChipState(parsed.name, severity));
     }
+
+    if (result.painLevel == null) {
+      _painRemoved = false;
+      _painOverride = null;
+    }
+    final nextPainLevel = result.painLevel == null || _painRemoved
+        ? null
+        : (_painOverride ?? result.painLevel);
 
     final hasMeal = result.meal != null;
     if (!hasMeal) _mealRemoved = false;
@@ -442,6 +458,7 @@ class _QuickNotePageState extends State<QuickNotePage> {
       result.needsReview,
       nextFeelingWell,
       nextMedMatches,
+      nextPainLevel,
     );
     final currentKey = _chipKey(
       _symptoms,
@@ -452,10 +469,12 @@ class _QuickNotePageState extends State<QuickNotePage> {
       _needsReview,
       _feelingWell,
       _medMatches,
+      _painLevel,
     );
     if (nextKey == currentKey) return;
     setState(() {
       _symptoms = nextSymptoms;
+      _painLevel = nextPainLevel;
       _mealFoods = nextMealFoods;
       _medAction = nextMedAction;
       _timeContext = result.timeContext;
@@ -474,13 +493,14 @@ class _QuickNotePageState extends State<QuickNotePage> {
     bool needsReview,
     bool feelingWell,
     List<String> medMatches,
+    int? painLevel,
   ) {
     final symptomPart = symptoms
         .map((s) => '${s.name}:${s.severity}')
         .join(',');
     return '$symptomPart|${mealFoods?.join(',')}|$mealType|'
         '$medAction|$timeContext|$needsReview|$feelingWell|'
-        '${medMatches.join(',')}';
+        '${medMatches.join(',')}|$painLevel';
   }
 
   /// Display name for a canonical symptom: the pack's Spanish label
@@ -536,6 +556,7 @@ class _QuickNotePageState extends State<QuickNotePage> {
     required List<SymptomEntry> symptoms,
     List<MedicationEntry> medications = const [],
     List<MealEntry> meals = const [],
+    List<PainEntry> pains = const [],
     String? sourceText,
   }) async {
     await showLogResultCard(
@@ -544,6 +565,7 @@ class _QuickNotePageState extends State<QuickNotePage> {
       symptoms: symptoms,
       medications: medications,
       meals: meals,
+      pains: pains,
       sourceText: sourceText,
     );
   }
@@ -560,6 +582,9 @@ class _QuickNotePageState extends State<QuickNotePage> {
       _mealRemoved = false;
       _medRemoved = false;
       _feelingWellRemoved = false;
+      _painRemoved = false;
+      _painOverride = null;
+      _painLevel = null;
       _feelingWell = false;
       _medMatches = const [];
       _glutenFree = true;
@@ -609,6 +634,7 @@ class _QuickNotePageState extends State<QuickNotePage> {
     final savedSymptoms = <SymptomEntry>[];
     final savedMedications = <MedicationEntry>[];
     final savedMeals = <MealEntry>[];
+    final savedPains = <PainEntry>[];
     // A failure shows its reason (2026-12-04) instead of leaving
     // the note half-saved with no message.
     try {
@@ -632,6 +658,11 @@ class _QuickNotePageState extends State<QuickNotePage> {
             notes: notes,
           ),
         );
+      }
+      if (_painLevel != null) {
+        // As said, on the 1-10 pain scale: "pain 6/10" saves
+        // level 6, never a halved severity 3 (2026-12-13).
+        savedPains.add(await repo.logPain(level: _painLevel!));
       }
       if (_mealFoods != null) {
         savedMeals.add(
@@ -668,6 +699,7 @@ class _QuickNotePageState extends State<QuickNotePage> {
       symptoms: savedSymptoms,
       medications: savedMedications,
       meals: savedMeals,
+      pains: savedPains,
       sourceText: notes,
     );
   }
@@ -816,6 +848,24 @@ class _QuickNotePageState extends State<QuickNotePage> {
                       }),
                     ),
                 ],
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (_painLevel != null) ...[
+              InputChip(
+                avatar: const Icon(Icons.bolt_outlined, size: 18),
+                label: Text(
+                  '${s.painAction} $_painLevel/10 · '
+                  '${s.painLevelLabel(_painLevel!)}',
+                ),
+                onPressed: () => setState(() {
+                  _painOverride = _painLevel! % 10 + 1;
+                  _painLevel = _painOverride;
+                }),
+                onDeleted: () => setState(() {
+                  _painRemoved = true;
+                  _painLevel = null;
+                }),
               ),
               const SizedBox(height: 12),
             ],

@@ -76,10 +76,26 @@ void main() {
       for (final statement in ddl) {
         raw.execute(statement);
       }
+      // The harvested DDL is the current schema; a pre-v15
+      // store has no correction columns (or scheduled_for), so
+      // drop them to make the upgrade add them for real.
+      for (final table in [
+        'symptom_logs',
+        'meal_logs',
+        'medication_logs',
+        'vital_logs',
+        'pain_logs',
+        'bristol_logs',
+      ]) {
+        raw.execute('ALTER TABLE $table DROP COLUMN corrections');
+      }
+      raw.execute('ALTER TABLE medication_logs DROP COLUMN scheduled_for');
       final columns = <String>[];
       final values = <Object?>[];
       for (final info in infoRows) {
         final name = info.data['name'] as String;
+        // Dropped above: a pre-v15 store has no such column.
+        if (name == 'corrections') continue;
         final type = (info.data['type'] as String? ?? '').toUpperCase();
         columns.add(name);
         values.add(switch (name) {
@@ -114,7 +130,7 @@ void main() {
       final version = await db
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.data.values.first, 14);
+      expect(version.data.values.first, 15);
 
       final symptoms = await db.select(db.symptomLogs).get();
       expect(symptoms, hasLength(1));
@@ -176,10 +192,24 @@ void main() {
       for (final statement in ddl) {
         raw.execute(statement);
       }
+      // The harvested DDL is the current schema; a pre-v15
+      // store has no correction columns (or scheduled_for), so
+      // drop them to make the upgrade add them for real.
+      for (final table in [
+        'symptom_logs',
+        'meal_logs',
+        'medication_logs',
+        'vital_logs',
+      ]) {
+        raw.execute('ALTER TABLE $table DROP COLUMN corrections');
+      }
+      raw.execute('ALTER TABLE medication_logs DROP COLUMN scheduled_for');
       final columns = <String>[];
       final values = <Object?>[];
       for (final info in infoRows) {
         final name = info.data['name'] as String;
+        // Dropped above: a pre-v15 store has no such column.
+        if (name == 'corrections') continue;
         final type = (info.data['type'] as String? ?? '').toUpperCase();
         columns.add(name);
         values.add(switch (name) {
@@ -205,7 +235,7 @@ void main() {
     }
   }
 
-  test('v12 store upgrades to v14 with its data intact', () async {
+  test('v12 store upgrades to v15 with its data intact', () async {
     await buildV12Store(file);
 
     // Open through the app: the migration chain must run.
@@ -214,7 +244,7 @@ void main() {
       final version = await db
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.data.values.first, 14);
+      expect(version.data.values.first, 15);
 
       final symptoms = await db.select(db.symptomLogs).get();
       expect(symptoms, hasLength(1));
@@ -287,7 +317,7 @@ void main() {
         final version = await db
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.data.values.first, 14);
+        expect(version.data.values.first, 15);
 
         final symptoms = await db.select(db.symptomLogs).get();
         expect(symptoms, hasLength(1));

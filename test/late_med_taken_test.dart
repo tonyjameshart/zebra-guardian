@@ -159,6 +159,69 @@ void main() {
     expect(doses.single.state, DoseState.due);
   });
 
+  // Explicit scheduled-dose binding (2026-12-13): a Taken tap
+  // on a due-list row carries that dose's scheduled time, so a
+  // tap more than 90 minutes late binds to its own dose even
+  // when it is nearer the next dose — the case the closeness
+  // guess got wrong, leaving the tapped dose due for a
+  // duplicate tap.
+  test('Taken >90 min late binds to its scheduled dose, not the next',
+      () async {
+    await seedMidodrine(['08:00', '12:00']);
+    // 11:00 is 3 hours late for 08:00 and 1 hour early for
+    // 12:00: closeness alone would bind it to 12:00.
+    await repo.logMedication(
+      name: 'Midodrine',
+      dose: '5 mg',
+      at: DateTime(2026, 11, 1, 11, 0),
+      scheduledFor: DateTime(2026, 11, 1, 8, 0),
+    );
+    final doses = await dueList(at: DateTime(2026, 11, 1, 11, 0));
+    expect(doses.first.state, DoseState.taken);
+    expect(doses.last.state, DoseState.upcoming);
+    expect(doses.where((d) => d.state == DoseState.due), isEmpty);
+    // The stored log keeps the actual tap time.
+    expect(
+      (await repo.medications()).single.timestamp,
+      DateTime(2026, 11, 1, 11, 0),
+    );
+  });
+
+  test('on-time Taken binds to its scheduled dose', () async {
+    await seedMidodrine(['08:00', '12:00']);
+    await repo.logMedication(
+      name: 'Midodrine',
+      dose: '5 mg',
+      at: DateTime(2026, 11, 1, 8, 5),
+      scheduledFor: DateTime(2026, 11, 1, 8, 0),
+    );
+    final doses = await dueList(at: DateTime(2026, 11, 1, 8, 30));
+    expect(doses.first.state, DoseState.taken);
+    expect(doses.last.state, DoseState.upcoming);
+  });
+
+  test('tapping the same late dose twice logs once, no due remains',
+      () async {
+    await seedMidodrine(['08:00', '12:00']);
+    final first = await repo.logMedication(
+      name: 'Midodrine',
+      dose: '5 mg',
+      at: DateTime(2026, 11, 1, 11, 0),
+      scheduledFor: DateTime(2026, 11, 1, 8, 0),
+    );
+    final second = await repo.logMedication(
+      name: 'Midodrine',
+      dose: '5 mg',
+      at: DateTime(2026, 11, 1, 11, 1),
+      scheduledFor: DateTime(2026, 11, 1, 8, 0),
+    );
+    expect(second.id, first.id);
+    expect(await repo.medications(), hasLength(1));
+    final doses = await dueList(at: DateTime(2026, 11, 1, 11, 5));
+    expect(doses.first.state, DoseState.taken);
+    expect(doses.where((d) => d.state == DoseState.due), isEmpty);
+  });
+
   test('a late skip also binds to its dose', () {
     final doses = computeDueList(
       schedules: [schedule('Midodrine', ['08:00'])],

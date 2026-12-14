@@ -344,7 +344,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
                               '${formatLogTime(entry.timestamp)} · '
                               '${symptomSeverityLine(s, entry)} · '
                               '${_sourceLabel(s, entry)}'
-                              '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}',
+                              '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}'
+                              '${s.correctionLines(entry.corrections).isEmpty ? '' : '\n${s.correctionLines(entry.corrections)}'}',
                             ),
                             trailing: _actions(
                               onEdit: () => editSymptomEntry(
@@ -370,7 +371,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
                             subtitle: Text(
                               '${formatLogTime(entry.timestamp)} · '
                               '${entry.status == 'skipped' ? s.skippedChip : s.takenChip}'
-                              '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}',
+                              '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}'
+                              '${s.correctionLines(entry.corrections).isEmpty ? '' : '\n${s.correctionLines(entry.corrections)}'}',
                             ),
                             trailing: _actions(
                               onEdit: () => editMedicationEntry(
@@ -392,7 +394,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
                             subtitle: Text(
                               '${formatLogTime(entry.timestamp)} · '
                               '${entry.foods.join(', ')}'
-                              '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}',
+                              '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}'
+                              '${s.correctionLines(entry.corrections).isEmpty ? '' : '\n${s.correctionLines(entry.corrections)}'}',
                             ),
                             trailing: _actions(
                               onEdit: () => editMealEntry(
@@ -422,7 +425,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
                             subtitle: Text(
                               '${formatLogTime(entry.timestamp)} · '
                               '${entry.position}'
-                              '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}',
+                              '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}'
+                              '${s.correctionLines(entry.corrections).isEmpty ? '' : '\n${s.correctionLines(entry.corrections)}'}',
                             ),
                             trailing: _actions(
                               onEdit: () => editVitalsEntry(
@@ -443,7 +447,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
                             title: Text(s.painLevelLine(entry.level)),
                             subtitle: Text(
                               '${formatLogTime(entry.timestamp)} · '
-                              '${s.painLevelDescription(entry.level)}',
+                              '${s.painLevelDescription(entry.level)}'
+                              '${s.correctionLines(entry.corrections).isEmpty ? '' : '\n${s.correctionLines(entry.corrections)}'}',
                             ),
                             trailing: _actions(
                               onEdit: () => editPainEntry(
@@ -466,7 +471,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
                             ),
                             subtitle: Text(
                               '${formatLogTime(entry.timestamp)} · '
-                              '${s.bristolTypeDescription(entry.type)}',
+                              '${s.bristolTypeDescription(entry.type)}'
+                              '${s.correctionLines(entry.corrections).isEmpty ? '' : '\n${s.correctionLines(entry.corrections)}'}',
                             ),
                             trailing: _actions(
                               onEdit: () => editBristolEntry(

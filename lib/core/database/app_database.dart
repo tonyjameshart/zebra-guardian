@@ -23,6 +23,11 @@ class SymptomLogs extends Table {
   /// files next to the store; the row is the reference.
   TextColumn get photoId => text().nullable()();
 
+  /// Correction audit trail (schema v15): JSON list of
+  /// LogCorrection, oldest first. The row itself always holds
+  /// the corrected values; this is the visible what-changed note.
+  TextColumn get corrections => text().withDefault(const Constant('[]'))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -40,6 +45,11 @@ class MealLogs extends Table {
 
   /// Attached photo (schema v9), a [PhotoRows] id or null.
   TextColumn get photoId => text().nullable()();
+
+  /// Correction audit trail (schema v15): JSON list of
+  /// LogCorrection, oldest first. The row itself always holds
+  /// the corrected values; this is the visible what-changed note.
+  TextColumn get corrections => text().withDefault(const Constant('[]'))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -60,6 +70,16 @@ class MedicationLogs extends Table {
   /// Attached photo (schema v9), a [PhotoRows] id or null: the
   /// bottle-label photo a dose was logged from, when it was.
   TextColumn get photoId => text().nullable()();
+
+  /// Correction audit trail (schema v15): JSON list of
+  /// LogCorrection, oldest first. The row itself always holds
+  /// the corrected values; this is the visible what-changed note.
+  TextColumn get corrections => text().withDefault(const Constant('[]'))();
+
+  /// The scheduled dose this log answers (schema v15), when
+  /// Taken/Skip was tapped on a due-list row; null otherwise.
+  /// Binds a late tap to its dose (see MedicationEntry).
+  DateTimeColumn get scheduledFor => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -187,6 +207,11 @@ class VitalLogs extends Table {
   /// Attached photo (schema v9), a [PhotoRows] id or null: the cuff
   /// display photo a reading was taken from, when it was.
   TextColumn get photoId => text().nullable()();
+
+  /// Correction audit trail (schema v15): JSON list of
+  /// LogCorrection, oldest first. The row itself always holds
+  /// the corrected values; this is the visible what-changed note.
+  TextColumn get corrections => text().withDefault(const Constant('[]'))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -446,6 +471,11 @@ class PainLogs extends Table {
   /// 1–10 on the chronic pain scale (1 = no pain).
   IntColumn get level => integer()();
 
+  /// Correction audit trail (schema v15): JSON list of
+  /// LogCorrection, oldest first. The row itself always holds
+  /// the corrected values; this is the visible what-changed note.
+  TextColumn get corrections => text().withDefault(const Constant('[]'))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -467,6 +497,11 @@ class BristolLogs extends Table {
 
   /// A kStoolColorKeys key, or null when no color was picked.
   TextColumn get color => text().nullable()();
+
+  /// Correction audit trail (schema v15): JSON list of
+  /// LogCorrection, oldest first. The row itself always holds
+  /// the corrected values; this is the visible what-changed note.
+  TextColumn get corrections => text().withDefault(const Constant('[]'))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -509,7 +544,7 @@ class AppDatabase extends _$AppDatabase {
   /// The current schema version, as a constant so the pre-upgrade
   /// safety copy (below) can compare it against the version marker
   /// without opening the store.
-  static const int currentSchemaVersion = 14;
+  static const int currentSchemaVersion = 15;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -617,6 +652,46 @@ class AppDatabase extends _$AppDatabase {
       if (from < 14) {
         // Appointments (owner request, 2026-12-09).
         await m.createTable(appointmentRows);
+      }
+      if (from < 15) {
+        // Correction audit trail (2026-12-13): editing a past
+        // log in place now records what changed, on the row
+        // itself, so History and the reports can show it. The
+        // corrected values were already what reports read; this
+        // column is the visible note beside them.
+        // A table created earlier in this same upgrade (pain
+        // and Bristol from before v13) already carries the
+        // column; add it only where it is missing.
+        Future<void> addCorrections(
+          TableInfo<Table, dynamic> table,
+          GeneratedColumn<String> column,
+        ) async {
+          final info = await customSelect(
+            'PRAGMA table_info(${table.actualTableName})',
+          ).get();
+          final exists = info.any((row) => row.data['name'] == 'corrections');
+          if (!exists) await m.addColumn(table, column);
+        }
+
+        Future<void> addScheduledFor() async {
+          final info = await customSelect(
+            'PRAGMA table_info(medication_logs)',
+          ).get();
+          final exists = info.any(
+            (row) => row.data['name'] == 'scheduled_for',
+          );
+          if (!exists) {
+            await m.addColumn(medicationLogs, medicationLogs.scheduledFor);
+          }
+        }
+
+        await addCorrections(symptomLogs, symptomLogs.corrections);
+        await addCorrections(mealLogs, mealLogs.corrections);
+        await addCorrections(medicationLogs, medicationLogs.corrections);
+        await addCorrections(vitalLogs, vitalLogs.corrections);
+        await addCorrections(painLogs, painLogs.corrections);
+        await addCorrections(bristolLogs, bristolLogs.corrections);
+        await addScheduledFor();
       }
     },
   );

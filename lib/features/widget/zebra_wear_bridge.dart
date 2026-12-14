@@ -59,6 +59,7 @@ abstract final class ZebraWearBridge {
                 dose: dose.schedule.dose,
                 status: 'taken',
                 notes: 'Watch quick log',
+                scheduledFor: dose.scheduledAt,
               );
               break;
             }

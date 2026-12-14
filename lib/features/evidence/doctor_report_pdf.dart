@@ -308,7 +308,8 @@ DoctorReportModel _buildPart(
           formatDateTimeYmdHm(e.timestamp),
           // Notes print with the row: they are where durations
           // and detail live (scenario test, 2026-12-06).
-          e.notes.isEmpty ? e.symptom : '${e.symptom} - ${e.notes}',
+          (e.notes.isEmpty ? e.symptom : '${e.symptom} - ${e.notes}') +
+              s.correctionSuffix(e.corrections),
           s.severityOf5(e.severity),
         ],
     ],
@@ -333,17 +334,20 @@ DoctorReportModel _buildPart(
             '${m.foods.isEmpty ? '' : ': ${m.foods.join(', ')}'}'
             '${m.glutenFree ? ' (${s.glutenFreeTag})' : ''}'
             '${m.ateOut ? ' (${s.ateOutTag})' : ''}'
-            '${m.notes.isEmpty ? '' : ' - ${m.notes}'}',
+            '${m.notes.isEmpty ? '' : ' - ${m.notes}'}'
+            '${s.correctionSuffix(m.corrections)}',
     ],
     painTitle: pains.isEmpty ? '' : s.painTitle(),
     painLines: [
       for (final e in pains.take(20))
-        s.painLine(formatDateTimeYmdHm(e.timestamp), e.level),
+        s.painLine(formatDateTimeYmdHm(e.timestamp), e.level) +
+            s.correctionSuffix(e.corrections),
     ],
     bristolTitle: bristols.isEmpty ? '' : s.bristolTitle(),
     bristolLines: [
       for (final e in bristols.take(20))
-        s.bristolLine(formatDateTimeYmdHm(e.timestamp), e.type, e.color),
+        s.bristolLine(formatDateTimeYmdHm(e.timestamp), e.type, e.color) +
+            s.correctionSuffix(e.corrections),
     ],
     footerLine: s.footer,
   );

@@ -277,7 +277,8 @@ class _LogResultCardState extends State<LogResultCard> {
                           // Notes (the full Factors list) on their
                           // own line so severity can never read
                           // as a factor count (2026-12-09).
-                          '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}',
+                          '${entry.notes.isEmpty ? '' : '\n${entry.notes}'}'
+                          '${s.correctionLines(entry.corrections).isEmpty ? '' : '\n${s.correctionLines(entry.corrections)}'}',
                       onEdit: () => _editSymptom(entry),
                       onRemove: () => _remove(
                         delete: () => widget.repository.deleteSymptom(entry.id),
@@ -294,7 +295,8 @@ class _LogResultCardState extends State<LogResultCard> {
                       detail:
                           '${formatLogTime(entry.timestamp)} · '
                           '${entry.status == 'skipped' ? s.skippedChip : s.takenChip}'
-                          '${entry.notes.isEmpty ? '' : ' · ${entry.notes}'}',
+                          '${entry.notes.isEmpty ? '' : ' · ${entry.notes}'}'
+                          '${s.correctionLines(entry.corrections).isEmpty ? '' : '\n${s.correctionLines(entry.corrections)}'}',
                       onEdit: () => _editMedication(entry),
                       onRemove: () => _remove(
                         delete: () =>
@@ -310,7 +312,8 @@ class _LogResultCardState extends State<LogResultCard> {
                       detail:
                           '${formatLogTime(entry.timestamp)} · '
                           '${entry.foods.join(', ')}'
-                          '${entry.notes.isEmpty ? '' : ' · ${entry.notes}'}',
+                          '${entry.notes.isEmpty ? '' : ' · ${entry.notes}'}'
+                          '${s.correctionLines(entry.corrections).isEmpty ? '' : '\n${s.correctionLines(entry.corrections)}'}',
                       onEdit: () => _editMeal(entry),
                       onRemove: () => _remove(
                         delete: () => widget.repository.deleteMeal(entry.id),
@@ -323,7 +326,8 @@ class _LogResultCardState extends State<LogResultCard> {
                       title: s.painLevelLine(entry.level),
                       detail:
                           '${formatLogTime(entry.timestamp)} · '
-                          '${s.painLevelDescription(entry.level)}',
+                          '${s.painLevelDescription(entry.level)}'
+                          '${s.correctionLines(entry.corrections).isEmpty ? '' : '\n${s.correctionLines(entry.corrections)}'}',
                       onEdit: () => _editPain(entry),
                       onRemove: () => _remove(
                         delete: () => widget.repository.deletePain(entry.id),
@@ -336,7 +340,8 @@ class _LogResultCardState extends State<LogResultCard> {
                       title: s.bristolTypeLine(entry.type, entry.color),
                       detail:
                           '${formatLogTime(entry.timestamp)} · '
-                          '${s.bristolTypeDescription(entry.type)}',
+                          '${s.bristolTypeDescription(entry.type)}'
+                          '${s.correctionLines(entry.corrections).isEmpty ? '' : '\n${s.correctionLines(entry.corrections)}'}',
                       onEdit: () => _editBristol(entry),
                       onRemove: () => _remove(
                         delete: () => widget.repository.deleteBristol(entry.id),

@@ -225,6 +225,7 @@ class MedsLogPage extends StatelessWidget {
                               name: dose.schedule.name,
                               dose: dose.schedule.dose,
                               status: 'taken',
+                              scheduledFor: dose.scheduledAt,
                             );
                             if (context.mounted) {
                               _snack(context, s.doseTaken(dose.label));
@@ -241,6 +242,7 @@ class MedsLogPage extends StatelessWidget {
                               name: dose.schedule.name,
                               dose: dose.schedule.dose,
                               status: 'skipped',
+                              scheduledFor: dose.scheduledAt,
                             );
                             if (context.mounted) {
                               _snack(context, s.doseSkipped(dose.label));

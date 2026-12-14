@@ -4,6 +4,94 @@
 /// SQLCipher, following the GG_PRO pattern) plugs in behind these models.
 library;
 
+import 'dart:convert';
+
+/// One field's before/after in a correction (schema v15,
+/// 2026-12-13). Values are canonical stored strings (the same
+/// rule as every other stored value: 'taken', 'Breakfast',
+/// 'classic_brown', 'true'), so the note can render in either
+/// app language from the same record; free text (foods, notes,
+/// names) is kept verbatim. [field] is one of the keys the
+/// repository diffs: symptom, severity, notes, mealType, foods,
+/// glutenFree, ateOut, name, dose, status, level, type, color,
+/// position, heartRate, systolic, diastolic.
+class LogFieldChange {
+  const LogFieldChange({
+    required this.field,
+    required this.from,
+    required this.to,
+  });
+
+  final String field;
+  final String from;
+  final String to;
+
+  Map<String, dynamic> toJson() => {'field': field, 'from': from, 'to': to};
+
+  factory LogFieldChange.fromJson(Map<String, dynamic> json) =>
+      LogFieldChange(
+        field: json['field'] as String,
+        from: (json['from'] as String?) ?? '',
+        to: (json['to'] as String?) ?? '',
+      );
+}
+
+/// One in-place correction of a past log entry: when it was
+/// made, what changed, and the user's own optional note about
+/// why. The entry itself always carries the corrected values
+/// (reports read the entry, so they use the correction); this
+/// record is the visible audit trail shown beside it in
+/// History, the Daily Report, and the printed reports.
+class LogCorrection {
+  const LogCorrection({
+    required this.at,
+    required this.changes,
+    this.note = '',
+  });
+
+  final DateTime at;
+  final List<LogFieldChange> changes;
+
+  /// The user's own words about the correction, verbatim.
+  final String note;
+
+  Map<String, dynamic> toJson() => {
+    'at': at.toUtc().toIso8601String(),
+    'changes': [for (final c in changes) c.toJson()],
+    'note': note,
+  };
+
+  factory LogCorrection.fromJson(Map<String, dynamic> json) => LogCorrection(
+    at: DateTime.parse(json['at'] as String),
+    changes: [
+      for (final raw in (json['changes'] as List?) ?? const [])
+        LogFieldChange.fromJson((raw as Map).cast<String, dynamic>()),
+    ],
+    note: (json['note'] as String?) ?? '',
+  );
+}
+
+/// Corrections as the JSON list stored in each log table's
+/// `corrections` column (schema v15) and in backup exports.
+String encodeCorrections(List<LogCorrection> corrections) =>
+    jsonEncode([for (final c in corrections) c.toJson()]);
+
+/// Reads [encodeCorrections] output back. Anything unreadable
+/// (an old backup, a hand-edited export) reads as no
+/// corrections rather than failing the entry it rides on.
+List<LogCorrection> decodeCorrections(Object? raw) {
+  try {
+    final list = raw is String ? jsonDecode(raw) : raw;
+    if (list is! List) return const [];
+    return [
+      for (final item in list)
+        LogCorrection.fromJson((item as Map).cast<String, dynamic>()),
+    ];
+  } catch (_) {
+    return const [];
+  }
+}
+
 /// Canonical stored name for a "feeling well" log entry: the user
 /// felt no pain and no ailments, and logged the good day itself
 /// (owner request, 2026-12-04). Always stored at severity 0 — the
@@ -65,6 +153,7 @@ class SymptomEntry {
     required this.severity,
     this.notes = '',
     this.photoId,
+    this.corrections = const [],
   });
 
   final String id;
@@ -80,6 +169,10 @@ class SymptomEntry {
   /// the flare check-in. Null for the overwhelming majority of entries.
   final String? photoId;
 
+  /// In-place corrections made to this entry (schema v15),
+  /// oldest first. Empty until the entry is edited.
+  final List<LogCorrection> corrections;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'timestamp': timestamp.toUtc().toIso8601String(),
@@ -87,6 +180,7 @@ class SymptomEntry {
     'severity': severity,
     'notes': notes,
     'photoId': photoId,
+    'corrections': [for (final c in corrections) c.toJson()],
   };
 
   factory SymptomEntry.fromJson(Map<String, dynamic> json) => SymptomEntry(
@@ -96,6 +190,7 @@ class SymptomEntry {
     severity: json['severity'] as int,
     notes: (json['notes'] as String?) ?? '',
     photoId: json['photoId'] as String?,
+    corrections: decodeCorrections(json['corrections']),
   );
 }
 
@@ -109,6 +204,7 @@ class MealEntry {
     required this.ateOut,
     this.notes = '',
     this.photoId,
+    this.corrections = const [],
   });
 
   final String id;
@@ -124,6 +220,9 @@ class MealEntry {
   /// the entry's data after the fact.
   final String? photoId;
 
+  /// In-place corrections (schema v15), oldest first.
+  final List<LogCorrection> corrections;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'timestamp': timestamp.toUtc().toIso8601String(),
@@ -133,6 +232,7 @@ class MealEntry {
     'ateOut': ateOut,
     'notes': notes,
     'photoId': photoId,
+    'corrections': [for (final c in corrections) c.toJson()],
   };
 
   factory MealEntry.fromJson(Map<String, dynamic> json) => MealEntry(
@@ -144,6 +244,7 @@ class MealEntry {
     ateOut: json['ateOut'] as bool,
     notes: (json['notes'] as String?) ?? '',
     photoId: json['photoId'] as String?,
+    corrections: decodeCorrections(json['corrections']),
   );
 }
 
@@ -161,6 +262,7 @@ class VitalsEntry {
     this.diastolic,
     this.notes = '',
     this.photoId,
+    this.corrections = const [],
   });
 
   final String id;
@@ -181,6 +283,9 @@ class VitalsEntry {
   /// reading was taken from, when it was. Evidence for the reading.
   final String? photoId;
 
+  /// In-place corrections (schema v15), oldest first.
+  final List<LogCorrection> corrections;
+
   /// One-line display, e.g. "Standing: 104 bpm, 118/76".
   String get summary {
     final extras = <String>[
@@ -199,6 +304,7 @@ class VitalsEntry {
     'diastolic': diastolic,
     'notes': notes,
     'photoId': photoId,
+    'corrections': [for (final c in corrections) c.toJson()],
   };
 
   factory VitalsEntry.fromJson(Map<String, dynamic> json) => VitalsEntry(
@@ -210,6 +316,7 @@ class VitalsEntry {
     diastolic: json['diastolic'] as int?,
     notes: (json['notes'] as String?) ?? '',
     photoId: json['photoId'] as String?,
+    corrections: decodeCorrections(json['corrections']),
   );
 }
 
@@ -222,6 +329,8 @@ class MedicationEntry {
     this.notes = '',
     this.status = 'taken',
     this.photoId,
+    this.corrections = const [],
+    this.scheduledFor,
   });
 
   final String id;
@@ -238,6 +347,19 @@ class MedicationEntry {
   /// was logged from, when it was logged by showing the bottle.
   final String? photoId;
 
+  /// In-place corrections (schema v15), oldest first.
+  final List<LogCorrection> corrections;
+
+  /// The scheduled dose this log answers (schema v15,
+  /// 2026-12-13), set when Taken/Skip was tapped on a due-list
+  /// row. The log's [timestamp] stays the actual tap time; this
+  /// is what binds a tap made hours late to the dose it was
+  /// tapped on, instead of guessing by closeness — a guess that
+  /// could bind the tap to the next dose and leave the tapped
+  /// dose due (and tappable again as a duplicate). Null for
+  /// logs with no scheduled dose behind them (manual, voice).
+  final DateTime? scheduledFor;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'timestamp': timestamp.toUtc().toIso8601String(),
@@ -246,6 +368,8 @@ class MedicationEntry {
     'notes': notes,
     'status': status,
     'photoId': photoId,
+    'corrections': [for (final c in corrections) c.toJson()],
+    'scheduledFor': scheduledFor?.toUtc().toIso8601String(),
   };
 
   factory MedicationEntry.fromJson(Map<String, dynamic> json) =>
@@ -257,6 +381,10 @@ class MedicationEntry {
         notes: (json['notes'] as String?) ?? '',
         status: (json['status'] as String?) ?? 'taken',
         photoId: json['photoId'] as String?,
+        corrections: decodeCorrections(json['corrections']),
+        scheduledFor: json['scheduledFor'] == null
+            ? null
+            : DateTime.parse(json['scheduledFor'] as String),
       );
 }
 
@@ -274,6 +402,7 @@ class PainEntry {
     required this.id,
     required this.timestamp,
     required this.level,
+    this.corrections = const [],
   }) : assert(level >= 1 && level <= 10);
 
   final String id;
@@ -282,16 +411,21 @@ class PainEntry {
   /// 1–10 on the chronic pain scale (1 = no pain).
   final int level;
 
+  /// In-place corrections (schema v15), oldest first.
+  final List<LogCorrection> corrections;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'timestamp': timestamp.toUtc().toIso8601String(),
     'level': level,
+    'corrections': [for (final c in corrections) c.toJson()],
   };
 
   factory PainEntry.fromJson(Map<String, dynamic> json) => PainEntry(
     id: json['id'] as String,
     timestamp: DateTime.parse(json['timestamp'] as String),
     level: json['level'] as int,
+    corrections: decodeCorrections(json['corrections']),
   );
 }
 
@@ -336,6 +470,7 @@ class BristolEntry {
     required this.timestamp,
     required this.type,
     this.color,
+    this.corrections = const [],
   }) : assert(type >= 1 && type <= 7);
 
   final String id;
@@ -347,11 +482,15 @@ class BristolEntry {
   /// A [kStoolColorKeys] key, or null when no color was picked.
   final String? color;
 
+  /// In-place corrections (schema v15), oldest first.
+  final List<LogCorrection> corrections;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'timestamp': timestamp.toUtc().toIso8601String(),
     'type': type,
     'color': color,
+    'corrections': [for (final c in corrections) c.toJson()],
   };
 
   factory BristolEntry.fromJson(Map<String, dynamic> json) => BristolEntry(
@@ -359,5 +498,6 @@ class BristolEntry {
     timestamp: DateTime.parse(json['timestamp'] as String),
     type: json['type'] as int,
     color: json['color'] as String?,
+    corrections: decodeCorrections(json['corrections']),
   );
 }

@@ -174,7 +174,10 @@ String _buildOne(
       ..writeln('## ${s.painTitle()}')
       ..writeln();
     for (final e in pains.take(20)) {
-      buffer.writeln('- ${s.painLine(e.timestamp.toIso8601String(), e.level)}');
+      buffer.writeln(
+        '- ${s.painLine(e.timestamp.toIso8601String(), e.level)}'
+        '${s.correctionSuffix(e.corrections)}',
+      );
     }
   }
   if (bristols.isNotEmpty) {
@@ -184,7 +187,8 @@ String _buildOne(
       ..writeln();
     for (final e in bristols.take(20)) {
       buffer.writeln(
-        '- ${s.bristolLine(e.timestamp.toIso8601String(), e.type, e.color)}',
+        '- ${s.bristolLine(e.timestamp.toIso8601String(), e.type, e.color)}'
+        '${s.correctionSuffix(e.corrections)}',
       );
     }
   }

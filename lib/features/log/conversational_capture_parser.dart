@@ -9,6 +9,10 @@
 // - Severity is never invented: numeric (7/10, 4 out of 10) or a severity
 //   word next to the symptom (mild/leve 3, moderate/moderado 6, severe/severo/grave 9);
 //   otherwise severity stays null and the text is kept verbatim for review.
+// - Pain said with a number ("pain 6/10", "back pain is 6 out of 10",
+//   "dolor 6/10") is a pain level on the app's 1-10 pain scale, kept
+//   as said — never halved onto the 1-5 symptom severity scale
+//   (2026-12-13). Other symptoms' /10 severities still map as before.
 // - Feeling well is a draft only when a well phrase appears AND no
 //   symptom matched (a well phrase never overrides a symptom).
 // - Medication NAMES are matched separately (matchMedicationNames)
@@ -187,6 +191,10 @@ final RegExp feelingWellRegex = RegExp(
 class QuickNoteDraft {
   final String originalText; // ALWAYS the verbatim input
   final List<ParsedSymptom> symptoms;
+
+  /// Pain level 1-10 when the note says pain with a number
+  /// ("pain 6/10"); saved on the pain scale as said.
+  final int? painLevel;
   final String? medicationAction; // 'took' | 'late' | 'skipped' | 'held' | null
   final ParsedMeal? meal;
   final List<String> factors;
@@ -198,6 +206,7 @@ class QuickNoteDraft {
   QuickNoteDraft({
     required this.originalText,
     required this.symptoms,
+    this.painLevel,
     required this.medicationAction,
     required this.meal,
     required this.factors,
@@ -215,6 +224,9 @@ class QuickNoteDraft {
 class ConversationalCaptureResult {
   final String originalText;
   final List<ParsedSymptom> symptoms;
+
+  /// Pain level 1-10, when pain was said with a number.
+  final int? painLevel;
   final String? medicationAction;
   final String? meal;
   final List<String> foods;
@@ -226,6 +238,7 @@ class ConversationalCaptureResult {
   ConversationalCaptureResult({
     required this.originalText,
     required this.symptoms,
+    this.painLevel,
     required this.medicationAction,
     required this.meal,
     required this.foods,
@@ -245,6 +258,7 @@ class ConversationalCaptureParser {
     return ConversationalCaptureResult(
       originalText: draft.originalText,
       symptoms: draft.symptoms,
+      painLevel: draft.painLevel,
       medicationAction: draft.medicationAction,
       meal: draft.meal?.mealType,
       foods: draft.meal?.foods ?? const <String>[],
@@ -336,6 +350,27 @@ final RegExp timePhraseRegex = RegExp(
 final RegExp numericSeverityRegex = RegExp(
   r'(\d{1,2})\s*/\s*10|(\d{1,2})\s+out of\s+10',
 );
+
+/// Pain said with a number: "pain 6/10", "pain level is 6 out
+/// of 10", "my back pain was a 6/10", "6/10 pain", and the
+/// Spanish "dolor 6/10" / "dolor de 6 de 10". The gap between
+/// the pain word and the number is only filler words, so
+/// "back pain and nausea 6/10" does not steal nausea's number.
+final RegExp painLevelRegex = RegExp(
+  r'\b(?:pain|dolor)\b(?:\s+(?:is|was|at|level|of|a|an|de|es|nivel|un|una|:|=))*\s*(\d{1,2})\s*(?:/\s*10|out of\s+10|de\s+10)'
+  r'|(\d{1,2})\s*(?:/\s*10|out of\s+10)\s+(?:pain|dolor)\b',
+  caseSensitive: false,
+);
+
+/// The pain level a note states, clamped to the 1-10 pain
+/// scale, or null when pain is not said with a number.
+int? parsePainLevel(String text) {
+  final match = painLevelRegex.firstMatch(text);
+  if (match == null) return null;
+  final value = int.tryParse(match.group(1) ?? match.group(2) ?? '');
+  if (value == null) return null;
+  return value.clamp(1, 10);
+}
 
 final RegExp severityWordRegex = RegExp(
   r'\b(mild|moderate|severe|leve|moderado|severo|grave)\b',
@@ -508,16 +543,31 @@ QuickNoteDraft parseQuickNote(String text) {
     symptoms.add(ParsedSymptom(canonicalName, severity));
   }
 
+  // Pain with a number is a pain level, not a symptom severity:
+  // "back pain 6/10" must save/report pain 6, never a halved
+  // severity 3 (2026-12-13). The site-pain symptom that carried
+  // that same number is dropped so the halved value cannot ride
+  // along beside the pain entry; other symptoms keep their own
+  // severities exactly as before.
+  final int? painLevel = parsePainLevel(text);
+  if (painLevel != null) {
+    symptoms.removeWhere(
+      (s) => s.name.endsWith('_pain') && s.severity == painLevel,
+    );
+  }
+
   // Feeling well counts only when no symptom was found: "I feel
   // fine but my head hurts" is a symptom log, not a well check-in,
   // and logging both would put a severity-0 "Feeling well" entry
   // next to the headache it contradicts.
-  final bool feelingWell = symptoms.isEmpty && feelingWellRegex.hasMatch(text);
+  final bool feelingWell =
+      symptoms.isEmpty && painLevel == null && feelingWellRegex.hasMatch(text);
 
   // Determine needsReview
   bool needsReview = false;
   final List<String> reviewReasons = [];
   if (symptoms.isEmpty &&
+      painLevel == null &&
       medicationAction == null &&
       meal == null &&
       !feelingWell) {
@@ -528,6 +578,7 @@ QuickNoteDraft parseQuickNote(String text) {
   return QuickNoteDraft(
     originalText: text,
     symptoms: symptoms,
+    painLevel: painLevel,
     medicationAction: medicationAction,
     meal: meal,
     factors: factors,

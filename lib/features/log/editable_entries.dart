@@ -19,11 +19,16 @@ class EditableEntry {
     required this.text,
     required this.onEdit,
     required this.onDelete,
+    this.correctionText = '',
   });
 
   final DateTime when;
   final IconData icon;
   final String text;
+
+  /// The correction audit lines for this entry in the current
+  /// language (2026-12-13), '' when never corrected.
+  final String correctionText;
   final Future<void> Function(BuildContext context) onEdit;
   final Future<void> Function() onDelete;
 }
@@ -53,6 +58,7 @@ List<EditableEntry> editableEntries({
           when: e.timestamp,
           icon: Icons.healing_outlined,
           text: '${e.symptom} · ${e.severity}/5',
+          correctionText: s.correctionLines(e.corrections),
           onEdit: (c) => editSymptomEntry(c, repository: repository, entry: e),
           onDelete: () => repository.deleteSymptom(e.id),
         ),
@@ -62,6 +68,7 @@ List<EditableEntry> editableEntries({
           when: e.timestamp,
           icon: Icons.bolt_outlined,
           text: '${s.dailyPainTitle} · ${e.level}/10',
+          correctionText: s.correctionLines(e.corrections),
           onEdit: (c) => editPainEntry(c, repository: repository, entry: e),
           onDelete: () => repository.deletePain(e.id),
         ),
@@ -71,6 +78,7 @@ List<EditableEntry> editableEntries({
           when: e.timestamp,
           icon: Icons.water_drop_outlined,
           text: '${s.dailyBristolTitle} · ${e.type}/7',
+          correctionText: s.correctionLines(e.corrections),
           onEdit: (c) => editBristolEntry(c, repository: repository, entry: e),
           onDelete: () => repository.deleteBristol(e.id),
         ),
@@ -80,6 +88,7 @@ List<EditableEntry> editableEntries({
           when: e.timestamp,
           icon: Icons.restaurant_outlined,
           text: '${e.mealType}: ${e.foods.join(', ')}',
+          correctionText: s.correctionLines(e.corrections),
           onEdit: (c) => editMealEntry(c, repository: repository, entry: e),
           onDelete: () => repository.deleteMeal(e.id),
         ),
@@ -89,6 +98,7 @@ List<EditableEntry> editableEntries({
           when: e.timestamp,
           icon: Icons.medication_outlined,
           text: e.dose.isEmpty ? e.name : '${e.name} ${e.dose}',
+          correctionText: s.correctionLines(e.corrections),
           onEdit: (c) =>
               editMedicationEntry(c, repository: repository, entry: e),
           onDelete: () => repository.deleteMedication(e.id),
@@ -180,7 +190,12 @@ class EditableEntryTile extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: Icon(entry.icon, size: 20),
       title: Text(entry.text),
-      subtitle: Text(entryTimeLabel(entry.when, spanish)),
+      subtitle: Text(
+        entryTimeLabel(entry.when, spanish) +
+            (entry.correctionText.isEmpty
+                ? ''
+                : '\n${entry.correctionText}'),
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

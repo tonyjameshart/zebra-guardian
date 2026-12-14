@@ -72,6 +72,18 @@ class $SymptomLogsTable extends SymptomLogs
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _correctionsMeta = const VerificationMeta(
+    'corrections',
+  );
+  @override
+  late final GeneratedColumn<String> corrections = GeneratedColumn<String>(
+    'corrections',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -80,6 +92,7 @@ class $SymptomLogsTable extends SymptomLogs
     severity,
     notes,
     photoId,
+    corrections,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -134,6 +147,15 @@ class $SymptomLogsTable extends SymptomLogs
         photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
       );
     }
+    if (data.containsKey('corrections')) {
+      context.handle(
+        _correctionsMeta,
+        corrections.isAcceptableOrUnknown(
+          data['corrections']!,
+          _correctionsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -167,6 +189,10 @@ class $SymptomLogsTable extends SymptomLogs
         DriftSqlType.string,
         data['${effectivePrefix}photo_id'],
       ),
+      corrections: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}corrections'],
+      )!,
     );
   }
 
@@ -186,6 +212,11 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
   /// Attached photo (schema v9), a [PhotoRows] id or null. Photos are
   /// files next to the store; the row is the reference.
   final String? photoId;
+
+  /// Correction audit trail (schema v15): JSON list of
+  /// LogCorrection, oldest first. The row itself always holds
+  /// the corrected values; this is the visible what-changed note.
+  final String corrections;
   const SymptomLog({
     required this.id,
     required this.timestamp,
@@ -193,6 +224,7 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
     required this.severity,
     required this.notes,
     this.photoId,
+    required this.corrections,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -205,6 +237,7 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
     if (!nullToAbsent || photoId != null) {
       map['photo_id'] = Variable<String>(photoId);
     }
+    map['corrections'] = Variable<String>(corrections);
     return map;
   }
 
@@ -218,6 +251,7 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
       photoId: photoId == null && nullToAbsent
           ? const Value.absent()
           : Value(photoId),
+      corrections: Value(corrections),
     );
   }
 
@@ -233,6 +267,7 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
       severity: serializer.fromJson<int>(json['severity']),
       notes: serializer.fromJson<String>(json['notes']),
       photoId: serializer.fromJson<String?>(json['photoId']),
+      corrections: serializer.fromJson<String>(json['corrections']),
     );
   }
   @override
@@ -245,6 +280,7 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
       'severity': serializer.toJson<int>(severity),
       'notes': serializer.toJson<String>(notes),
       'photoId': serializer.toJson<String?>(photoId),
+      'corrections': serializer.toJson<String>(corrections),
     };
   }
 
@@ -255,6 +291,7 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
     int? severity,
     String? notes,
     Value<String?> photoId = const Value.absent(),
+    String? corrections,
   }) => SymptomLog(
     id: id ?? this.id,
     timestamp: timestamp ?? this.timestamp,
@@ -262,6 +299,7 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
     severity: severity ?? this.severity,
     notes: notes ?? this.notes,
     photoId: photoId.present ? photoId.value : this.photoId,
+    corrections: corrections ?? this.corrections,
   );
   SymptomLog copyWithCompanion(SymptomLogsCompanion data) {
     return SymptomLog(
@@ -271,6 +309,9 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
       severity: data.severity.present ? data.severity.value : this.severity,
       notes: data.notes.present ? data.notes.value : this.notes,
       photoId: data.photoId.present ? data.photoId.value : this.photoId,
+      corrections: data.corrections.present
+          ? data.corrections.value
+          : this.corrections,
     );
   }
 
@@ -282,14 +323,22 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
           ..write('symptom: $symptom, ')
           ..write('severity: $severity, ')
           ..write('notes: $notes, ')
-          ..write('photoId: $photoId')
+          ..write('photoId: $photoId, ')
+          ..write('corrections: $corrections')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, timestamp, symptom, severity, notes, photoId);
+  int get hashCode => Object.hash(
+    id,
+    timestamp,
+    symptom,
+    severity,
+    notes,
+    photoId,
+    corrections,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -299,7 +348,8 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
           other.symptom == this.symptom &&
           other.severity == this.severity &&
           other.notes == this.notes &&
-          other.photoId == this.photoId);
+          other.photoId == this.photoId &&
+          other.corrections == this.corrections);
 }
 
 class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
@@ -309,6 +359,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
   final Value<int> severity;
   final Value<String> notes;
   final Value<String?> photoId;
+  final Value<String> corrections;
   final Value<int> rowid;
   const SymptomLogsCompanion({
     this.id = const Value.absent(),
@@ -317,6 +368,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     this.severity = const Value.absent(),
     this.notes = const Value.absent(),
     this.photoId = const Value.absent(),
+    this.corrections = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SymptomLogsCompanion.insert({
@@ -326,6 +378,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     required int severity,
     this.notes = const Value.absent(),
     this.photoId = const Value.absent(),
+    this.corrections = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        timestamp = Value(timestamp),
@@ -338,6 +391,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     Expression<int>? severity,
     Expression<String>? notes,
     Expression<String>? photoId,
+    Expression<String>? corrections,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -347,6 +401,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
       if (severity != null) 'severity': severity,
       if (notes != null) 'notes': notes,
       if (photoId != null) 'photo_id': photoId,
+      if (corrections != null) 'corrections': corrections,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -358,6 +413,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     Value<int>? severity,
     Value<String>? notes,
     Value<String?>? photoId,
+    Value<String>? corrections,
     Value<int>? rowid,
   }) {
     return SymptomLogsCompanion(
@@ -367,6 +423,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
       severity: severity ?? this.severity,
       notes: notes ?? this.notes,
       photoId: photoId ?? this.photoId,
+      corrections: corrections ?? this.corrections,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -392,6 +449,9 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     if (photoId.present) {
       map['photo_id'] = Variable<String>(photoId.value);
     }
+    if (corrections.present) {
+      map['corrections'] = Variable<String>(corrections.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -407,6 +467,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
           ..write('severity: $severity, ')
           ..write('notes: $notes, ')
           ..write('photoId: $photoId, ')
+          ..write('corrections: $corrections, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -507,6 +568,18 @@ class $MealLogsTable extends MealLogs with TableInfo<$MealLogsTable, MealLog> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _correctionsMeta = const VerificationMeta(
+    'corrections',
+  );
+  @override
+  late final GeneratedColumn<String> corrections = GeneratedColumn<String>(
+    'corrections',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -517,6 +590,7 @@ class $MealLogsTable extends MealLogs with TableInfo<$MealLogsTable, MealLog> {
     ateOut,
     notes,
     photoId,
+    corrections,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -583,6 +657,15 @@ class $MealLogsTable extends MealLogs with TableInfo<$MealLogsTable, MealLog> {
         photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
       );
     }
+    if (data.containsKey('corrections')) {
+      context.handle(
+        _correctionsMeta,
+        corrections.isAcceptableOrUnknown(
+          data['corrections']!,
+          _correctionsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -624,6 +707,10 @@ class $MealLogsTable extends MealLogs with TableInfo<$MealLogsTable, MealLog> {
         DriftSqlType.string,
         data['${effectivePrefix}photo_id'],
       ),
+      corrections: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}corrections'],
+      )!,
     );
   }
 
@@ -644,6 +731,11 @@ class MealLog extends DataClass implements Insertable<MealLog> {
 
   /// Attached photo (schema v9), a [PhotoRows] id or null.
   final String? photoId;
+
+  /// Correction audit trail (schema v15): JSON list of
+  /// LogCorrection, oldest first. The row itself always holds
+  /// the corrected values; this is the visible what-changed note.
+  final String corrections;
   const MealLog({
     required this.id,
     required this.timestamp,
@@ -653,6 +745,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
     required this.ateOut,
     required this.notes,
     this.photoId,
+    required this.corrections,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -667,6 +760,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
     if (!nullToAbsent || photoId != null) {
       map['photo_id'] = Variable<String>(photoId);
     }
+    map['corrections'] = Variable<String>(corrections);
     return map;
   }
 
@@ -682,6 +776,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
       photoId: photoId == null && nullToAbsent
           ? const Value.absent()
           : Value(photoId),
+      corrections: Value(corrections),
     );
   }
 
@@ -699,6 +794,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
       ateOut: serializer.fromJson<bool>(json['ateOut']),
       notes: serializer.fromJson<String>(json['notes']),
       photoId: serializer.fromJson<String?>(json['photoId']),
+      corrections: serializer.fromJson<String>(json['corrections']),
     );
   }
   @override
@@ -713,6 +809,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
       'ateOut': serializer.toJson<bool>(ateOut),
       'notes': serializer.toJson<String>(notes),
       'photoId': serializer.toJson<String?>(photoId),
+      'corrections': serializer.toJson<String>(corrections),
     };
   }
 
@@ -725,6 +822,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
     bool? ateOut,
     String? notes,
     Value<String?> photoId = const Value.absent(),
+    String? corrections,
   }) => MealLog(
     id: id ?? this.id,
     timestamp: timestamp ?? this.timestamp,
@@ -734,6 +832,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
     ateOut: ateOut ?? this.ateOut,
     notes: notes ?? this.notes,
     photoId: photoId.present ? photoId.value : this.photoId,
+    corrections: corrections ?? this.corrections,
   );
   MealLog copyWithCompanion(MealLogsCompanion data) {
     return MealLog(
@@ -747,6 +846,9 @@ class MealLog extends DataClass implements Insertable<MealLog> {
       ateOut: data.ateOut.present ? data.ateOut.value : this.ateOut,
       notes: data.notes.present ? data.notes.value : this.notes,
       photoId: data.photoId.present ? data.photoId.value : this.photoId,
+      corrections: data.corrections.present
+          ? data.corrections.value
+          : this.corrections,
     );
   }
 
@@ -760,7 +862,8 @@ class MealLog extends DataClass implements Insertable<MealLog> {
           ..write('glutenFree: $glutenFree, ')
           ..write('ateOut: $ateOut, ')
           ..write('notes: $notes, ')
-          ..write('photoId: $photoId')
+          ..write('photoId: $photoId, ')
+          ..write('corrections: $corrections')
           ..write(')'))
         .toString();
   }
@@ -775,6 +878,7 @@ class MealLog extends DataClass implements Insertable<MealLog> {
     ateOut,
     notes,
     photoId,
+    corrections,
   );
   @override
   bool operator ==(Object other) =>
@@ -787,7 +891,8 @@ class MealLog extends DataClass implements Insertable<MealLog> {
           other.glutenFree == this.glutenFree &&
           other.ateOut == this.ateOut &&
           other.notes == this.notes &&
-          other.photoId == this.photoId);
+          other.photoId == this.photoId &&
+          other.corrections == this.corrections);
 }
 
 class MealLogsCompanion extends UpdateCompanion<MealLog> {
@@ -799,6 +904,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
   final Value<bool> ateOut;
   final Value<String> notes;
   final Value<String?> photoId;
+  final Value<String> corrections;
   final Value<int> rowid;
   const MealLogsCompanion({
     this.id = const Value.absent(),
@@ -809,6 +915,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
     this.ateOut = const Value.absent(),
     this.notes = const Value.absent(),
     this.photoId = const Value.absent(),
+    this.corrections = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MealLogsCompanion.insert({
@@ -820,6 +927,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
     this.ateOut = const Value.absent(),
     this.notes = const Value.absent(),
     this.photoId = const Value.absent(),
+    this.corrections = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        timestamp = Value(timestamp),
@@ -834,6 +942,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
     Expression<bool>? ateOut,
     Expression<String>? notes,
     Expression<String>? photoId,
+    Expression<String>? corrections,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -845,6 +954,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
       if (ateOut != null) 'ate_out': ateOut,
       if (notes != null) 'notes': notes,
       if (photoId != null) 'photo_id': photoId,
+      if (corrections != null) 'corrections': corrections,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -858,6 +968,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
     Value<bool>? ateOut,
     Value<String>? notes,
     Value<String?>? photoId,
+    Value<String>? corrections,
     Value<int>? rowid,
   }) {
     return MealLogsCompanion(
@@ -869,6 +980,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
       ateOut: ateOut ?? this.ateOut,
       notes: notes ?? this.notes,
       photoId: photoId ?? this.photoId,
+      corrections: corrections ?? this.corrections,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -900,6 +1012,9 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
     if (photoId.present) {
       map['photo_id'] = Variable<String>(photoId.value);
     }
+    if (corrections.present) {
+      map['corrections'] = Variable<String>(corrections.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -917,6 +1032,7 @@ class MealLogsCompanion extends UpdateCompanion<MealLog> {
           ..write('ateOut: $ateOut, ')
           ..write('notes: $notes, ')
           ..write('photoId: $photoId, ')
+          ..write('corrections: $corrections, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -998,6 +1114,29 @@ class $MedicationLogsTable extends MedicationLogs
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _correctionsMeta = const VerificationMeta(
+    'corrections',
+  );
+  @override
+  late final GeneratedColumn<String> corrections = GeneratedColumn<String>(
+    'corrections',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _scheduledForMeta = const VerificationMeta(
+    'scheduledFor',
+  );
+  @override
+  late final GeneratedColumn<DateTime> scheduledFor = GeneratedColumn<DateTime>(
+    'scheduled_for',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1007,6 +1146,8 @@ class $MedicationLogsTable extends MedicationLogs
     notes,
     status,
     photoId,
+    corrections,
+    scheduledFor,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1067,6 +1208,24 @@ class $MedicationLogsTable extends MedicationLogs
         photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
       );
     }
+    if (data.containsKey('corrections')) {
+      context.handle(
+        _correctionsMeta,
+        corrections.isAcceptableOrUnknown(
+          data['corrections']!,
+          _correctionsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('scheduled_for')) {
+      context.handle(
+        _scheduledForMeta,
+        scheduledFor.isAcceptableOrUnknown(
+          data['scheduled_for']!,
+          _scheduledForMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1104,6 +1263,14 @@ class $MedicationLogsTable extends MedicationLogs
         DriftSqlType.string,
         data['${effectivePrefix}photo_id'],
       ),
+      corrections: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}corrections'],
+      )!,
+      scheduledFor: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}scheduled_for'],
+      ),
     );
   }
 
@@ -1126,6 +1293,16 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
   /// Attached photo (schema v9), a [PhotoRows] id or null: the
   /// bottle-label photo a dose was logged from, when it was.
   final String? photoId;
+
+  /// Correction audit trail (schema v15): JSON list of
+  /// LogCorrection, oldest first. The row itself always holds
+  /// the corrected values; this is the visible what-changed note.
+  final String corrections;
+
+  /// The scheduled dose this log answers (schema v15), when
+  /// Taken/Skip was tapped on a due-list row; null otherwise.
+  /// Binds a late tap to its dose (see MedicationEntry).
+  final DateTime? scheduledFor;
   const MedicationLog({
     required this.id,
     required this.timestamp,
@@ -1134,6 +1311,8 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
     required this.notes,
     required this.status,
     this.photoId,
+    required this.corrections,
+    this.scheduledFor,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1146,6 +1325,10 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
     map['status'] = Variable<String>(status);
     if (!nullToAbsent || photoId != null) {
       map['photo_id'] = Variable<String>(photoId);
+    }
+    map['corrections'] = Variable<String>(corrections);
+    if (!nullToAbsent || scheduledFor != null) {
+      map['scheduled_for'] = Variable<DateTime>(scheduledFor);
     }
     return map;
   }
@@ -1161,6 +1344,10 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
       photoId: photoId == null && nullToAbsent
           ? const Value.absent()
           : Value(photoId),
+      corrections: Value(corrections),
+      scheduledFor: scheduledFor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scheduledFor),
     );
   }
 
@@ -1177,6 +1364,8 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
       notes: serializer.fromJson<String>(json['notes']),
       status: serializer.fromJson<String>(json['status']),
       photoId: serializer.fromJson<String?>(json['photoId']),
+      corrections: serializer.fromJson<String>(json['corrections']),
+      scheduledFor: serializer.fromJson<DateTime?>(json['scheduledFor']),
     );
   }
   @override
@@ -1190,6 +1379,8 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
       'notes': serializer.toJson<String>(notes),
       'status': serializer.toJson<String>(status),
       'photoId': serializer.toJson<String?>(photoId),
+      'corrections': serializer.toJson<String>(corrections),
+      'scheduledFor': serializer.toJson<DateTime?>(scheduledFor),
     };
   }
 
@@ -1201,6 +1392,8 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
     String? notes,
     String? status,
     Value<String?> photoId = const Value.absent(),
+    String? corrections,
+    Value<DateTime?> scheduledFor = const Value.absent(),
   }) => MedicationLog(
     id: id ?? this.id,
     timestamp: timestamp ?? this.timestamp,
@@ -1209,6 +1402,8 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
     notes: notes ?? this.notes,
     status: status ?? this.status,
     photoId: photoId.present ? photoId.value : this.photoId,
+    corrections: corrections ?? this.corrections,
+    scheduledFor: scheduledFor.present ? scheduledFor.value : this.scheduledFor,
   );
   MedicationLog copyWithCompanion(MedicationLogsCompanion data) {
     return MedicationLog(
@@ -1219,6 +1414,12 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
       notes: data.notes.present ? data.notes.value : this.notes,
       status: data.status.present ? data.status.value : this.status,
       photoId: data.photoId.present ? data.photoId.value : this.photoId,
+      corrections: data.corrections.present
+          ? data.corrections.value
+          : this.corrections,
+      scheduledFor: data.scheduledFor.present
+          ? data.scheduledFor.value
+          : this.scheduledFor,
     );
   }
 
@@ -1231,14 +1432,25 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
           ..write('dose: $dose, ')
           ..write('notes: $notes, ')
           ..write('status: $status, ')
-          ..write('photoId: $photoId')
+          ..write('photoId: $photoId, ')
+          ..write('corrections: $corrections, ')
+          ..write('scheduledFor: $scheduledFor')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, timestamp, name, dose, notes, status, photoId);
+  int get hashCode => Object.hash(
+    id,
+    timestamp,
+    name,
+    dose,
+    notes,
+    status,
+    photoId,
+    corrections,
+    scheduledFor,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1249,7 +1461,9 @@ class MedicationLog extends DataClass implements Insertable<MedicationLog> {
           other.dose == this.dose &&
           other.notes == this.notes &&
           other.status == this.status &&
-          other.photoId == this.photoId);
+          other.photoId == this.photoId &&
+          other.corrections == this.corrections &&
+          other.scheduledFor == this.scheduledFor);
 }
 
 class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
@@ -1260,6 +1474,8 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
   final Value<String> notes;
   final Value<String> status;
   final Value<String?> photoId;
+  final Value<String> corrections;
+  final Value<DateTime?> scheduledFor;
   final Value<int> rowid;
   const MedicationLogsCompanion({
     this.id = const Value.absent(),
@@ -1269,6 +1485,8 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     this.notes = const Value.absent(),
     this.status = const Value.absent(),
     this.photoId = const Value.absent(),
+    this.corrections = const Value.absent(),
+    this.scheduledFor = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MedicationLogsCompanion.insert({
@@ -1279,6 +1497,8 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     this.notes = const Value.absent(),
     this.status = const Value.absent(),
     this.photoId = const Value.absent(),
+    this.corrections = const Value.absent(),
+    this.scheduledFor = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        timestamp = Value(timestamp),
@@ -1292,6 +1512,8 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     Expression<String>? notes,
     Expression<String>? status,
     Expression<String>? photoId,
+    Expression<String>? corrections,
+    Expression<DateTime>? scheduledFor,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1302,6 +1524,8 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
       if (notes != null) 'notes': notes,
       if (status != null) 'status': status,
       if (photoId != null) 'photo_id': photoId,
+      if (corrections != null) 'corrections': corrections,
+      if (scheduledFor != null) 'scheduled_for': scheduledFor,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1314,6 +1538,8 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     Value<String>? notes,
     Value<String>? status,
     Value<String?>? photoId,
+    Value<String>? corrections,
+    Value<DateTime?>? scheduledFor,
     Value<int>? rowid,
   }) {
     return MedicationLogsCompanion(
@@ -1324,6 +1550,8 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
       notes: notes ?? this.notes,
       status: status ?? this.status,
       photoId: photoId ?? this.photoId,
+      corrections: corrections ?? this.corrections,
+      scheduledFor: scheduledFor ?? this.scheduledFor,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1352,6 +1580,12 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
     if (photoId.present) {
       map['photo_id'] = Variable<String>(photoId.value);
     }
+    if (corrections.present) {
+      map['corrections'] = Variable<String>(corrections.value);
+    }
+    if (scheduledFor.present) {
+      map['scheduled_for'] = Variable<DateTime>(scheduledFor.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1368,6 +1602,8 @@ class MedicationLogsCompanion extends UpdateCompanion<MedicationLog> {
           ..write('notes: $notes, ')
           ..write('status: $status, ')
           ..write('photoId: $photoId, ')
+          ..write('corrections: $corrections, ')
+          ..write('scheduledFor: $scheduledFor, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2686,6 +2922,18 @@ class $VitalLogsTable extends VitalLogs
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _correctionsMeta = const VerificationMeta(
+    'corrections',
+  );
+  @override
+  late final GeneratedColumn<String> corrections = GeneratedColumn<String>(
+    'corrections',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2696,6 +2944,7 @@ class $VitalLogsTable extends VitalLogs
     diastolic,
     notes,
     photoId,
+    corrections,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2758,6 +3007,15 @@ class $VitalLogsTable extends VitalLogs
         photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
       );
     }
+    if (data.containsKey('corrections')) {
+      context.handle(
+        _correctionsMeta,
+        corrections.isAcceptableOrUnknown(
+          data['corrections']!,
+          _correctionsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2799,6 +3057,10 @@ class $VitalLogsTable extends VitalLogs
         DriftSqlType.string,
         data['${effectivePrefix}photo_id'],
       ),
+      corrections: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}corrections'],
+      )!,
     );
   }
 
@@ -2820,6 +3082,11 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
   /// Attached photo (schema v9), a [PhotoRows] id or null: the cuff
   /// display photo a reading was taken from, when it was.
   final String? photoId;
+
+  /// Correction audit trail (schema v15): JSON list of
+  /// LogCorrection, oldest first. The row itself always holds
+  /// the corrected values; this is the visible what-changed note.
+  final String corrections;
   const VitalLog({
     required this.id,
     required this.timestamp,
@@ -2829,6 +3096,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
     this.diastolic,
     required this.notes,
     this.photoId,
+    required this.corrections,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2849,6 +3117,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
     if (!nullToAbsent || photoId != null) {
       map['photo_id'] = Variable<String>(photoId);
     }
+    map['corrections'] = Variable<String>(corrections);
     return map;
   }
 
@@ -2870,6 +3139,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
       photoId: photoId == null && nullToAbsent
           ? const Value.absent()
           : Value(photoId),
+      corrections: Value(corrections),
     );
   }
 
@@ -2887,6 +3157,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
       diastolic: serializer.fromJson<int?>(json['diastolic']),
       notes: serializer.fromJson<String>(json['notes']),
       photoId: serializer.fromJson<String?>(json['photoId']),
+      corrections: serializer.fromJson<String>(json['corrections']),
     );
   }
   @override
@@ -2901,6 +3172,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
       'diastolic': serializer.toJson<int?>(diastolic),
       'notes': serializer.toJson<String>(notes),
       'photoId': serializer.toJson<String?>(photoId),
+      'corrections': serializer.toJson<String>(corrections),
     };
   }
 
@@ -2913,6 +3185,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
     Value<int?> diastolic = const Value.absent(),
     String? notes,
     Value<String?> photoId = const Value.absent(),
+    String? corrections,
   }) => VitalLog(
     id: id ?? this.id,
     timestamp: timestamp ?? this.timestamp,
@@ -2922,6 +3195,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
     diastolic: diastolic.present ? diastolic.value : this.diastolic,
     notes: notes ?? this.notes,
     photoId: photoId.present ? photoId.value : this.photoId,
+    corrections: corrections ?? this.corrections,
   );
   VitalLog copyWithCompanion(VitalLogsCompanion data) {
     return VitalLog(
@@ -2933,6 +3207,9 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
       diastolic: data.diastolic.present ? data.diastolic.value : this.diastolic,
       notes: data.notes.present ? data.notes.value : this.notes,
       photoId: data.photoId.present ? data.photoId.value : this.photoId,
+      corrections: data.corrections.present
+          ? data.corrections.value
+          : this.corrections,
     );
   }
 
@@ -2946,7 +3223,8 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
           ..write('systolic: $systolic, ')
           ..write('diastolic: $diastolic, ')
           ..write('notes: $notes, ')
-          ..write('photoId: $photoId')
+          ..write('photoId: $photoId, ')
+          ..write('corrections: $corrections')
           ..write(')'))
         .toString();
   }
@@ -2961,6 +3239,7 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
     diastolic,
     notes,
     photoId,
+    corrections,
   );
   @override
   bool operator ==(Object other) =>
@@ -2973,7 +3252,8 @@ class VitalLog extends DataClass implements Insertable<VitalLog> {
           other.systolic == this.systolic &&
           other.diastolic == this.diastolic &&
           other.notes == this.notes &&
-          other.photoId == this.photoId);
+          other.photoId == this.photoId &&
+          other.corrections == this.corrections);
 }
 
 class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
@@ -2985,6 +3265,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
   final Value<int?> diastolic;
   final Value<String> notes;
   final Value<String?> photoId;
+  final Value<String> corrections;
   final Value<int> rowid;
   const VitalLogsCompanion({
     this.id = const Value.absent(),
@@ -2995,6 +3276,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
     this.diastolic = const Value.absent(),
     this.notes = const Value.absent(),
     this.photoId = const Value.absent(),
+    this.corrections = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   VitalLogsCompanion.insert({
@@ -3006,6 +3288,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
     this.diastolic = const Value.absent(),
     this.notes = const Value.absent(),
     this.photoId = const Value.absent(),
+    this.corrections = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        timestamp = Value(timestamp);
@@ -3018,6 +3301,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
     Expression<int>? diastolic,
     Expression<String>? notes,
     Expression<String>? photoId,
+    Expression<String>? corrections,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3029,6 +3313,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
       if (diastolic != null) 'diastolic': diastolic,
       if (notes != null) 'notes': notes,
       if (photoId != null) 'photo_id': photoId,
+      if (corrections != null) 'corrections': corrections,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3042,6 +3327,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
     Value<int?>? diastolic,
     Value<String>? notes,
     Value<String?>? photoId,
+    Value<String>? corrections,
     Value<int>? rowid,
   }) {
     return VitalLogsCompanion(
@@ -3053,6 +3339,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
       diastolic: diastolic ?? this.diastolic,
       notes: notes ?? this.notes,
       photoId: photoId ?? this.photoId,
+      corrections: corrections ?? this.corrections,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3084,6 +3371,9 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
     if (photoId.present) {
       map['photo_id'] = Variable<String>(photoId.value);
     }
+    if (corrections.present) {
+      map['corrections'] = Variable<String>(corrections.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3101,6 +3391,7 @@ class VitalLogsCompanion extends UpdateCompanion<VitalLog> {
           ..write('diastolic: $diastolic, ')
           ..write('notes: $notes, ')
           ..write('photoId: $photoId, ')
+          ..write('corrections: $corrections, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8928,8 +9219,20 @@ class $PainLogsTable extends PainLogs with TableInfo<$PainLogsTable, PainLog> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _correctionsMeta = const VerificationMeta(
+    'corrections',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, timestamp, level];
+  late final GeneratedColumn<String> corrections = GeneratedColumn<String>(
+    'corrections',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, timestamp, level, corrections];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -8963,6 +9266,15 @@ class $PainLogsTable extends PainLogs with TableInfo<$PainLogsTable, PainLog> {
     } else if (isInserting) {
       context.missing(_levelMeta);
     }
+    if (data.containsKey('corrections')) {
+      context.handle(
+        _correctionsMeta,
+        corrections.isAcceptableOrUnknown(
+          data['corrections']!,
+          _correctionsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -8984,6 +9296,10 @@ class $PainLogsTable extends PainLogs with TableInfo<$PainLogsTable, PainLog> {
         DriftSqlType.int,
         data['${effectivePrefix}level'],
       )!,
+      corrections: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}corrections'],
+      )!,
     );
   }
 
@@ -8999,10 +9315,16 @@ class PainLog extends DataClass implements Insertable<PainLog> {
 
   /// 1–10 on the chronic pain scale (1 = no pain).
   final int level;
+
+  /// Correction audit trail (schema v15): JSON list of
+  /// LogCorrection, oldest first. The row itself always holds
+  /// the corrected values; this is the visible what-changed note.
+  final String corrections;
   const PainLog({
     required this.id,
     required this.timestamp,
     required this.level,
+    required this.corrections,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9010,6 +9332,7 @@ class PainLog extends DataClass implements Insertable<PainLog> {
     map['id'] = Variable<String>(id);
     map['timestamp'] = Variable<DateTime>(timestamp);
     map['level'] = Variable<int>(level);
+    map['corrections'] = Variable<String>(corrections);
     return map;
   }
 
@@ -9018,6 +9341,7 @@ class PainLog extends DataClass implements Insertable<PainLog> {
       id: Value(id),
       timestamp: Value(timestamp),
       level: Value(level),
+      corrections: Value(corrections),
     );
   }
 
@@ -9030,6 +9354,7 @@ class PainLog extends DataClass implements Insertable<PainLog> {
       id: serializer.fromJson<String>(json['id']),
       timestamp: serializer.fromJson<DateTime>(json['timestamp']),
       level: serializer.fromJson<int>(json['level']),
+      corrections: serializer.fromJson<String>(json['corrections']),
     );
   }
   @override
@@ -9039,19 +9364,29 @@ class PainLog extends DataClass implements Insertable<PainLog> {
       'id': serializer.toJson<String>(id),
       'timestamp': serializer.toJson<DateTime>(timestamp),
       'level': serializer.toJson<int>(level),
+      'corrections': serializer.toJson<String>(corrections),
     };
   }
 
-  PainLog copyWith({String? id, DateTime? timestamp, int? level}) => PainLog(
+  PainLog copyWith({
+    String? id,
+    DateTime? timestamp,
+    int? level,
+    String? corrections,
+  }) => PainLog(
     id: id ?? this.id,
     timestamp: timestamp ?? this.timestamp,
     level: level ?? this.level,
+    corrections: corrections ?? this.corrections,
   );
   PainLog copyWithCompanion(PainLogsCompanion data) {
     return PainLog(
       id: data.id.present ? data.id.value : this.id,
       timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
       level: data.level.present ? data.level.value : this.level,
+      corrections: data.corrections.present
+          ? data.corrections.value
+          : this.corrections,
     );
   }
 
@@ -9060,37 +9395,42 @@ class PainLog extends DataClass implements Insertable<PainLog> {
     return (StringBuffer('PainLog(')
           ..write('id: $id, ')
           ..write('timestamp: $timestamp, ')
-          ..write('level: $level')
+          ..write('level: $level, ')
+          ..write('corrections: $corrections')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, timestamp, level);
+  int get hashCode => Object.hash(id, timestamp, level, corrections);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PainLog &&
           other.id == this.id &&
           other.timestamp == this.timestamp &&
-          other.level == this.level);
+          other.level == this.level &&
+          other.corrections == this.corrections);
 }
 
 class PainLogsCompanion extends UpdateCompanion<PainLog> {
   final Value<String> id;
   final Value<DateTime> timestamp;
   final Value<int> level;
+  final Value<String> corrections;
   final Value<int> rowid;
   const PainLogsCompanion({
     this.id = const Value.absent(),
     this.timestamp = const Value.absent(),
     this.level = const Value.absent(),
+    this.corrections = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PainLogsCompanion.insert({
     required String id,
     required DateTime timestamp,
     required int level,
+    this.corrections = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        timestamp = Value(timestamp),
@@ -9099,12 +9439,14 @@ class PainLogsCompanion extends UpdateCompanion<PainLog> {
     Expression<String>? id,
     Expression<DateTime>? timestamp,
     Expression<int>? level,
+    Expression<String>? corrections,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (timestamp != null) 'timestamp': timestamp,
       if (level != null) 'level': level,
+      if (corrections != null) 'corrections': corrections,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -9113,12 +9455,14 @@ class PainLogsCompanion extends UpdateCompanion<PainLog> {
     Value<String>? id,
     Value<DateTime>? timestamp,
     Value<int>? level,
+    Value<String>? corrections,
     Value<int>? rowid,
   }) {
     return PainLogsCompanion(
       id: id ?? this.id,
       timestamp: timestamp ?? this.timestamp,
       level: level ?? this.level,
+      corrections: corrections ?? this.corrections,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -9135,6 +9479,9 @@ class PainLogsCompanion extends UpdateCompanion<PainLog> {
     if (level.present) {
       map['level'] = Variable<int>(level.value);
     }
+    if (corrections.present) {
+      map['corrections'] = Variable<String>(corrections.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -9147,6 +9494,7 @@ class PainLogsCompanion extends UpdateCompanion<PainLog> {
           ..write('id: $id, ')
           ..write('timestamp: $timestamp, ')
           ..write('level: $level, ')
+          ..write('corrections: $corrections, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9197,8 +9545,26 @@ class $BristolLogsTable extends BristolLogs
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _correctionsMeta = const VerificationMeta(
+    'corrections',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, timestamp, type, color];
+  late final GeneratedColumn<String> corrections = GeneratedColumn<String>(
+    'corrections',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    timestamp,
+    type,
+    color,
+    corrections,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -9238,6 +9604,15 @@ class $BristolLogsTable extends BristolLogs
         color.isAcceptableOrUnknown(data['color']!, _colorMeta),
       );
     }
+    if (data.containsKey('corrections')) {
+      context.handle(
+        _correctionsMeta,
+        corrections.isAcceptableOrUnknown(
+          data['corrections']!,
+          _correctionsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -9263,6 +9638,10 @@ class $BristolLogsTable extends BristolLogs
         DriftSqlType.string,
         data['${effectivePrefix}color'],
       ),
+      corrections: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}corrections'],
+      )!,
     );
   }
 
@@ -9281,11 +9660,17 @@ class BristolLog extends DataClass implements Insertable<BristolLog> {
 
   /// A kStoolColorKeys key, or null when no color was picked.
   final String? color;
+
+  /// Correction audit trail (schema v15): JSON list of
+  /// LogCorrection, oldest first. The row itself always holds
+  /// the corrected values; this is the visible what-changed note.
+  final String corrections;
   const BristolLog({
     required this.id,
     required this.timestamp,
     required this.type,
     this.color,
+    required this.corrections,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9296,6 +9681,7 @@ class BristolLog extends DataClass implements Insertable<BristolLog> {
     if (!nullToAbsent || color != null) {
       map['color'] = Variable<String>(color);
     }
+    map['corrections'] = Variable<String>(corrections);
     return map;
   }
 
@@ -9307,6 +9693,7 @@ class BristolLog extends DataClass implements Insertable<BristolLog> {
       color: color == null && nullToAbsent
           ? const Value.absent()
           : Value(color),
+      corrections: Value(corrections),
     );
   }
 
@@ -9320,6 +9707,7 @@ class BristolLog extends DataClass implements Insertable<BristolLog> {
       timestamp: serializer.fromJson<DateTime>(json['timestamp']),
       type: serializer.fromJson<int>(json['type']),
       color: serializer.fromJson<String?>(json['color']),
+      corrections: serializer.fromJson<String>(json['corrections']),
     );
   }
   @override
@@ -9330,6 +9718,7 @@ class BristolLog extends DataClass implements Insertable<BristolLog> {
       'timestamp': serializer.toJson<DateTime>(timestamp),
       'type': serializer.toJson<int>(type),
       'color': serializer.toJson<String?>(color),
+      'corrections': serializer.toJson<String>(corrections),
     };
   }
 
@@ -9338,11 +9727,13 @@ class BristolLog extends DataClass implements Insertable<BristolLog> {
     DateTime? timestamp,
     int? type,
     Value<String?> color = const Value.absent(),
+    String? corrections,
   }) => BristolLog(
     id: id ?? this.id,
     timestamp: timestamp ?? this.timestamp,
     type: type ?? this.type,
     color: color.present ? color.value : this.color,
+    corrections: corrections ?? this.corrections,
   );
   BristolLog copyWithCompanion(BristolLogsCompanion data) {
     return BristolLog(
@@ -9350,6 +9741,9 @@ class BristolLog extends DataClass implements Insertable<BristolLog> {
       timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
       type: data.type.present ? data.type.value : this.type,
       color: data.color.present ? data.color.value : this.color,
+      corrections: data.corrections.present
+          ? data.corrections.value
+          : this.corrections,
     );
   }
 
@@ -9359,13 +9753,14 @@ class BristolLog extends DataClass implements Insertable<BristolLog> {
           ..write('id: $id, ')
           ..write('timestamp: $timestamp, ')
           ..write('type: $type, ')
-          ..write('color: $color')
+          ..write('color: $color, ')
+          ..write('corrections: $corrections')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, timestamp, type, color);
+  int get hashCode => Object.hash(id, timestamp, type, color, corrections);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -9373,7 +9768,8 @@ class BristolLog extends DataClass implements Insertable<BristolLog> {
           other.id == this.id &&
           other.timestamp == this.timestamp &&
           other.type == this.type &&
-          other.color == this.color);
+          other.color == this.color &&
+          other.corrections == this.corrections);
 }
 
 class BristolLogsCompanion extends UpdateCompanion<BristolLog> {
@@ -9381,12 +9777,14 @@ class BristolLogsCompanion extends UpdateCompanion<BristolLog> {
   final Value<DateTime> timestamp;
   final Value<int> type;
   final Value<String?> color;
+  final Value<String> corrections;
   final Value<int> rowid;
   const BristolLogsCompanion({
     this.id = const Value.absent(),
     this.timestamp = const Value.absent(),
     this.type = const Value.absent(),
     this.color = const Value.absent(),
+    this.corrections = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BristolLogsCompanion.insert({
@@ -9394,6 +9792,7 @@ class BristolLogsCompanion extends UpdateCompanion<BristolLog> {
     required DateTime timestamp,
     required int type,
     this.color = const Value.absent(),
+    this.corrections = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        timestamp = Value(timestamp),
@@ -9403,6 +9802,7 @@ class BristolLogsCompanion extends UpdateCompanion<BristolLog> {
     Expression<DateTime>? timestamp,
     Expression<int>? type,
     Expression<String>? color,
+    Expression<String>? corrections,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -9410,6 +9810,7 @@ class BristolLogsCompanion extends UpdateCompanion<BristolLog> {
       if (timestamp != null) 'timestamp': timestamp,
       if (type != null) 'type': type,
       if (color != null) 'color': color,
+      if (corrections != null) 'corrections': corrections,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -9419,6 +9820,7 @@ class BristolLogsCompanion extends UpdateCompanion<BristolLog> {
     Value<DateTime>? timestamp,
     Value<int>? type,
     Value<String?>? color,
+    Value<String>? corrections,
     Value<int>? rowid,
   }) {
     return BristolLogsCompanion(
@@ -9426,6 +9828,7 @@ class BristolLogsCompanion extends UpdateCompanion<BristolLog> {
       timestamp: timestamp ?? this.timestamp,
       type: type ?? this.type,
       color: color ?? this.color,
+      corrections: corrections ?? this.corrections,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -9445,6 +9848,9 @@ class BristolLogsCompanion extends UpdateCompanion<BristolLog> {
     if (color.present) {
       map['color'] = Variable<String>(color.value);
     }
+    if (corrections.present) {
+      map['corrections'] = Variable<String>(corrections.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -9458,6 +9864,7 @@ class BristolLogsCompanion extends UpdateCompanion<BristolLog> {
           ..write('timestamp: $timestamp, ')
           ..write('type: $type, ')
           ..write('color: $color, ')
+          ..write('corrections: $corrections, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10048,6 +10455,7 @@ typedef $$SymptomLogsTableCreateCompanionBuilder =
       required int severity,
       Value<String> notes,
       Value<String?> photoId,
+      Value<String> corrections,
       Value<int> rowid,
     });
 typedef $$SymptomLogsTableUpdateCompanionBuilder =
@@ -10058,6 +10466,7 @@ typedef $$SymptomLogsTableUpdateCompanionBuilder =
       Value<int> severity,
       Value<String> notes,
       Value<String?> photoId,
+      Value<String> corrections,
       Value<int> rowid,
     });
 
@@ -10097,6 +10506,11 @@ class $$SymptomLogsTableFilterComposer
 
   ColumnFilters<String> get photoId => $composableBuilder(
     column: $table.photoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get corrections => $composableBuilder(
+    column: $table.corrections,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10139,6 +10553,11 @@ class $$SymptomLogsTableOrderingComposer
     column: $table.photoId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SymptomLogsTableAnnotationComposer
@@ -10167,6 +10586,11 @@ class $$SymptomLogsTableAnnotationComposer
 
   GeneratedColumn<String> get photoId =>
       $composableBuilder(column: $table.photoId, builder: (column) => column);
+
+  GeneratedColumn<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => column,
+  );
 }
 
 class $$SymptomLogsTableTableManager
@@ -10206,6 +10630,7 @@ class $$SymptomLogsTableTableManager
                 Value<int> severity = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> photoId = const Value.absent(),
+                Value<String> corrections = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SymptomLogsCompanion(
                 id: id,
@@ -10214,6 +10639,7 @@ class $$SymptomLogsTableTableManager
                 severity: severity,
                 notes: notes,
                 photoId: photoId,
+                corrections: corrections,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10224,6 +10650,7 @@ class $$SymptomLogsTableTableManager
                 required int severity,
                 Value<String> notes = const Value.absent(),
                 Value<String?> photoId = const Value.absent(),
+                Value<String> corrections = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SymptomLogsCompanion.insert(
                 id: id,
@@ -10232,6 +10659,7 @@ class $$SymptomLogsTableTableManager
                 severity: severity,
                 notes: notes,
                 photoId: photoId,
+                corrections: corrections,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -10269,6 +10697,7 @@ typedef $$MealLogsTableCreateCompanionBuilder =
       Value<bool> ateOut,
       Value<String> notes,
       Value<String?> photoId,
+      Value<String> corrections,
       Value<int> rowid,
     });
 typedef $$MealLogsTableUpdateCompanionBuilder =
@@ -10281,6 +10710,7 @@ typedef $$MealLogsTableUpdateCompanionBuilder =
       Value<bool> ateOut,
       Value<String> notes,
       Value<String?> photoId,
+      Value<String> corrections,
       Value<int> rowid,
     });
 
@@ -10330,6 +10760,11 @@ class $$MealLogsTableFilterComposer
 
   ColumnFilters<String> get photoId => $composableBuilder(
     column: $table.photoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get corrections => $composableBuilder(
+    column: $table.corrections,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10382,6 +10817,11 @@ class $$MealLogsTableOrderingComposer
     column: $table.photoId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MealLogsTableAnnotationComposer
@@ -10418,6 +10858,11 @@ class $$MealLogsTableAnnotationComposer
 
   GeneratedColumn<String> get photoId =>
       $composableBuilder(column: $table.photoId, builder: (column) => column);
+
+  GeneratedColumn<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => column,
+  );
 }
 
 class $$MealLogsTableTableManager
@@ -10456,6 +10901,7 @@ class $$MealLogsTableTableManager
                 Value<bool> ateOut = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> photoId = const Value.absent(),
+                Value<String> corrections = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MealLogsCompanion(
                 id: id,
@@ -10466,6 +10912,7 @@ class $$MealLogsTableTableManager
                 ateOut: ateOut,
                 notes: notes,
                 photoId: photoId,
+                corrections: corrections,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10478,6 +10925,7 @@ class $$MealLogsTableTableManager
                 Value<bool> ateOut = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> photoId = const Value.absent(),
+                Value<String> corrections = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MealLogsCompanion.insert(
                 id: id,
@@ -10488,6 +10936,7 @@ class $$MealLogsTableTableManager
                 ateOut: ateOut,
                 notes: notes,
                 photoId: photoId,
+                corrections: corrections,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -10521,6 +10970,8 @@ typedef $$MedicationLogsTableCreateCompanionBuilder =
       Value<String> notes,
       Value<String> status,
       Value<String?> photoId,
+      Value<String> corrections,
+      Value<DateTime?> scheduledFor,
       Value<int> rowid,
     });
 typedef $$MedicationLogsTableUpdateCompanionBuilder =
@@ -10532,6 +10983,8 @@ typedef $$MedicationLogsTableUpdateCompanionBuilder =
       Value<String> notes,
       Value<String> status,
       Value<String?> photoId,
+      Value<String> corrections,
+      Value<DateTime?> scheduledFor,
       Value<int> rowid,
     });
 
@@ -10576,6 +11029,16 @@ class $$MedicationLogsTableFilterComposer
 
   ColumnFilters<String> get photoId => $composableBuilder(
     column: $table.photoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get scheduledFor => $composableBuilder(
+    column: $table.scheduledFor,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10623,6 +11086,16 @@ class $$MedicationLogsTableOrderingComposer
     column: $table.photoId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get scheduledFor => $composableBuilder(
+    column: $table.scheduledFor,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MedicationLogsTableAnnotationComposer
@@ -10654,6 +11127,16 @@ class $$MedicationLogsTableAnnotationComposer
 
   GeneratedColumn<String> get photoId =>
       $composableBuilder(column: $table.photoId, builder: (column) => column);
+
+  GeneratedColumn<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get scheduledFor => $composableBuilder(
+    column: $table.scheduledFor,
+    builder: (column) => column,
+  );
 }
 
 class $$MedicationLogsTableTableManager
@@ -10696,6 +11179,8 @@ class $$MedicationLogsTableTableManager
                 Value<String> notes = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String?> photoId = const Value.absent(),
+                Value<String> corrections = const Value.absent(),
+                Value<DateTime?> scheduledFor = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MedicationLogsCompanion(
                 id: id,
@@ -10705,6 +11190,8 @@ class $$MedicationLogsTableTableManager
                 notes: notes,
                 status: status,
                 photoId: photoId,
+                corrections: corrections,
+                scheduledFor: scheduledFor,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10716,6 +11203,8 @@ class $$MedicationLogsTableTableManager
                 Value<String> notes = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String?> photoId = const Value.absent(),
+                Value<String> corrections = const Value.absent(),
+                Value<DateTime?> scheduledFor = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MedicationLogsCompanion.insert(
                 id: id,
@@ -10725,6 +11214,8 @@ class $$MedicationLogsTableTableManager
                 notes: notes,
                 status: status,
                 photoId: photoId,
+                corrections: corrections,
+                scheduledFor: scheduledFor,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -11440,6 +11931,7 @@ typedef $$VitalLogsTableCreateCompanionBuilder =
       Value<int?> diastolic,
       Value<String> notes,
       Value<String?> photoId,
+      Value<String> corrections,
       Value<int> rowid,
     });
 typedef $$VitalLogsTableUpdateCompanionBuilder =
@@ -11452,6 +11944,7 @@ typedef $$VitalLogsTableUpdateCompanionBuilder =
       Value<int?> diastolic,
       Value<String> notes,
       Value<String?> photoId,
+      Value<String> corrections,
       Value<int> rowid,
     });
 
@@ -11501,6 +11994,11 @@ class $$VitalLogsTableFilterComposer
 
   ColumnFilters<String> get photoId => $composableBuilder(
     column: $table.photoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get corrections => $composableBuilder(
+    column: $table.corrections,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -11553,6 +12051,11 @@ class $$VitalLogsTableOrderingComposer
     column: $table.photoId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$VitalLogsTableAnnotationComposer
@@ -11587,6 +12090,11 @@ class $$VitalLogsTableAnnotationComposer
 
   GeneratedColumn<String> get photoId =>
       $composableBuilder(column: $table.photoId, builder: (column) => column);
+
+  GeneratedColumn<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => column,
+  );
 }
 
 class $$VitalLogsTableTableManager
@@ -11625,6 +12133,7 @@ class $$VitalLogsTableTableManager
                 Value<int?> diastolic = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> photoId = const Value.absent(),
+                Value<String> corrections = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VitalLogsCompanion(
                 id: id,
@@ -11635,6 +12144,7 @@ class $$VitalLogsTableTableManager
                 diastolic: diastolic,
                 notes: notes,
                 photoId: photoId,
+                corrections: corrections,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -11647,6 +12157,7 @@ class $$VitalLogsTableTableManager
                 Value<int?> diastolic = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> photoId = const Value.absent(),
+                Value<String> corrections = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VitalLogsCompanion.insert(
                 id: id,
@@ -11657,6 +12168,7 @@ class $$VitalLogsTableTableManager
                 diastolic: diastolic,
                 notes: notes,
                 photoId: photoId,
+                corrections: corrections,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -14832,6 +15344,7 @@ typedef $$PainLogsTableCreateCompanionBuilder =
       required String id,
       required DateTime timestamp,
       required int level,
+      Value<String> corrections,
       Value<int> rowid,
     });
 typedef $$PainLogsTableUpdateCompanionBuilder =
@@ -14839,6 +15352,7 @@ typedef $$PainLogsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<DateTime> timestamp,
       Value<int> level,
+      Value<String> corrections,
       Value<int> rowid,
     });
 
@@ -14863,6 +15377,11 @@ class $$PainLogsTableFilterComposer
 
   ColumnFilters<int> get level => $composableBuilder(
     column: $table.level,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get corrections => $composableBuilder(
+    column: $table.corrections,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -14890,6 +15409,11 @@ class $$PainLogsTableOrderingComposer
     column: $table.level,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PainLogsTableAnnotationComposer
@@ -14909,6 +15433,11 @@ class $$PainLogsTableAnnotationComposer
 
   GeneratedColumn<int> get level =>
       $composableBuilder(column: $table.level, builder: (column) => column);
+
+  GeneratedColumn<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => column,
+  );
 }
 
 class $$PainLogsTableTableManager
@@ -14942,11 +15471,13 @@ class $$PainLogsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<DateTime> timestamp = const Value.absent(),
                 Value<int> level = const Value.absent(),
+                Value<String> corrections = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PainLogsCompanion(
                 id: id,
                 timestamp: timestamp,
                 level: level,
+                corrections: corrections,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -14954,11 +15485,13 @@ class $$PainLogsTableTableManager
                 required String id,
                 required DateTime timestamp,
                 required int level,
+                Value<String> corrections = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PainLogsCompanion.insert(
                 id: id,
                 timestamp: timestamp,
                 level: level,
+                corrections: corrections,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -14989,6 +15522,7 @@ typedef $$BristolLogsTableCreateCompanionBuilder =
       required DateTime timestamp,
       required int type,
       Value<String?> color,
+      Value<String> corrections,
       Value<int> rowid,
     });
 typedef $$BristolLogsTableUpdateCompanionBuilder =
@@ -14997,6 +15531,7 @@ typedef $$BristolLogsTableUpdateCompanionBuilder =
       Value<DateTime> timestamp,
       Value<int> type,
       Value<String?> color,
+      Value<String> corrections,
       Value<int> rowid,
     });
 
@@ -15026,6 +15561,11 @@ class $$BristolLogsTableFilterComposer
 
   ColumnFilters<String> get color => $composableBuilder(
     column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get corrections => $composableBuilder(
+    column: $table.corrections,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -15058,6 +15598,11 @@ class $$BristolLogsTableOrderingComposer
     column: $table.color,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BristolLogsTableAnnotationComposer
@@ -15080,6 +15625,11 @@ class $$BristolLogsTableAnnotationComposer
 
   GeneratedColumn<String> get color =>
       $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => column,
+  );
 }
 
 class $$BristolLogsTableTableManager
@@ -15117,12 +15667,14 @@ class $$BristolLogsTableTableManager
                 Value<DateTime> timestamp = const Value.absent(),
                 Value<int> type = const Value.absent(),
                 Value<String?> color = const Value.absent(),
+                Value<String> corrections = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BristolLogsCompanion(
                 id: id,
                 timestamp: timestamp,
                 type: type,
                 color: color,
+                corrections: corrections,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -15131,12 +15683,14 @@ class $$BristolLogsTableTableManager
                 required DateTime timestamp,
                 required int type,
                 Value<String?> color = const Value.absent(),
+                Value<String> corrections = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BristolLogsCompanion.insert(
                 id: id,
                 timestamp: timestamp,
                 type: type,
                 color: color,
+                corrections: corrections,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

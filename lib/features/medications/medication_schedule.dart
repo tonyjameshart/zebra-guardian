@@ -115,14 +115,16 @@ class DueDose {
 /// Computes today's due list from schedules and the medication log.
 ///
 /// A log entry binds to one scheduled dose of the same medication
-/// (name, case-insensitive): the dose whose scheduled time is
-/// closest to the log time, among the doses whose match window
-/// contains it. A dose's match window runs from 90 minutes before
-/// its scheduled time until the next dose of the same medication
-/// — or the end of the day for the last dose — so a dose tapped
-/// Taken hours late still clears, while the stored log keeps the
-/// actual time it was taken. A dose whose time has passed with no
-/// bound log is "due"; a later dose is "upcoming".
+/// (name, case-insensitive). A log tapped on a due-list row
+/// carries that dose's scheduled time ([MedicationEntry.scheduledFor])
+/// and binds to exactly that dose, however late the tap — the
+/// stored log keeps the actual tap time (2026-12-13). Any other
+/// log binds to the dose whose scheduled time is closest to the
+/// log time, among the doses whose match window contains it. A
+/// dose's match window runs from 90 minutes before its scheduled
+/// time until the next dose of the same medication — or the end
+/// of the day for the last dose. A dose whose time has passed
+/// with no bound log is "due"; a later dose is "upcoming".
 /// Pure and deterministic, so it is fully unit-testable.
 List<DueDose> computeDueList({
   required List<MedicationSchedule> schedules,
@@ -171,6 +173,20 @@ List<DueDose> computeDueList({
   // nothing — it is not a dose of today.
   final bound = <_DoseSlot, List<MedicationEntry>>{};
   for (final entry in medicationLogs) {
+    // Tapped on a due-list row: binds to that dose exactly,
+    // even when the tap is nearer the next dose than its own.
+    final scheduledFor = entry.scheduledFor;
+    if (scheduledFor != null) {
+      for (final slot in slots) {
+        if (entry.name.toLowerCase() ==
+                slot.schedule.name.toLowerCase() &&
+            slot.scheduledAt.isAtSameMomentAs(scheduledFor)) {
+          bound.putIfAbsent(slot, () => []).add(entry);
+          break;
+        }
+      }
+      continue;
+    }
     _DoseSlot? best;
     Duration? bestGap;
     for (final slot in slots) {

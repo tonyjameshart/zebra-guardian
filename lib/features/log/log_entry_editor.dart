@@ -21,6 +21,25 @@ import 'stool_color_picker.dart';
 /// (the daily report) need no refresh; the card replaces its
 /// local copy from the return value.
 const _vitalsPositions = ['Lying', 'Sitting', 'Standing'];
+const _mealTypes = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+
+/// The optional correction note every editor carries
+/// (2026-12-13): the user's own words about what was wrong,
+/// stored with the automatic what-changed record and shown
+/// beside the entry in History and the reports.
+Widget _correctionNoteField(AppStrings s, TextEditingController controller) {
+  return Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: TextField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: s.correctionNoteLabel,
+        hintText: s.correctionNoteHint,
+      ),
+      maxLines: 2,
+    ),
+  );
+}
 
 Future<bool> confirmRemoveEntry(BuildContext context) async {
   final s = context.strings;
@@ -52,7 +71,9 @@ Future<SymptomEntry?> editSymptomEntry(
   final s = context.strings;
   final isFeelingWell = entry.symptom == kFeelingWellSymptom;
   var severity = entry.severity;
+  final name = TextEditingController(text: entry.symptom);
   final notes = TextEditingController(text: entry.notes);
+  final correction = TextEditingController();
   final saved = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
@@ -63,10 +84,16 @@ Future<SymptomEntry?> editSymptomEntry(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                symptomDisplayName(s, entry),
-                style: Theme.of(dialogContext).textTheme.titleMedium,
-              ),
+              if (isFeelingWell)
+                Text(
+                  symptomDisplayName(s, entry),
+                  style: Theme.of(dialogContext).textTheme.titleMedium,
+                )
+              else
+                TextField(
+                  controller: name,
+                  decoration: InputDecoration(labelText: s.symptomWord),
+                ),
               // The feeling-well entry's severity is 0 by
               // definition; it is not offered for editing.
               if (!isFeelingWell) ...[
@@ -95,6 +122,7 @@ Future<SymptomEntry?> editSymptomEntry(
                 decoration: InputDecoration(labelText: s.notesOptional),
                 maxLines: 2,
               ),
+              _correctionNoteField(s, correction),
             ],
           ),
         ),
@@ -112,16 +140,21 @@ Future<SymptomEntry?> editSymptomEntry(
     ),
   );
   if (saved != true) return null;
+  final newName = isFeelingWell ? entry.symptom : name.text.trim();
+  if (newName.isEmpty) return null;
   final updated = SymptomEntry(
     id: entry.id,
     timestamp: entry.timestamp,
-    symptom: entry.symptom,
+    symptom: newName,
     severity: severity,
     notes: notes.text.trim(),
     photoId: entry.photoId,
+    corrections: entry.corrections,
   );
-  await repository.updateSymptomEntry(updated);
-  return updated;
+  return repository.updateSymptomEntry(
+    updated,
+    correctionNote: correction.text,
+  );
 }
 
 Future<MedicationEntry?> editMedicationEntry(
@@ -131,7 +164,10 @@ Future<MedicationEntry?> editMedicationEntry(
 }) async {
   final s = context.strings;
   var status = entry.status;
+  final name = TextEditingController(text: entry.name);
+  final dose = TextEditingController(text: entry.dose);
   final notes = TextEditingController(text: entry.notes);
+  final correction = TextEditingController();
   final saved = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
@@ -142,11 +178,16 @@ Future<MedicationEntry?> editMedicationEntry(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                entry.dose.isEmpty
-                    ? entry.name
-                    : '${entry.name} · ${entry.dose}',
-                style: Theme.of(dialogContext).textTheme.titleMedium,
+              TextField(
+                controller: name,
+                decoration: InputDecoration(
+                  labelText: s.medicationNameLabel,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: dose,
+                decoration: InputDecoration(labelText: s.doseOptional),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -172,6 +213,7 @@ Future<MedicationEntry?> editMedicationEntry(
                 decoration: InputDecoration(labelText: s.notesOptional),
                 maxLines: 2,
               ),
+              _correctionNoteField(s, correction),
             ],
           ),
         ),
@@ -189,17 +231,22 @@ Future<MedicationEntry?> editMedicationEntry(
     ),
   );
   if (saved != true) return null;
+  if (name.text.trim().isEmpty) return null;
   final updated = MedicationEntry(
     id: entry.id,
     timestamp: entry.timestamp,
-    name: entry.name,
-    dose: entry.dose,
+    name: name.text.trim(),
+    dose: dose.text.trim(),
     notes: notes.text.trim(),
     status: status,
     photoId: entry.photoId,
+    corrections: entry.corrections,
+    scheduledFor: entry.scheduledFor,
   );
-  await repository.updateMedicationEntry(updated);
-  return updated;
+  return repository.updateMedicationEntry(
+    updated,
+    correctionNote: correction.text,
+  );
 }
 
 Future<MealEntry?> editMealEntry(
@@ -210,44 +257,79 @@ Future<MealEntry?> editMealEntry(
   final s = context.strings;
   final foods = TextEditingController(text: entry.foods.join(', '));
   final notes = TextEditingController(text: entry.notes);
+  final correction = TextEditingController();
+  var mealType = _mealTypes.contains(entry.mealType)
+      ? entry.mealType
+      : 'Lunch';
+  var glutenFree = entry.glutenFree;
+  var ateOut = entry.ateOut;
   final saved = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(s.logResultEditTitle),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              entry.mealType,
-              style: Theme.of(dialogContext).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: foods,
-              decoration: InputDecoration(labelText: s.foodsLabel),
-              maxLines: 2,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: notes,
-              decoration: InputDecoration(labelText: s.notesOptional),
-              maxLines: 2,
-            ),
-          ],
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(s.logResultEditTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(s.quickNoteMealType),
+                  const SizedBox(width: 12),
+                  DropdownButton<String>(
+                    value: mealType,
+                    items: [
+                      for (var i = 0; i < _mealTypes.length; i++)
+                        DropdownMenuItem(
+                          value: _mealTypes[i],
+                          child: Text(s.mealTypes[i]),
+                        ),
+                    ],
+                    onChanged: (value) =>
+                        setDialogState(() => mealType = value ?? mealType),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: foods,
+                decoration: InputDecoration(labelText: s.foodsLabel),
+                maxLines: 2,
+              ),
+              SwitchListTile(
+                title: Text(s.glutenFree),
+                value: glutenFree,
+                onChanged: (value) =>
+                    setDialogState(() => glutenFree = value),
+                contentPadding: EdgeInsets.zero,
+              ),
+              SwitchListTile(
+                title: Text(s.ateOut),
+                value: ateOut,
+                onChanged: (value) => setDialogState(() => ateOut = value),
+                contentPadding: EdgeInsets.zero,
+              ),
+              TextField(
+                controller: notes,
+                decoration: InputDecoration(labelText: s.notesOptional),
+                maxLines: 2,
+              ),
+              _correctionNoteField(s, correction),
+            ],
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(s.cancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(s.saveAction),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(s.cancelAction),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(s.saveAction),
-        ),
-      ],
     ),
   );
   if (saved != true) return null;
@@ -260,15 +342,18 @@ Future<MealEntry?> editMealEntry(
   final updated = MealEntry(
     id: entry.id,
     timestamp: entry.timestamp,
-    mealType: entry.mealType,
+    mealType: mealType,
     foods: parsedFoods,
-    glutenFree: entry.glutenFree,
-    ateOut: entry.ateOut,
+    glutenFree: glutenFree,
+    ateOut: ateOut,
     notes: notes.text.trim(),
     photoId: entry.photoId,
+    corrections: entry.corrections,
   );
-  await repository.updateMealEntry(updated);
-  return updated;
+  return repository.updateMealEntry(
+    updated,
+    correctionNote: correction.text,
+  );
 }
 
 Future<PainEntry?> editPainEntry(
@@ -278,6 +363,7 @@ Future<PainEntry?> editPainEntry(
 }) async {
   final s = context.strings;
   var level = entry.level;
+  final correction = TextEditingController();
   final saved = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
@@ -305,6 +391,7 @@ Future<PainEntry?> editPainEntry(
                     ),
                 ],
               ),
+              _correctionNoteField(s, correction),
             ],
           ),
         ),
@@ -326,9 +413,12 @@ Future<PainEntry?> editPainEntry(
     id: entry.id,
     timestamp: entry.timestamp,
     level: level,
+    corrections: entry.corrections,
   );
-  await repository.updatePainEntry(updated);
-  return updated;
+  return repository.updatePainEntry(
+    updated,
+    correctionNote: correction.text,
+  );
 }
 
 Future<BristolEntry?> editBristolEntry(
@@ -339,6 +429,7 @@ Future<BristolEntry?> editBristolEntry(
   final s = context.strings;
   var type = entry.type;
   var color = entry.color;
+  final correction = TextEditingController();
   final saved = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
@@ -377,6 +468,7 @@ Future<BristolEntry?> editBristolEntry(
                 onSelected: (picked) =>
                     setDialogState(() => color = picked),
               ),
+              _correctionNoteField(s, correction),
             ],
           ),
         ),
@@ -399,9 +491,12 @@ Future<BristolEntry?> editBristolEntry(
     timestamp: entry.timestamp,
     type: type,
     color: color,
+    corrections: entry.corrections,
   );
-  await repository.updateBristolEntry(updated);
-  return updated;
+  return repository.updateBristolEntry(
+    updated,
+    correctionNote: correction.text,
+  );
 }
 
 Future<VitalsEntry?> editVitalsEntry(
@@ -418,6 +513,7 @@ Future<VitalsEntry?> editVitalsEntry(
   final diastolic =
       TextEditingController(text: entry.diastolic?.toString() ?? '');
   final notes = TextEditingController(text: entry.notes);
+  final correction = TextEditingController();
   final saved = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
@@ -466,6 +562,7 @@ Future<VitalsEntry?> editVitalsEntry(
                 decoration: InputDecoration(labelText: s.notesOptional),
                 maxLines: 2,
               ),
+              _correctionNoteField(s, correction),
             ],
           ),
         ),
@@ -492,7 +589,10 @@ Future<VitalsEntry?> editVitalsEntry(
     diastolic: int.tryParse(diastolic.text.trim()),
     notes: notes.text.trim(),
     photoId: entry.photoId,
+    corrections: entry.corrections,
   );
-  await repository.updateVitalsEntry(updated);
-  return updated;
+  return repository.updateVitalsEntry(
+    updated,
+    correctionNote: correction.text,
+  );
 }

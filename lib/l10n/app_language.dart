@@ -39,6 +39,7 @@ library;
 
 import 'package:flutter/widgets.dart';
 
+import '../core/models/correction_format.dart';
 import '../core/models/log_entries.dart';
 
 /// The two launch languages.
@@ -1576,6 +1577,23 @@ class AppStrings {
 
   String severityWord(int severity) =>
       severityWords[(severity - 1).clamp(0, severityWords.length - 1)];
+
+  /// Correction audit trail (2026-12-13): the optional note
+  /// field in the edit dialogs, and the what-changed lines
+  /// shown beside a corrected entry. Methods, like the other
+  /// interpolated strings, so the const tables do not change.
+  String get correctionNoteLabel => isSpanish
+      ? 'Nota de corrección (opcional)'
+      : 'Correction note (optional)';
+
+  String get correctionNoteHint => isSpanish
+      ? 'Qué estaba mal, en tus palabras'
+      : 'What was wrong, in your words';
+
+  /// The entry's correction lines in this language, or '' when
+  /// it was never corrected.
+  String correctionLines(List<LogCorrection> corrections) =>
+      formatCorrections(corrections, spanish: isSpanish);
 
   /// Pain scale display (2026-12-06): the level's label and
   /// description, and the one-line "Pain 7 · Unmanageable"

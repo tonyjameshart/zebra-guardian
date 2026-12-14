@@ -151,6 +151,39 @@ class LogRepository {
   DocumentRepository get documentRepository =>
       _documentRepository ??= DocumentRepository(_db);
 
+  // Correction audit trail (schema v15, 2026-12-13) -------------------------
+  //
+  // Editing a past log updates the row in place — same id, same
+  // timestamp — so every reader (History, Daily Report, Doctor
+  // Report, patterns) uses the corrected values. The update
+  // methods below also diff the stored row against the edited
+  // entry and append a LogCorrection recording what changed
+  // (plus the user's optional note), which the entry surfaces
+  // and the printed reports show beside the entry. A save that
+  // changes nothing records nothing, unless the user wrote a
+  // note, which is kept on its own.
+
+  List<LogFieldChange> _diff(List<(String, String, String)> fields) => [
+    for (final (field, from, to) in fields)
+      if (from != to) LogFieldChange(field: field, from: from, to: to),
+  ];
+
+  List<LogCorrection> _withCorrection(
+    List<LogCorrection> existing,
+    List<LogFieldChange> changes,
+    String note,
+  ) {
+    if (changes.isEmpty && note.trim().isEmpty) return existing;
+    return [
+      ...existing,
+      LogCorrection(
+        at: DateTime.now(),
+        changes: changes,
+        note: note.trim(),
+      ),
+    ];
+  }
+
   // Symptoms ---------------------------------------------------------------
 
   Future<SymptomEntry> logSymptom({
@@ -196,6 +229,7 @@ class LogRepository {
             severity: r.severity,
             notes: r.notes,
             photoId: r.photoId,
+            corrections: decodeCorrections(r.corrections),
           ),
         )
         .toList();
@@ -205,16 +239,47 @@ class LogRepository {
       (_db.delete(_db.symptomLogs)..where((t) => t.id.equals(id))).go();
 
   /// Corrects a stored symptom entry in place (log result review,
-  /// owner spec 2026-12-04): same id and timestamp, new severity
-  /// and notes. The log result page calls this when the user fixes
-  /// a wrong severity on the entry that was just saved.
-  Future<void> updateSymptomEntry(SymptomEntry entry) =>
-      (_db.update(_db.symptomLogs)..where((t) => t.id.equals(entry.id))).write(
-        SymptomLogsCompanion(
-          severity: Value(entry.severity),
-          notes: Value(entry.notes),
-        ),
-      );
+  /// owner spec 2026-12-04): same id and timestamp, new name,
+  /// severity, and notes, with the change recorded in the
+  /// correction audit trail (schema v15). Returns the entry as
+  /// stored, corrections included.
+  Future<SymptomEntry> updateSymptomEntry(
+    SymptomEntry entry, {
+    String correctionNote = '',
+  }) async {
+    final old = await (_db.select(
+      _db.symptomLogs,
+    )..where((t) => t.id.equals(entry.id))).getSingleOrNull();
+    final corrections = _withCorrection(
+      old == null ? entry.corrections : decodeCorrections(old.corrections),
+      old == null
+          ? const []
+          : _diff([
+              ('symptom', old.symptom, entry.symptom),
+              ('severity', '${old.severity}', '${entry.severity}'),
+              ('notes', old.notes, entry.notes),
+            ]),
+      correctionNote,
+    );
+    await (_db.update(_db.symptomLogs)..where((t) => t.id.equals(entry.id)))
+        .write(
+          SymptomLogsCompanion(
+            symptom: Value(entry.symptom),
+            severity: Value(entry.severity),
+            notes: Value(entry.notes),
+            corrections: Value(encodeCorrections(corrections)),
+          ),
+        );
+    return SymptomEntry(
+      id: entry.id,
+      timestamp: entry.timestamp,
+      symptom: entry.symptom,
+      severity: entry.severity,
+      notes: entry.notes,
+      photoId: entry.photoId,
+      corrections: corrections,
+    );
+  }
 
   // Meals ------------------------------------------------------------------
 
@@ -269,6 +334,7 @@ class LogRepository {
             ateOut: r.ateOut,
             notes: r.notes,
             photoId: r.photoId,
+            corrections: decodeCorrections(r.corrections),
           ),
         )
         .toList();
@@ -278,17 +344,65 @@ class LogRepository {
       (_db.delete(_db.mealLogs)..where((t) => t.id.equals(id))).go();
 
   /// Corrects a stored meal entry in place (log result review,
-  /// 2026-12-04): same id and timestamp, new foods and notes.
-  Future<void> updateMealEntry(MealEntry entry) =>
-      (_db.update(_db.mealLogs)..where((t) => t.id.equals(entry.id))).write(
-        MealLogsCompanion(
-          foods: Value(jsonEncode(entry.foods)),
-          notes: Value(entry.notes),
-        ),
-      );
+  /// 2026-12-04): same id and timestamp, new meal type, foods,
+  /// flags, and notes, with the change recorded (schema v15).
+  Future<MealEntry> updateMealEntry(
+    MealEntry entry, {
+    String correctionNote = '',
+  }) async {
+    final old = await (_db.select(
+      _db.mealLogs,
+    )..where((t) => t.id.equals(entry.id))).getSingleOrNull();
+    final corrections = _withCorrection(
+      old == null ? entry.corrections : decodeCorrections(old.corrections),
+      old == null
+          ? const []
+          : _diff([
+              ('mealType', old.mealType, entry.mealType),
+              (
+                'foods',
+                (jsonDecode(old.foods) as List).cast<String>().join(', '),
+                entry.foods.join(', '),
+              ),
+              ('glutenFree', '${old.glutenFree}', '${entry.glutenFree}'),
+              ('ateOut', '${old.ateOut}', '${entry.ateOut}'),
+              ('notes', old.notes, entry.notes),
+            ]),
+      correctionNote,
+    );
+    await (_db.update(_db.mealLogs)..where((t) => t.id.equals(entry.id)))
+        .write(
+          MealLogsCompanion(
+            mealType: Value(entry.mealType),
+            foods: Value(jsonEncode(entry.foods)),
+            glutenFree: Value(entry.glutenFree),
+            ateOut: Value(entry.ateOut),
+            notes: Value(entry.notes),
+            corrections: Value(encodeCorrections(corrections)),
+          ),
+        );
+    return MealEntry(
+      id: entry.id,
+      timestamp: entry.timestamp,
+      mealType: entry.mealType,
+      foods: entry.foods,
+      glutenFree: entry.glutenFree,
+      ateOut: entry.ateOut,
+      notes: entry.notes,
+      photoId: entry.photoId,
+      corrections: corrections,
+    );
+  }
 
   // Medications --------------------------------------------------------------
 
+  /// Logs a medication. [scheduledFor] is the due-list dose the
+  /// tap answers, when it was tapped on a scheduled row: the
+  /// entry binds to that dose however late the tap is, while
+  /// its timestamp stays the actual tap time (2026-12-13).
+  /// Tapping the same dose with the same status twice logs
+  /// once — the existing entry comes back — so a late dose can
+  /// never be duplicated by a second tap.
   Future<MedicationEntry> logMedication({
     required String name,
     required String dose,
@@ -296,7 +410,19 @@ class LogRepository {
     String status = 'taken',
     String? photoId,
     DateTime? at,
+    DateTime? scheduledFor,
   }) async {
+    if (scheduledFor != null) {
+      final existing = await medications();
+      for (final e in existing) {
+        if (e.name.toLowerCase() == name.toLowerCase() &&
+            e.status == status &&
+            e.scheduledFor != null &&
+            e.scheduledFor!.isAtSameMomentAs(scheduledFor)) {
+          return e;
+        }
+      }
+    }
     final entry = MedicationEntry(
       id: newId(),
       timestamp: at ?? DateTime.now(),
@@ -305,6 +431,7 @@ class LogRepository {
       notes: notes,
       status: status,
       photoId: photoId,
+      scheduledFor: scheduledFor,
     );
     await _db
         .into(_db.medicationLogs)
@@ -317,6 +444,7 @@ class LogRepository {
             notes: Value(entry.notes),
             status: Value(entry.status),
             photoId: Value(entry.photoId),
+            scheduledFor: Value(entry.scheduledFor),
           ),
         );
     return entry;
@@ -345,6 +473,7 @@ class LogRepository {
         dose: dose.schedule.dose,
         status: 'taken',
         at: dose.scheduledAt,
+        scheduledFor: dose.scheduledAt,
       );
     }
     return due.length;
@@ -364,6 +493,8 @@ class LogRepository {
             notes: r.notes,
             status: r.status,
             photoId: r.photoId,
+            corrections: decodeCorrections(r.corrections),
+            scheduledFor: r.scheduledFor,
           ),
         )
         .toList();
@@ -373,18 +504,51 @@ class LogRepository {
       (_db.delete(_db.medicationLogs)..where((t) => t.id.equals(id))).go();
 
   /// Corrects a stored medication entry in place (log result
-  /// review, 2026-12-04): same id and timestamp, new status and
-  /// notes — e.g. a dose the voice log marked taken that was
-  /// actually skipped.
-  Future<void> updateMedicationEntry(MedicationEntry entry) =>
-      (_db.update(
-        _db.medicationLogs,
-      )..where((t) => t.id.equals(entry.id))).write(
-        MedicationLogsCompanion(
-          status: Value(entry.status),
-          notes: Value(entry.notes),
-        ),
-      );
+  /// review, 2026-12-04): same id and timestamp, new name, dose,
+  /// status, and notes — e.g. a dose the voice log marked taken
+  /// that was actually skipped — with the change recorded
+  /// (schema v15). The scheduled-dose binding is kept.
+  Future<MedicationEntry> updateMedicationEntry(
+    MedicationEntry entry, {
+    String correctionNote = '',
+  }) async {
+    final old = await (_db.select(
+      _db.medicationLogs,
+    )..where((t) => t.id.equals(entry.id))).getSingleOrNull();
+    final corrections = _withCorrection(
+      old == null ? entry.corrections : decodeCorrections(old.corrections),
+      old == null
+          ? const []
+          : _diff([
+              ('name', old.name, entry.name),
+              ('dose', old.dose, entry.dose),
+              ('status', old.status, entry.status),
+              ('notes', old.notes, entry.notes),
+            ]),
+      correctionNote,
+    );
+    await (_db.update(_db.medicationLogs)..where((t) => t.id.equals(entry.id)))
+        .write(
+          MedicationLogsCompanion(
+            name: Value(entry.name),
+            dose: Value(entry.dose),
+            status: Value(entry.status),
+            notes: Value(entry.notes),
+            corrections: Value(encodeCorrections(corrections)),
+          ),
+        );
+    return MedicationEntry(
+      id: entry.id,
+      timestamp: entry.timestamp,
+      name: entry.name,
+      dose: entry.dose,
+      notes: entry.notes,
+      status: entry.status,
+      photoId: entry.photoId,
+      corrections: corrections,
+      scheduledFor: entry.scheduledFor ?? old?.scheduledFor,
+    );
+  }
 
   // Vitals -----------------------------------------------------------------
 
@@ -436,18 +600,51 @@ class LogRepository {
 
   /// Corrects a stored vitals entry in place (edit logs, owner
   /// request 2026-12-07): same id and timestamp, new position,
-  /// readings, and notes. Vitals were the one entry type with no
-  /// update path — the daily report's editor calls this.
-  Future<void> updateVitalsEntry(VitalsEntry entry) =>
-      (_db.update(_db.vitalLogs)..where((t) => t.id.equals(entry.id))).write(
-        VitalLogsCompanion(
-          position: Value(entry.position),
-          heartRate: Value(entry.heartRate),
-          systolic: Value(entry.systolic),
-          diastolic: Value(entry.diastolic),
-          notes: Value(entry.notes),
-        ),
-      );
+  /// readings, and notes, with the change recorded (schema v15).
+  Future<VitalsEntry> updateVitalsEntry(
+    VitalsEntry entry, {
+    String correctionNote = '',
+  }) async {
+    final old = await (_db.select(
+      _db.vitalLogs,
+    )..where((t) => t.id.equals(entry.id))).getSingleOrNull();
+    String num(int? v) => v?.toString() ?? '';
+    final corrections = _withCorrection(
+      old == null ? entry.corrections : decodeCorrections(old.corrections),
+      old == null
+          ? const []
+          : _diff([
+              ('position', old.position, entry.position),
+              ('heartRate', num(old.heartRate), num(entry.heartRate)),
+              ('systolic', num(old.systolic), num(entry.systolic)),
+              ('diastolic', num(old.diastolic), num(entry.diastolic)),
+              ('notes', old.notes, entry.notes),
+            ]),
+      correctionNote,
+    );
+    await (_db.update(_db.vitalLogs)..where((t) => t.id.equals(entry.id)))
+        .write(
+          VitalLogsCompanion(
+            position: Value(entry.position),
+            heartRate: Value(entry.heartRate),
+            systolic: Value(entry.systolic),
+            diastolic: Value(entry.diastolic),
+            notes: Value(entry.notes),
+            corrections: Value(encodeCorrections(corrections)),
+          ),
+        );
+    return VitalsEntry(
+      id: entry.id,
+      timestamp: entry.timestamp,
+      position: entry.position,
+      heartRate: entry.heartRate,
+      systolic: entry.systolic,
+      diastolic: entry.diastolic,
+      notes: entry.notes,
+      photoId: entry.photoId,
+      corrections: corrections,
+    );
+  }
 
   VitalsEntry _vitalsFromRow(VitalLog row) => VitalsEntry(
     id: row.id,
@@ -458,6 +655,7 @@ class LogRepository {
     diastolic: row.diastolic,
     notes: row.notes,
     photoId: row.photoId,
+    corrections: decodeCorrections(row.corrections),
   );
 
   Stream<List<VitalsEntry>> watchVitals() {
@@ -498,7 +696,14 @@ class LogRepository {
       _db.painLogs,
     )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).get();
     return rows
-        .map((r) => PainEntry(id: r.id, timestamp: r.timestamp, level: r.level))
+        .map(
+          (r) => PainEntry(
+            id: r.id,
+            timestamp: r.timestamp,
+            level: r.level,
+            corrections: decodeCorrections(r.corrections),
+          ),
+        )
         .toList();
   }
 
@@ -506,11 +711,36 @@ class LogRepository {
       (_db.delete(_db.painLogs)..where((t) => t.id.equals(id))).go();
 
   /// Corrects a stored pain entry in place (log result review,
-  /// 2026-12-06): same id and timestamp, new level.
-  Future<void> updatePainEntry(PainEntry entry) =>
-      (_db.update(_db.painLogs)..where((t) => t.id.equals(entry.id))).write(
-        PainLogsCompanion(level: Value(entry.level)),
-      );
+  /// 2026-12-06): same id and timestamp, new level, with the
+  /// change recorded (schema v15).
+  Future<PainEntry> updatePainEntry(
+    PainEntry entry, {
+    String correctionNote = '',
+  }) async {
+    final old = await (_db.select(
+      _db.painLogs,
+    )..where((t) => t.id.equals(entry.id))).getSingleOrNull();
+    final corrections = _withCorrection(
+      old == null ? entry.corrections : decodeCorrections(old.corrections),
+      old == null
+          ? const []
+          : _diff([('level', '${old.level}', '${entry.level}')]),
+      correctionNote,
+    );
+    await (_db.update(_db.painLogs)..where((t) => t.id.equals(entry.id)))
+        .write(
+          PainLogsCompanion(
+            level: Value(entry.level),
+            corrections: Value(encodeCorrections(corrections)),
+          ),
+        );
+    return PainEntry(
+      id: entry.id,
+      timestamp: entry.timestamp,
+      level: entry.level,
+      corrections: corrections,
+    );
+  }
 
   Stream<List<PainEntry>> watchPains() {
     return (_db.select(
@@ -518,7 +748,12 @@ class LogRepository {
     )..orderBy([(t) => OrderingTerm.desc(t.timestamp)])).watch().map(
       (rows) => rows
           .map(
-            (r) => PainEntry(id: r.id, timestamp: r.timestamp, level: r.level),
+            (r) => PainEntry(
+            id: r.id,
+            timestamp: r.timestamp,
+            level: r.level,
+            corrections: decodeCorrections(r.corrections),
+          ),
           )
           .toList(),
     );
@@ -568,6 +803,7 @@ class LogRepository {
             timestamp: r.timestamp,
             type: r.type,
             color: r.color,
+            corrections: decodeCorrections(r.corrections),
           ),
         )
         .toList();
@@ -577,14 +813,41 @@ class LogRepository {
       (_db.delete(_db.bristolLogs)..where((t) => t.id.equals(id))).go();
 
   /// Corrects a stored Bristol entry in place (log result review,
-  /// 2026-12-06): same id and timestamp, new type and color.
-  Future<void> updateBristolEntry(BristolEntry entry) =>
-      (_db.update(_db.bristolLogs)..where((t) => t.id.equals(entry.id))).write(
-        BristolLogsCompanion(
-          type: Value(entry.type),
-          color: Value(entry.color),
-        ),
-      );
+  /// 2026-12-06): same id and timestamp, new type and color,
+  /// with the change recorded (schema v15).
+  Future<BristolEntry> updateBristolEntry(
+    BristolEntry entry, {
+    String correctionNote = '',
+  }) async {
+    final old = await (_db.select(
+      _db.bristolLogs,
+    )..where((t) => t.id.equals(entry.id))).getSingleOrNull();
+    final corrections = _withCorrection(
+      old == null ? entry.corrections : decodeCorrections(old.corrections),
+      old == null
+          ? const []
+          : _diff([
+              ('type', '${old.type}', '${entry.type}'),
+              ('color', old.color ?? '', entry.color ?? ''),
+            ]),
+      correctionNote,
+    );
+    await (_db.update(_db.bristolLogs)..where((t) => t.id.equals(entry.id)))
+        .write(
+          BristolLogsCompanion(
+            type: Value(entry.type),
+            color: Value(entry.color),
+            corrections: Value(encodeCorrections(corrections)),
+          ),
+        );
+    return BristolEntry(
+      id: entry.id,
+      timestamp: entry.timestamp,
+      type: entry.type,
+      color: entry.color,
+      corrections: corrections,
+    );
+  }
 
   Stream<List<BristolEntry>> watchBristols() {
     return (_db.select(
@@ -597,6 +860,7 @@ class LogRepository {
               timestamp: r.timestamp,
               type: r.type,
               color: r.color,
+              corrections: decodeCorrections(r.corrections),
             ),
           )
           .toList(),
@@ -1401,6 +1665,7 @@ class LogRepository {
                 severity: e.severity,
                 notes: Value(e.notes),
                 photoId: Value(e.photoId),
+                corrections: Value(encodeCorrections(e.corrections)),
               ),
             );
       }
@@ -1418,6 +1683,7 @@ class LogRepository {
                 ateOut: Value(e.ateOut),
                 notes: Value(e.notes),
                 photoId: Value(e.photoId),
+                corrections: Value(encodeCorrections(e.corrections)),
               ),
             );
       }
@@ -1434,6 +1700,8 @@ class LogRepository {
                 notes: Value(e.notes),
                 status: Value(e.status),
                 photoId: Value(e.photoId),
+                corrections: Value(encodeCorrections(e.corrections)),
+                scheduledFor: Value(e.scheduledFor),
               ),
             );
       }
@@ -1451,6 +1719,7 @@ class LogRepository {
                 diastolic: Value(e.diastolic),
                 notes: Value(e.notes),
                 photoId: Value(e.photoId),
+                corrections: Value(encodeCorrections(e.corrections)),
               ),
             );
       }
@@ -1463,6 +1732,7 @@ class LogRepository {
                 id: e.id,
                 timestamp: e.timestamp,
                 level: e.level,
+                corrections: Value(encodeCorrections(e.corrections)),
               ),
             );
       }
@@ -1476,6 +1746,7 @@ class LogRepository {
                 timestamp: e.timestamp,
                 type: e.type,
                 color: Value(e.color),
+                corrections: Value(encodeCorrections(e.corrections)),
               ),
             );
       }
@@ -1674,6 +1945,7 @@ class LogRepository {
               severity: r.severity,
               notes: r.notes,
               photoId: r.photoId,
+              corrections: decodeCorrections(r.corrections),
             ),
           )
           .toList(),
@@ -1695,6 +1967,7 @@ class LogRepository {
               ateOut: r.ateOut,
               notes: r.notes,
               photoId: r.photoId,
+              corrections: decodeCorrections(r.corrections),
             ),
           )
           .toList(),
@@ -1715,6 +1988,8 @@ class LogRepository {
               notes: r.notes,
               status: r.status,
               photoId: r.photoId,
+              corrections: decodeCorrections(r.corrections),
+              scheduledFor: r.scheduledFor,
             ),
           )
           .toList(),

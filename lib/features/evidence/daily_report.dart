@@ -120,14 +120,15 @@ DoctorReportModel _buildPart(
       s.dailyWellLine(wellLogged),
       for (final v in vitals)
         s.dailyVitalLine(
-          formatDateTimeYmdHm(v.timestamp),
-          [
-            if (v.heartRate != null) '${v.heartRate} bpm',
-            if (v.systolic != null && v.diastolic != null)
-              '${v.systolic}/${v.diastolic} mmHg',
-          ].join(', '),
-          v.position,
-        ),
+              formatDateTimeYmdHm(v.timestamp),
+              [
+                if (v.heartRate != null) '${v.heartRate} bpm',
+                if (v.systolic != null && v.diastolic != null)
+                  '${v.systolic}/${v.diastolic} mmHg',
+              ].join(', '),
+              v.position,
+            ) +
+            s.correctionSuffix(v.corrections),
     ],
     patternLines: [s.dailyPatternsNote()],
     digestTitle: medications.isEmpty ? '' : s.dailyMedsTitle(),
@@ -139,13 +140,15 @@ DoctorReportModel _buildPart(
               m.dose,
               m.status != 'skipped',
             ) +
-            (m.notes.isEmpty ? '' : ' - ${m.notes}'),
+            (m.notes.isEmpty ? '' : ' - ${m.notes}') +
+            s.correctionSuffix(m.corrections),
     ],
     symptomRows: [
       for (final e in symptoms)
         [
           formatDateTimeYmdHm(e.timestamp),
-          e.notes.isEmpty ? e.symptom : '${e.symptom} - ${e.notes}',
+          (e.notes.isEmpty ? e.symptom : '${e.symptom} - ${e.notes}') +
+              s.correctionSuffix(e.corrections),
           s.severityOf5(e.severity),
         ],
     ],
@@ -155,17 +158,20 @@ DoctorReportModel _buildPart(
             '${m.foods.isEmpty ? '' : ': ${m.foods.join(', ')}'}'
             '${m.glutenFree ? ' (${s.glutenFreeTag})' : ''}'
             '${m.ateOut ? ' (${s.ateOutTag})' : ''}'
-            '${m.notes.isEmpty ? '' : ' - ${m.notes}'}',
+            '${m.notes.isEmpty ? '' : ' - ${m.notes}'}'
+            '${s.correctionSuffix(m.corrections)}',
     ],
     painTitle: pains.isEmpty ? '' : s.painTitle(),
     painLines: [
       for (final e in pains)
-        s.painLine(formatDateTimeYmdHm(e.timestamp), e.level),
+        s.painLine(formatDateTimeYmdHm(e.timestamp), e.level) +
+            s.correctionSuffix(e.corrections),
     ],
     bristolTitle: bristols.isEmpty ? '' : s.bristolTitle(),
     bristolLines: [
       for (final e in bristols)
-        s.bristolLine(formatDateTimeYmdHm(e.timestamp), e.type, e.color),
+        s.bristolLine(formatDateTimeYmdHm(e.timestamp), e.type, e.color) +
+            s.correctionSuffix(e.corrections),
     ],
     statsTitle: stats.isEmpty ? '' : s.statsTitle(),
     statLines: [
