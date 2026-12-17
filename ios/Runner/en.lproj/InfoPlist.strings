@@ -1,0 +1,8 @@
+/* Permission strings (English). Keep in sync with Info.plist,
+   which carries the same English text as the fallback. */
+"NSCameraUsageDescription" = "Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.";
+"NSLocationWhenInUseUsageDescription" = "Zebra Guardian uses your approximate location only when you turn on weather by location, to fetch local weather. Coordinates are rounded before sending.";
+"NSMicrophoneUsageDescription" = "Zebra Guardian uses the microphone only while you are dictating into a text field. No audio is stored by the app.";
+"NSPhotoLibraryUsageDescription" = "Zebra Guardian uses your photo library only when you choose a package, pharmacy, or recipe photo to read on this device.";
+"NSSpeechRecognitionUsageDescription" = "Zebra Guardian uses speech recognition only while you dictate a note, a search, or a list entry. No audio is stored by the app.";
+"CFBundleDisplayName" = "Zebra Guardian";

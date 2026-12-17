@@ -10,6 +10,7 @@ import '../../theme.dart';
 import '../billing/entitlement.dart';
 import '../care/backup_section.dart';
 import '../demo/pack_demo_data.dart';
+import '../help/help.dart';
 import '../import/universal_import_page.dart';
 import '../packs/condition_pack.dart';
 import '../voice/voice_text_field.dart';
@@ -558,6 +559,22 @@ class _ProfilePageState extends State<ProfilePage> {
               top: AppSpacing.xs,
             ),
             child: LastBackupLine(repository: widget.repository),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.help_outline),
+              title: Text(
+                context.appLanguage == AppLanguage.spanish ? 'Ayuda' : 'Help',
+              ),
+              subtitle: Text(
+                context.appLanguage == AppLanguage.spanish
+                    ? 'Cómo usar cada función, página, tarjeta, botón y enlace'
+                    : 'How to use every feature, page, card, button, and link',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => openHelpCenter(context),
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           // Privacy receipt (v17 change set 4): the network-activity

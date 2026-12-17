@@ -13,6 +13,7 @@ import 'features/companion/zara_bubble.dart';
 import 'features/demo/demo_config.dart';
 import 'features/demo/demo_seeder.dart';
 import 'features/demo/pack_demo_data.dart';
+import 'features/help/help.dart';
 import 'features/insights/insights_page.dart';
 import 'features/log/flare_log_page.dart';
 import 'features/log/log_hub_page.dart';
@@ -231,6 +232,9 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: _navigatorKey,
+      // Lets the Zara bubble hide (pointer + semantics) while a
+      // dialog/sheet/menu route is open, on Android and iOS alike.
+      navigatorObservers: [zaraRouteObserver],
       title: 'Zebra Guardian',
       theme: AppTheme.data(_themeId, Brightness.light),
       darkTheme: AppTheme.data(_themeId, Brightness.dark),
@@ -601,6 +605,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       appBar: AppBar(
         title: const Text('Zebra Guardian'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.help_outline),
+            tooltip: context.appLanguage == AppLanguage.spanish
+                ? 'Ayuda'
+                : 'Help',
+            onPressed: () => openHelpCenter(context),
+          ),
           IconButton(
             icon: const Icon(Icons.person_outline),
             tooltip: context.strings.profileTooltip,

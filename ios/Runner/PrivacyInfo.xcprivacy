@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Zebra Guardian privacy manifest. Basis (audited against
+	     pubspec.yaml + lib/ network surface, v41):
+	     - No tracking, no ads/analytics SDKs, no tracking domains.
+	     - The health log, photos and documents never leave the
+	       device except through a user-tapped share/export, so
+	       they are not "collected" data here.
+	     - The only data sent off-device by the app itself is
+	       (a) coarse (~1 km, rounded) location to the weather
+	       service, only when the user turns weather-by-location
+	       on, and (b) barcode digits to the product lookup the
+	       user starts by scanning. Both are app-functionality,
+	       not linked to identity, never used for tracking.
+	     - Required-reason APIs used by app/plugin code in the app
+	       container: UserDefaults (CA92.1, app's own defaults via
+	       plugins such as home_widget) and file metadata
+	       timestamps/size (C617.1, photo/document/backup stores
+	       stat their own files). Plugins ship their own manifests
+	       for their internal use; re-check Pods at archive time.
+	     Revisit before enabling HealthKit, notifications,
+	     widgets/App Groups, or in-app purchases. -->
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeCoarseLocation</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherDataTypes</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

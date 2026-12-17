@@ -1,0 +1,8 @@
+/* Cadenas de permisos (español). La app es bilingüe EN/ES;
+   iOS muestra estas cadenas cuando el teléfono está en español. */
+"NSCameraUsageDescription" = "Zebra Guardian usa la cámara para escanear códigos de barras de alimentos y leer fotos de paquetes, farmacia y recetas en este dispositivo.";
+"NSLocationWhenInUseUsageDescription" = "Zebra Guardian usa tu ubicación aproximada solo cuando activas el clima por ubicación, para obtener el clima local. Las coordenadas se redondean antes de enviarse.";
+"NSMicrophoneUsageDescription" = "Zebra Guardian usa el micrófono solo mientras dictas en un campo de texto. La app no guarda audio.";
+"NSPhotoLibraryUsageDescription" = "Zebra Guardian usa tu fototeca solo cuando eliges una foto de un paquete, farmacia o receta para leerla en este dispositivo.";
+"NSSpeechRecognitionUsageDescription" = "Zebra Guardian usa el reconocimiento de voz solo mientras dictas una nota, una búsqueda o un elemento de una lista. La app no guarda audio.";
+"CFBundleDisplayName" = "Zebra Guardian";

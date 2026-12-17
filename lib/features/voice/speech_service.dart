@@ -66,9 +66,40 @@ class SpeechTranscriptAccumulator {
   _SegmentMode _mode = _SegmentMode.unknown;
   List<String> _lastRaw = const [];
 
+  /// Exact repeats of a lone segment word, held undecided
+  /// (Grok v40 N1). One shape, two meanings: a cumulative
+  /// recognizer re-sending its one-word hypothesis ("yes" x3
+  /// partials + final "yes" is one yes) and a word-only
+  /// recognizer reporting a real repetition ("no" -> "no" is
+  /// "no no"). The next result disambiguates: a cumulative
+  /// extension/revision discards the held repeats as re-sends,
+  /// a distinct next word or banking (Stop/restart) flushes
+  /// them as spoken words, and a final exact repeat keeps a
+  /// single held repeat ("no no") but discards two or more
+  /// (re-sent hypothesis). A lone partial + final ("diarrhea"
+  /// -> final "diarrhea") dedupes outright. The one shape that
+  /// stays ambiguous — two cumulative partials + final vs a
+  /// spoken double word + final chunk — resolves toward
+  /// never losing a word.
+  int _pendingRepeats = 0;
+
   /// The full transcript so far: banked segments plus the current
-  /// segment.
-  String get text => [..._committed, ..._segment].join(' ');
+  /// segment, including held repeats (shown, never hidden).
+  String get text => [
+    ..._committed,
+    ..._segment,
+    if (_pendingRepeats > 0 && _segment.isNotEmpty)
+      ...List.filled(_pendingRepeats, _segment.last),
+  ].join(' ');
+
+  /// Held repeats were spoken words: commit them to the segment.
+  void _flushPendingRepeats() {
+    if (_pendingRepeats > 0 && _segment.isNotEmpty) {
+      _segment = [..._segment, ...List.filled(_pendingRepeats, _segment.last)];
+      _mode = _SegmentMode.incremental;
+    }
+    _pendingRepeats = 0;
+  }
 
   /// Merges one recognizer result and returns the cumulative
   /// transcript. A final result banks its segment so the next
@@ -92,46 +123,76 @@ class SpeechTranscriptAccumulator {
     }
     if (_isPrefix(_segment, incoming)) {
       if (_same(_segment, incoming)) {
-        // Exact repeat of the whole segment. Cumulative
-        // recognizers re-send the same hypothesis (dedupe);
-        // word-only recognizers mean the word was said again
-        // ("no" -> "no" is "no no"), so append it.
-        if (_mode != _SegmentMode.cumulative && incoming.length == 1) {
-          _mode = _SegmentMode.incremental;
+        // Exact repeat of the whole segment (diacritics folded,
+        // so "si" -> "sí" lands here too). A spelling-only
+        // change is a revision: take the newer spelling, never
+        // append ("si sí", Grok v40 low). A final repeat is the
+        // recognizer restating its hypothesis, not a new word:
+        // dedupe it, discarding 2+ held repeats as re-sends
+        // while keeping one as a spoken double ("no no").
+        // A partial repeat of a lone word is held undecided
+        // (see _pendingRepeats); multi-word exact repeats and
+        // repeats in a known-cumulative segment dedupe.
+        if (_spellingDiffers(_segment, incoming)) {
+          _pendingRepeats = 0;
+          _mode = _SegmentMode.cumulative;
+          _segment = incoming;
+        } else if (isFinal) {
+          if (_pendingRepeats >= 2) _pendingRepeats = 0;
+        } else if (_mode == _SegmentMode.incremental && incoming.length == 1) {
           _segment = [..._segment, ...incoming];
+        } else if (_mode != _SegmentMode.cumulative && incoming.length == 1) {
+          _pendingRepeats++;
         }
       } else {
+        // Cumulative extension: held repeats were re-sends.
+        _pendingRepeats = 0;
         _mode = _SegmentMode.cumulative;
         _segment = incoming;
       }
     } else if (_segment.length == 1 &&
         incoming.length == 1 &&
-        _norm(incoming.single).startsWith(_norm(_segment.single)) &&
-        _norm(incoming.single) != _norm(_segment.single)) {
-      // Character-growth cumulative partial (CJK scripts report
-      // one growing token, no spaces): replace, don't append.
+        _isCharGrowth(_segment.single, incoming.single)) {
+      // Character-growth cumulative partial: replace, don't
+      // append. Restricted (Grok v40 N2) so a word-only stream
+      // "no" -> "nothing" -> "helps" keeps every word: growth
+      // only counts for spaceless scripts (CJK/kana/hangul/
+      // Thai, one growing token) or a fragment growing by at
+      // most two letters ("pai" -> "pain"); a short complete
+      // word growing into a longer different word appends.
+      _pendingRepeats = 0;
       _mode = _SegmentMode.cumulative;
       _segment = incoming;
     } else if (_mode == _SegmentMode.incremental) {
       // Word/chunk stream: append verbatim so repeats survive.
       // Only an exact re-send of a multi-word chunk dedupes.
+      _flushPendingRepeats();
       if (!(incoming.length > 1 && _same(incoming, _lastRaw))) {
         _segment = [..._segment, ...incoming];
       }
     } else if (_isPrefix(incoming, _segment) || _isSuffix(incoming, _segment)) {
       // Shrinking or already-held hypothesis: keep longer text.
-      if (incoming.length > 1) _mode = _SegmentMode.cumulative;
+      if (incoming.length > 1) {
+        _pendingRepeats = 0;
+        _mode = _SegmentMode.cumulative;
+      }
     } else if (_mode == _SegmentMode.cumulative && incoming.length > 1) {
       // Established cumulative segment: incoming is the full
       // revised hypothesis, even if the first word changed.
+      _pendingRepeats = 0;
       _segment = incoming;
     } else if (_isRevision(_segment, incoming)) {
       // Same sentence, a word revised ("take two pills" ->
-      // "take 2 pills", "pain in nee" -> "pain in knee"):
-      // cumulative hypothesis replaces, never duplicates.
+      // "take 2 pills", "pain in nee" -> "pain in knee",
+      // cold "my knee hurts" -> "my knees hurt a lot", Grok
+      // v40 N4): cumulative hypothesis replaces, never
+      // duplicates.
+      _pendingRepeats = 0;
       _mode = _SegmentMode.cumulative;
       _segment = incoming;
     } else {
+      // A distinct next word/chunk: held repeats were spoken.
+      _flushPendingRepeats();
       final overlap = _overlap(_segment, incoming);
       if (overlap > 0 && incoming.length > overlap) {
         // Sliding window ("pain in" -> "in knee"): append only
@@ -151,6 +212,9 @@ class SpeechTranscriptAccumulator {
   /// so its words survive even without a final result. The next
   /// segment relearns its mode from scratch.
   String bankSegment() {
+    // Banking is Stop/restart: held repeats were spoken words
+    // ("no no" with no final), so commit them before banking.
+    _flushPendingRepeats();
     if (_segment.isNotEmpty) {
       _committed = [..._committed, ..._segment];
       _segment = const [];
@@ -165,36 +229,204 @@ class SpeechTranscriptAccumulator {
     _segment = const [];
     _mode = _SegmentMode.unknown;
     _lastRaw = const [];
+    _pendingRepeats = 0;
   }
 
   /// True when [incoming] is the same sentence as [held] with a
-  /// word revised: shared first word, and either a shared last
-  /// word or near-equal length with a long common prefix.
+  /// word revised: most held words still present (exactly or
+  /// near-spelled, in order), or a shared first word with at
+  /// least one more shared word in a longer hypothesis. The
+  /// near-spelling match catches cold two-result revisions
+  /// whose words all shift slightly ("my knee hurts" -> "my
+  /// knees hurt a lot", Grok v40 N4), which used to append and
+  /// double the sentence. A cold multi-word result sharing
+  /// that much with the segment is a cumulative hypothesis,
+  /// not a new chunk; word-only streams are already known
+  /// incremental by then and never reach here.
   static bool _isRevision(List<String> held, List<String> incoming) {
     if (held.isEmpty || incoming.length < 2) return false;
+    if (incoming.length < held.length - 1) return false;
+    final firstMatches = _similar(held.first, incoming.first);
+    if (!firstMatches) return false;
+    // One held word revised into a phrase ("knee" -> "knees
+    // hurt"), or a two-word segment with its second word
+    // revised ("knee hurts" -> "knee aches").
+    if (held.length == 1) return true;
+    final matched = _matchedInOrder(held, incoming);
+    if (matched >= held.length - 1 && matched >= 2) return true;
     if (_norm(held.first) != _norm(incoming.first)) return false;
-    final common = _commonPrefix(held, incoming);
-    if (common == 0) return false;
-    if (_norm(held.last) == _norm(incoming.last) &&
-        incoming.length >= held.length - 1) {
+    if (held.length == 2) return true;
+    return matched >= 2 && incoming.length > held.length;
+  }
+
+  /// How many held words appear in [incoming] in order, exact
+  /// or near-spelled (greedy scan; insertions in the revised
+  /// hypothesis are skipped).
+  static int _matchedInOrder(List<String> held, List<String> incoming) {
+    var matched = 0;
+    var at = 0;
+    for (final word in held) {
+      // Search without consuming on a miss: a replaced word
+      // ("two" -> "2") must not eat the rest of the sentence
+      // before "pills" can match.
+      var found = -1;
+      for (var i = at; i < incoming.length; i++) {
+        if (_similar(word, incoming[i])) {
+          found = i;
+          break;
+        }
+      }
+      if (found >= 0) {
+        matched++;
+        at = found + 1;
+      }
+    }
+    return matched;
+  }
+
+  /// Same word, possibly re-spelled by a revising recognizer:
+  /// folded-equal, one a prefix of the other ("knee"/"knees",
+  /// "hurt"/"hurts"), or a small edit distance ("nee"/"knee",
+  /// "their"/"there").
+  static bool _similar(String a, String b) {
+    final x = _norm(a);
+    final y = _norm(b);
+    if (x == y) return true;
+    final shorter = x.length < y.length ? x : y;
+    final longer = x.length < y.length ? y : x;
+    if (shorter.length >= 3 && longer.startsWith(shorter)) return true;
+    if (shorter.length < 3) return false;
+    final allowed = shorter.length >= 5 ? 2 : 1;
+    return _editDistance(x, y, allowed) <= allowed;
+  }
+
+  static int _editDistance(String a, String b, int cap) {
+    if ((a.length - b.length).abs() > cap) return cap + 1;
+    var previous = List.generate(b.length + 1, (i) => i);
+    for (var i = 1; i <= a.length; i++) {
+      final current = List.filled(b.length + 1, 0)..[0] = i;
+      var rowMin = current[0];
+      for (var j = 1; j <= b.length; j++) {
+        final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+        var best = previous[j] + 1;
+        if (current[j - 1] + 1 < best) best = current[j - 1] + 1;
+        if (previous[j - 1] + cost < best) best = previous[j - 1] + cost;
+        current[j] = best;
+        if (best < rowMin) rowMin = best;
+      }
+      if (rowMin > cap) return cap + 1;
+      previous = current;
+    }
+    return previous[b.length];
+  }
+
+  /// One growing token, not two different words: spaceless
+  /// scripts grow by characters; Latin fragments grow by at
+  /// most two letters from at least three ("pai" -> "pain").
+  /// "no" -> "nothing" is two spoken words, not growth.
+  static bool _isCharGrowth(String held, String incoming) {
+    final x = _norm(held);
+    final y = _norm(incoming);
+    if (y.length <= x.length || !y.startsWith(x)) return false;
+    if (_spacelessScript.hasMatch(held) ||
+        _spacelessScript.hasMatch(incoming)) {
       return true;
     }
-    return common >= held.length - 1 && incoming.length >= held.length - 1;
+    return x.length >= 3 && y.length - x.length <= 2;
+  }
+
+  static final _spacelessScript = RegExp(
+    r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]',
+  );
+
+  /// Folded-equal but spelled differently beyond case and
+  /// punctuation ("si" vs "sí"): a revision, not a repeat.
+  static bool _spellingDiffers(List<String> a, List<String> b) {
+    for (var i = 0; i < a.length; i++) {
+      if (_unfolded(a[i]) != _unfolded(b[i])) return true;
+    }
+    return false;
   }
 
   static List<String> _words(String text) =>
       text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
 
-  /// Comparison form: lowercase letters/numbers in any script.
-  /// Words with none (emoji, symbols) compare as themselves, so
-  /// distinct emoji never normalize to the same empty string.
+  /// Comparison form: lowercase letters/numbers in any script,
+  /// Latin diacritics folded ("sí" compares as "si", so an
+  /// accent revision is not a second word). Words with no
+  /// letters/numbers (emoji, symbols) compare as themselves,
+  /// so distinct emoji never normalize to the same empty string.
   static String _norm(String word) {
-    final stripped = word.toLowerCase().replaceAll(
-      RegExp(r'[^\p{L}\p{N}]', unicode: true),
-      '',
-    );
-    return stripped.isEmpty ? word.toLowerCase() : stripped;
+    final stripped = _unfolded(word);
+    if (stripped.isEmpty) return word.toLowerCase();
+    return stripped.split('').map((c) => _diacriticFold[c] ?? c).join();
   }
+
+  static String _unfolded(String word) => word.toLowerCase().replaceAll(
+    RegExp(r'[^\p{L}\p{N}]', unicode: true),
+    '',
+  );
+
+  static const _diacriticFold = {
+    'á': 'a',
+    'à': 'a',
+    'ä': 'a',
+    'â': 'a',
+    'ã': 'a',
+    'å': 'a',
+    'ā': 'a',
+    'é': 'e',
+    'è': 'e',
+    'ë': 'e',
+    'ê': 'e',
+    'ē': 'e',
+    'í': 'i',
+    'ì': 'i',
+    'ï': 'i',
+    'î': 'i',
+    'ī': 'i',
+    'ı': 'i',
+    'ó': 'o',
+    'ò': 'o',
+    'ö': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ō': 'o',
+    'ø': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'ü': 'u',
+    'û': 'u',
+    'ū': 'u',
+    'ý': 'y',
+    'ÿ': 'y',
+    'ñ': 'n',
+    'ç': 'c',
+    'ß': 'ss',
+    'æ': 'ae',
+    'œ': 'oe',
+    'đ': 'd',
+    'ł': 'l',
+    'ş': 's',
+    'š': 's',
+    'ğ': 'g',
+    'ž': 'z',
+    'ź': 'z',
+    'ż': 'z',
+    'č': 'c',
+    'ć': 'c',
+    'ň': 'n',
+    'ř': 'r',
+    'ť': 't',
+    'ď': 'd',
+    'ľ': 'l',
+    'ő': 'o',
+    'ű': 'u',
+    'ą': 'a',
+    'ę': 'e',
+    'ș': 's',
+    'ț': 't',
+  };
 
   static bool _same(List<String> a, List<String> b) =>
       a.length == b.length && _isPrefix(a, b);
@@ -214,14 +446,6 @@ class SpeechTranscriptAccumulator {
       if (_norm(suffix[i]) != _norm(words[offset + i])) return false;
     }
     return true;
-  }
-
-  static int _commonPrefix(List<String> a, List<String> b) {
-    var i = 0;
-    while (i < a.length && i < b.length && _norm(a[i]) == _norm(b[i])) {
-      i++;
-    }
-    return i;
   }
 
   /// Largest k < incoming.length where the last k words of [held]
@@ -301,10 +525,14 @@ final SpeechInputService sharedSpeechService = PluginSpeechInputService();
 /// the session ends and typing remains available. There is no
 /// silent fallback to a network recognizer (foxysteve H7).
 class PluginSpeechInputService implements SpeechInputService {
-  PluginSpeechInputService([SpeechToText? plugin])
-    : _plugin = plugin ?? SpeechToText();
+  PluginSpeechInputService([
+    SpeechToText? plugin,
+    Duration? silenceLimitOverride,
+  ]) : _plugin = plugin ?? SpeechToText(),
+       _silenceLimit = silenceLimitOverride ?? silenceLimit;
 
   final SpeechToText _plugin;
+  final Duration _silenceLimit;
 
   bool _ready = false;
 
@@ -328,6 +556,17 @@ class PluginSpeechInputService implements SpeechInputService {
   int _generation = 0;
   int _restartToken = 0;
 
+  /// Bumped by every [start] call: a start superseded while it
+  /// was still ending the previous session must not set up over
+  /// the newer session.
+  int _startToken = 0;
+
+  /// The in-flight stop, by session generation, so concurrent
+  /// stops share one and a stale stop (Grok v40 N3) can tell it
+  /// no longer owns the plugin/session.
+  Future<void>? _stopping;
+  int _stoppingGeneration = -1;
+
   bool _sessionGotWords = false;
   DateTime? _sessionStartedAt;
   DateTime? _lastWordsAt;
@@ -340,6 +579,7 @@ class PluginSpeechInputService implements SpeechInputService {
   /// The session now stays open briefly so the final words land.
   Timer? _endGrace;
   Timer? _maxSession;
+  Timer? _silenceTimer;
 
   /// Continuous dictation state (owner direction, 2026-12-09):
   /// keep listening until stop is pressed. Finalized segments
@@ -373,8 +613,14 @@ class PluginSpeechInputService implements SpeechInputService {
   static const maxSessionDuration = Duration(minutes: 5);
 
   /// A continuous session with no recognized words for this long
-  /// ends instead of restarting an open mic forever.
-  static const silenceLimit = Duration(seconds: 90);
+  /// ends instead of restarting an open mic forever. Shortened
+  /// from 90s (Grok v40 low: restart-boundary checks stretched
+  /// it to ~90-100s of open mic); a dedicated timer now ends it
+  /// at the limit, announced via
+  /// [SpeechSessionEndReason.silenceTimeout], and any recognized
+  /// word re-arms it, so thinking pauses under the limit and
+  /// the 5-minute cap are unaffected.
+  static const silenceLimit = Duration(seconds: 45);
 
   @override
   void setLocaleId(String? localeId) => _localeId = localeId;
@@ -396,8 +642,16 @@ class PluginSpeechInputService implements SpeechInputService {
     }
   }
 
+  /// True while the session is running, including the restart
+  /// gap between recognizer segments (done-grace + restart) in
+  /// a continuous session — the mic is coming back, so the UI
+  /// must not read it as stopped (Grok v40 low).
   @override
-  bool get isListening => _listening;
+  bool get isListening =>
+      _listening ||
+      (_sessionActive &&
+          !_userStopped &&
+          (_restarting || (_continuous && _endGrace != null)));
 
   @override
   Future<bool> initialize() async {
@@ -420,18 +674,29 @@ class PluginSpeechInputService implements SpeechInputService {
     SpeechSessionEndReasonCallback? onSessionEndReason,
     bool continuous = false,
   }) async {
+    final startToken = ++_startToken;
     if (!await initialize()) return false;
+    if (startToken != _startToken) return false;
     if (_sessionActive) {
       // End the previous session first — including one sitting in
       // the done-grace window — so its field clears its listening
       // state instead of sticking on "Stop dictation" (Grok M4).
+      final replacedGeneration = _generation;
       _restartToken++;
       try {
         await _plugin.stop();
       } catch (_) {
         // Ending the previous session matters more than a clean stop.
       }
-      await _endSession(notify: true, reason: SpeechSessionEndReason.replaced);
+      if (startToken != _startToken) return false;
+      await _endSession(
+        notify: true,
+        reason: SpeechSessionEndReason.replaced,
+        generation: replacedGeneration,
+      );
+      // A newer start may have run during those awaits; only
+      // the newest start sets up a session.
+      if (startToken != _startToken) return false;
     }
     _generation++;
     _restartToken++;
@@ -453,13 +718,33 @@ class PluginSpeechInputService implements SpeechInputService {
     _stopWaiter = null;
     _maxSession?.cancel();
     _maxSession = Timer(maxSessionDuration, () {
-      _stop(SpeechSessionEndReason.timeLimit).ignore();
+      if (_isCurrent(generation)) {
+        _stop(SpeechSessionEndReason.timeLimit).ignore();
+      }
     });
+    _armSilenceTimer(generation);
     return _listen(generation);
   }
 
   bool _isCurrent(int generation) =>
       generation == _generation && _sessionActive;
+
+  /// Ends a continuous session after [silenceLimit] with no
+  /// recognized words, announced as silenceTimeout. Re-armed by
+  /// every result with words, so it measures silence, not
+  /// session age, and fires on time instead of at the next
+  /// recognizer restart boundary.
+  void _armSilenceTimer(int generation) {
+    _silenceTimer?.cancel();
+    _silenceTimer = null;
+    if (!_continuous) return;
+    _silenceTimer = Timer(_silenceLimit, () {
+      _silenceTimer = null;
+      if (_isCurrent(generation) && _continuous && !_userStopped) {
+        _stop(SpeechSessionEndReason.silenceTimeout).ignore();
+      }
+    });
+  }
 
   Future<bool> _listen(int generation) async {
     if (!_isCurrent(generation) || _userStopped) return false;
@@ -472,12 +757,15 @@ class PluginSpeechInputService implements SpeechInputService {
             _sessionGotWords = true;
             _wordlessFailures = 0;
             _lastWordsAt = DateTime.now();
+            _armSilenceTimer(generation);
           }
           final cumulative = _transcript.add(
             result.recognizedWords,
             isFinal: result.finalResult,
           );
           _onResult?.call(cumulative, result.finalResult);
+          // The callback may have stopped/replaced the session.
+          if (!_isCurrent(generation)) return;
           if (result.finalResult) {
             final waiter = _stopWaiter;
             if (waiter != null && !waiter.isCompleted) waiter.complete();
@@ -491,6 +779,7 @@ class PluginSpeechInputService implements SpeechInputService {
                   reason: _userStopped
                       ? SpeechSessionEndReason.userStopped
                       : SpeechSessionEndReason.recognizerEnded,
+                  generation: generation,
                 );
               }
             }
@@ -517,20 +806,28 @@ class PluginSpeechInputService implements SpeechInputService {
         ),
       );
       if (!_isCurrent(generation) || _userStopped) {
-        // Stop/replace landed while listen was starting: close
-        // the mic we just opened instead of leaving it live
-        // behind a stopped UI (Grok M3).
-        _listening = false;
-        try {
-          await _plugin.stop();
-        } catch (_) {}
+        // Stop landed while listen was starting: close the mic
+        // we just opened instead of leaving it live behind a
+        // stopped UI (Grok M3). If a newer session replaced
+        // this one, it owns the plugin now — touching it would
+        // kill the new field's mic (Grok v40 N3).
+        if (generation == _generation) {
+          _listening = false;
+          try {
+            await _plugin.stop();
+          } catch (_) {}
+        }
         return false;
       }
       return true;
     } catch (_) {
-      _listening = false;
+      if (generation == _generation) _listening = false;
       if (_isCurrent(generation)) {
-        await _endSession(notify: true, reason: SpeechSessionEndReason.error);
+        await _endSession(
+          notify: true,
+          reason: SpeechSessionEndReason.error,
+          generation: generation,
+        );
       }
       return false;
     }
@@ -543,6 +840,12 @@ class PluginSpeechInputService implements SpeechInputService {
   Future<void> _restartContinuous() async {
     if (_restarting) return;
     _restarting = true;
+    // This restart supersedes the done-grace that may have
+    // scheduled it (or an error may have beaten the grace):
+    // a leftover grace timer must not restart again and chop
+    // the new segment.
+    _endGrace?.cancel();
+    _endGrace = null;
     final generation = _generation;
     final token = _restartToken;
     bool stale() =>
@@ -560,17 +863,22 @@ class PluginSpeechInputService implements SpeechInputService {
       if (stale()) return;
       final lastWords = _lastWordsAt ?? _sessionStartedAt;
       if (lastWords != null &&
-          DateTime.now().difference(lastWords) > silenceLimit) {
+          DateTime.now().difference(lastWords) > _silenceLimit) {
         await _endSession(
           notify: true,
           reason: SpeechSessionEndReason.silenceTimeout,
+          generation: generation,
         );
         return;
       }
       if (!_sessionGotWords) {
         _wordlessFailures++;
         if (_wordlessFailures > 8) {
-          await _endSession(notify: true, reason: SpeechSessionEndReason.error);
+          await _endSession(
+            notify: true,
+            reason: SpeechSessionEndReason.error,
+            generation: generation,
+          );
           return;
         }
       }
@@ -582,17 +890,46 @@ class PluginSpeechInputService implements SpeechInputService {
       if (stale()) return;
       await _listen(generation);
     } finally {
-      _restarting = false;
+      // A replaced session's restart must not clear the new
+      // session's restarting flag.
+      if (generation == _generation) _restarting = false;
     }
   }
 
   @override
   Future<void> stop() => _stop(SpeechSessionEndReason.userStopped);
 
-  Future<void> _stop(SpeechSessionEndReason reason) async {
-    if (!_sessionActive) return;
+  Future<void> _stop(SpeechSessionEndReason reason) {
+    if (!_sessionActive) return Future.value();
+    final generation = _generation;
+    final inFlight = _stopping;
+    if (inFlight != null && _stoppingGeneration == generation) {
+      return inFlight;
+    }
+    final future = _stopSession(generation, reason);
+    _stopping = future;
+    _stoppingGeneration = generation;
+    future.whenComplete(() {
+      if (identical(_stopping, future)) _stopping = null;
+    }).ignore();
+    return future;
+  }
+
+  Future<void> _stopSession(
+    int generation,
+    SpeechSessionEndReason reason,
+  ) async {
+    // Grok v40 N3: this stop can be in flight for up to ~1.6s
+    // waiting for the final result. If the user switches field
+    // meanwhile, start() replaces this session and opens the
+    // mic for the next field; every step below re-checks the
+    // generation so the stale stop never stops the plugin
+    // under, or ends, the new session.
+    bool stale() => generation != _generation;
     _maxSession?.cancel();
     _maxSession = null;
+    _silenceTimer?.cancel();
+    _silenceTimer = null;
     _userStopped = true;
     // Invalidate any restart in flight before touching the
     // plugin, so it cannot re-open the mic after this stop.
@@ -607,17 +944,21 @@ class PluginSpeechInputService implements SpeechInputService {
     } catch (_) {
       // A failed stop still ends the session from the user's view.
     }
+    if (stale()) return;
     await waiter.future.timeout(
       const Duration(milliseconds: 1600),
       onTimeout: () {},
     );
-    _stopWaiter = null;
+    if (stale()) return;
+    if (identical(_stopWaiter, waiter)) _stopWaiter = null;
     // Belt and braces: if a restart slipped a listen in before
-    // the token check, close it now.
+    // the token check, close it now — but only while this
+    // session still owns the plugin.
     try {
       await _plugin.stop();
     } catch (_) {}
-    await _endSession(notify: true, reason: reason);
+    if (stale()) return;
+    await _endSession(notify: true, reason: reason, generation: generation);
   }
 
   void _handleStatus(String status) {
@@ -631,7 +972,13 @@ class PluginSpeechInputService implements SpeechInputService {
       _endGrace?.cancel();
       _endGrace = Timer(const Duration(milliseconds: 900), () {
         _endGrace = null;
-        if (!_isCurrent(generation) || token != _restartToken) return;
+        if (!_isCurrent(generation)) return;
+        // A token change with the same generation means Stop
+        // landed during the grace: the final had its chance, so
+        // release the stop waiter instead of making Stop wait
+        // out its full timeout. A token change from a replacing
+        // start also changes the generation, handled above.
+        if (token != _restartToken && !_userStopped) return;
         if (_continuous && !_userStopped) {
           _restartContinuous().ignore();
         } else {
@@ -642,6 +989,7 @@ class PluginSpeechInputService implements SpeechInputService {
             reason: _userStopped
                 ? SpeechSessionEndReason.userStopped
                 : SpeechSessionEndReason.recognizerEnded,
+            generation: generation,
           );
         }
       });
@@ -650,31 +998,46 @@ class PluginSpeechInputService implements SpeechInputService {
 
   void _handleError(Object error) {
     if (_restarting || !_sessionActive || _userStopped) return;
+    final generation = _generation;
     // On-device failure never falls back to a network recognizer
     // (foxysteve H7): with no words yet, the session ends and
     // typing remains available.
     if (!_sessionGotWords && _listening) {
       _listening = false;
-      _endSession(notify: true, reason: SpeechSessionEndReason.error).ignore();
+      _endSession(
+        notify: true,
+        reason: SpeechSessionEndReason.error,
+        generation: generation,
+      ).ignore();
       return;
     }
     if (_continuous) {
       _restartContinuous().ignore();
       return;
     }
-    _endSession(notify: true, reason: SpeechSessionEndReason.error);
+    _endSession(
+      notify: true,
+      reason: SpeechSessionEndReason.error,
+      generation: generation,
+    );
   }
 
   Future<void> _endSession({
     required bool notify,
     required SpeechSessionEndReason reason,
+    int? generation,
   }) async {
     if (!_sessionActive) return;
+    // A stale caller (stop/restart of a replaced session) must
+    // never end the session that replaced it (Grok v40 N3).
+    if (generation != null && generation != _generation) return;
     _sessionActive = false;
     _endGrace?.cancel();
     _endGrace = null;
     _maxSession?.cancel();
     _maxSession = null;
+    _silenceTimer?.cancel();
+    _silenceTimer = null;
     _listening = false;
     _continuous = false;
     // Flush the full transcript before clearing callbacks so the

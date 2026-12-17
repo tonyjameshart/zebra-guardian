@@ -125,5 +125,78 @@ void main() {
       acc.add('no');
       expect(acc.add('no'), 'take two pills no no');
     });
+    // Grok v40 repros (2026-12-17).
+    test('N1 one-word cumulative partial + final does not double', () {
+      final acc = SpeechTranscriptAccumulator();
+      expect(acc.add('diarrhea'), 'diarrhea');
+      expect(acc.add('diarrhea', isFinal: true), 'diarrhea');
+    });
+
+    test('N1 re-sent one-word partials + final stay one word', () {
+      final acc = SpeechTranscriptAccumulator();
+      expect(acc.add('yes'), 'yes');
+      acc.add('yes');
+      acc.add('yes');
+      expect(acc.add('yes', isFinal: true), 'yes');
+    });
+
+    test('N1 spoken double word survives final and banking', () {
+      final acc = SpeechTranscriptAccumulator();
+      acc.add('no');
+      expect(acc.add('no'), 'no no');
+      expect(acc.add('no', isFinal: true), 'no no');
+      final acc2 = SpeechTranscriptAccumulator();
+      acc2.add('no');
+      acc2.add('no');
+      expect(acc2.bankSegment(), 'no no');
+    });
+
+    test('N1 held repeats resolve by what comes next', () {
+      // Cumulative extension: repeats were re-sends.
+      final acc = SpeechTranscriptAccumulator();
+      acc.add('yes');
+      acc.add('yes');
+      expect(acc.add('yes please'), 'yes please');
+      // Distinct next word: repeats were spoken.
+      final acc2 = SpeechTranscriptAccumulator();
+      acc2.add('very');
+      acc2.add('very');
+      expect(acc2.add('painful'), 'very very painful');
+    });
+
+    test('N2 word-only no/nothing/helps keeps the first word', () {
+      final acc = SpeechTranscriptAccumulator();
+      expect(acc.add('no'), 'no');
+      expect(acc.add('nothing'), 'no nothing');
+      expect(acc.add('helps'), 'no nothing helps');
+    });
+
+    test('N2 fragment growth still replaces, spaceless scripts too', () {
+      final acc = SpeechTranscriptAccumulator();
+      acc.add('pai');
+      expect(acc.add('pain'), 'pain');
+      final acc2 = SpeechTranscriptAccumulator();
+      acc2.add('膝盖');
+      expect(acc2.add('膝盖疼'), '膝盖疼');
+    });
+
+    test('N4 cold two-result revision does not double', () {
+      final acc = SpeechTranscriptAccumulator();
+      expect(acc.add('my knee hurts'), 'my knee hurts');
+      expect(acc.add('my knees hurt a lot'), 'my knees hurt a lot');
+      final acc2 = SpeechTranscriptAccumulator();
+      acc2.add('my knee hurts');
+      expect(acc2.add('my left knee hurts'), 'my left knee hurts');
+      final acc3 = SpeechTranscriptAccumulator();
+      acc3.add('knee hurts');
+      expect(acc3.add('knee aches'), 'knee aches');
+    });
+
+    test('low accent revision si -> sí appends nothing', () {
+      final acc = SpeechTranscriptAccumulator();
+      expect(acc.add('si'), 'si');
+      expect(acc.add('sí'), 'sí');
+      expect(acc.add('sí', isFinal: true), 'sí');
+    });
   });
 }

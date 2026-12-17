@@ -19,7 +19,7 @@ void main() {
     // scrolling (scrollUntilVisible stops the moment a chip peeks
     // in at the list edge, and a tap on a half-visible chip lands
     // on the list edge instead).
-    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.physicalSize = const Size(800, 3600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -42,9 +42,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Get Started stays off until a pack is picked', (
-    tester,
-  ) async {
+  testWidgets('Get Started stays off until a pack is picked', (tester) async {
     await pumpPage(tester);
 
     // The question is asked, and nothing is pre-selected.
@@ -73,12 +71,13 @@ void main() {
     expect(offAgain.onPressed, isNull);
   });
 
-  testWidgets('finishing reports the picks, first in display order',
-      (tester) async {
+  testWidgets('finishing reports the picks, first in display order', (
+    tester,
+  ) async {
     OnboardingResult? result;
     // A tall viewport: the whole onboarding list builds at once
     // (see pumpPage above).
-    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.physicalSize = const Size(800, 3600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(

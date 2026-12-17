@@ -1186,6 +1186,23 @@ class _CompanionPageState extends State<CompanionPage> {
                 const SizedBox(height: 12),
                 _section(_t('Connections', 'Conexiones'), Icons.devices, [
                   Text(
+                    Theme.of(context).platform == TargetPlatform.iOS
+                        ? _t(
+                            'iOS: HealthKit direct sync is not '
+                                'connected yet; use file/paste import. '
+                                'Health Connect below is Android-only.',
+                            'iOS: HealthKit directo aún no está '
+                                'conectado; usa importar archivo/pegar. '
+                                'Health Connect abajo es solo Android.',
+                          )
+                        : _t(
+                            'Android: Health Connect by export/import; '
+                                'no direct sync yet.',
+                            'Android: Health Connect por exportar/importar; '
+                                'aún no hay sincronización directa.',
+                          ),
+                  ),
+                  Text(
                     _t(
                       'Watch and sleep devices connect by your '
                           'own export or Health Connect sync, '

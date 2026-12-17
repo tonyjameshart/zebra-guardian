@@ -14,6 +14,14 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<!-- The app ships English and Spanish (Tony bilingual ruling);
+	     declaring both lets iOS pick the matching permission
+	     strings from en.lproj/es.lproj InfoPlist.strings. -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>es</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>zebra_guardian</string>
 	<key>CFBundlePackageType</key>
@@ -24,8 +32,30 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- Standard/exempt encryption only (SQLCipher + platform
+	     crypto for the on-device store). Re-verify at submission
+	     if the crypto surface changes. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Permission strings: top level, exactly once each. Every
+	     one maps to a feature that asks only when used:
+	     camera = barcode scan + package/pharmacy/recipe photos,
+	     photo library = choosing an existing photo instead,
+	     microphone + speech = dictation, location = opt-in
+	     approximate weather. No HealthKit strings: HealthKit is
+	     not connected in this build (see ios/README.md). -->
+	<key>NSCameraUsageDescription</key>
+	<string>Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Zebra Guardian uses your approximate location only when you turn on weather by location, to fetch local weather. Coordinates are rounded before sending.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Zebra Guardian uses the microphone only while you are dictating into a text field. No audio is stored by the app.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Zebra Guardian uses your photo library only when you choose a package, pharmacy, or recipe photo to read on this device.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Zebra Guardian uses speech recognition only while you dictate a note, a search, or a list entry. No audio is stored by the app.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -43,36 +73,10 @@
 					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
 					<key>UISceneStoryboardFile</key>
 					<string>Main</string>
-					<key>NSCameraUsageDescription</key>
-	<string>Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.</string>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Zebra Guardian uses speech recognition only while you dictate a note, a search, or a list entry. No audio is stored by the app.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Zebra Guardian uses the microphone only while you are dictating into a text field. No audio is stored by the app.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Zebra Guardian uses your approximate location only when you turn on weather by location, to fetch local weather. Coordinates are rounded before sending.</string>
-</dict>
+				</dict>
 			</array>
-			<key>NSCameraUsageDescription</key>
-	<string>Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.</string>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Zebra Guardian uses speech recognition only while you dictate a note, a search, or a list entry. No audio is stored by the app.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Zebra Guardian uses the microphone only while you are dictating into a text field. No audio is stored by the app.</string>
-</dict>
-		<key>NSCameraUsageDescription</key>
-	<string>Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.</string>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Zebra Guardian uses speech recognition only while you dictate a note, a search, or a list entry. No audio is stored by the app.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Zebra Guardian uses the microphone only while you are dictating into a text field. No audio is stored by the app.</string>
-</dict>
+		</dict>
+	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
@@ -92,13 +96,5 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>NSCameraUsageDescription</key>
-	<string>Zebra Guardian uses the camera to scan food barcodes and read package, pharmacy, and recipe photos on this device.</string>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Zebra Guardian uses speech recognition only while you dictate a note, a search, or a list entry. No audio is stored by the app.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Zebra Guardian uses the microphone only while you are dictating into a text field. No audio is stored by the app.</string>
 </dict>
 </plist>
