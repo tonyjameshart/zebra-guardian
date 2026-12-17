@@ -64,6 +64,14 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
   /// from the field without being added to the list first.
   int _severity = 3;
   final Set<String> _factors = {};
+
+  /// Body site + sensation + span (v34): canonical keys,
+  /// display localized. Sensation rides in notes as a
+  /// 'Sensation: x' factor-style prefix so reports read it
+  /// without a schema column of its own.
+  String _bodySite = '';
+  String _sensation = '';
+  double _durationHours = 0;
   final TextEditingController _customSymptomController =
       TextEditingController();
   final TextEditingController _customFactorController = TextEditingController();
@@ -363,6 +371,7 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
     final extra = _symptomNotesController.text.trim();
     final notes = [
       if (factors.isNotEmpty) 'Factors: ${factors.join(', ')}',
+      if (_sensation.isNotEmpty) 'Sensation: $_sensation',
       if (extra.isNotEmpty) extra,
     ].join('; ');
     // The save confirms with the recorded-entry dialog and a
@@ -381,6 +390,13 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
             notes: notes,
             photoId: photoId,
             at: _logTimestamp,
+            bodySite: _bodySite,
+            startedAt: _durationHours > 0
+                ? _logTimestamp.subtract(
+                    Duration(minutes: (_durationHours * 60).round()),
+                  )
+                : null,
+            endedAt: _durationHours > 0 ? _logTimestamp : null,
           ),
         );
       }
@@ -726,6 +742,58 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
                   ),
               ],
             ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            context.appLanguage == AppLanguage.spanish
+                ? 'Zona del cuerpo (opcional)'
+                : 'Body site (optional)',
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final site in kBodySiteKeys)
+                ChoiceChip(
+                  label: Text(bodySiteLabel(site, context.appLanguage)),
+                  selected: _bodySite == site,
+                  onSelected: (sel) =>
+                      setState(() => _bodySite = sel ? site : ''),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            context.appLanguage == AppLanguage.spanish
+                ? 'Sensación (opcional)'
+                : 'Sensation (optional)',
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final sensation in kSensationKeys)
+                ChoiceChip(
+                  label: Text(sensationLabel(sensation, context.appLanguage)),
+                  selected: _sensation == sensation,
+                  onSelected: (sel) =>
+                      setState(() => _sensation = sel ? sensation : ''),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '${context.appLanguage == AppLanguage.spanish ? 'Duración aprox. (horas)' : 'Approx. duration (hours)'}: '
+            '${_durationHours.toStringAsFixed(1)}',
+          ),
+          Slider(
+            value: _durationHours,
+            min: 0,
+            max: 72,
+            divisions: 72,
+            onChanged: (v) => setState(() => _durationHours = v),
           ),
           const SizedBox(height: 12),
           VoiceTextField(

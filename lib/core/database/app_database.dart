@@ -28,6 +28,17 @@ class SymptomLogs extends Table {
   /// the corrected values; this is the visible what-changed note.
   TextColumn get corrections => text().withDefault(const Constant('[]'))();
 
+  /// Body site (schema v16, v34): canonical key like 'head',
+  /// 'abdomen', 'joints'; empty when not recorded.
+  TextColumn get bodySite => text().withDefault(const Constant(''))();
+
+  /// Symptom start/end (schema v16, v34): when the symptom
+  /// itself began/ended, distinct from [timestamp] (when it
+  /// was logged — backdating moves the log time, these carry
+  /// the episode span). Null when not recorded.
+  DateTimeColumn get startedAt => dateTime().nullable()();
+  DateTimeColumn get endedAt => dateTime().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -360,6 +371,13 @@ class FlareEpisodeRows extends Table {
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
+  /// Flare detail (schema v16, v34): peak severity 0-5
+  /// (null when not recorded), suspected triggers and what
+  /// helped, in the user's own words. Never dosing advice.
+  IntColumn get severity => integer().nullable()();
+  TextColumn get triggers => text().withDefault(const Constant(''))();
+  TextColumn get whatHelped => text().withDefault(const Constant(''))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -507,6 +525,84 @@ class BristolLogs extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+
+/// Sleep logs (schema v16, v34): one row per night/nap with
+/// start, end, and a 0-5 quality the user picks. Duration is
+/// derived, never stored, so corrections stay consistent.
+@TableIndex(name: 'idx_sleep_logs_started_at', columns: {#startedAt})
+class SleepLogs extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get endedAt => dateTime()();
+  IntColumn get quality => integer().withDefault(const Constant(3))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  TextColumn get corrections => text().withDefault(const Constant('[]'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Custom trackers (schema v16, v34): user-defined metrics
+/// (name, unit, 0-max scale) closing the checklist gap vs
+/// template tracker apps. Deleting a tracker keeps its logs
+/// exportable by name snapshot on each log row.
+class CustomTrackerRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get unit => text().withDefault(const Constant(''))();
+  RealColumn get maxValue => real().withDefault(const Constant(10))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@TableIndex(name: 'idx_custom_tracker_logs_timestamp', columns: {#timestamp})
+class CustomTrackerLogs extends Table {
+  TextColumn get id => text()();
+  TextColumn get trackerId => text()();
+  TextColumn get trackerName => text().withDefault(const Constant(''))();
+  DateTimeColumn get timestamp => dateTime()();
+  RealColumn get value => real()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Spoon/energy budget entries (schema v16, v34): activity
+/// costs in spoons against a daily budget kept in settings
+/// ('spoon_budget'). Pacing aid only, never medical advice.
+@TableIndex(name: 'idx_energy_logs_timestamp', columns: {#timestamp})
+class EnergyLogs extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get timestamp => dateTime()();
+  TextColumn get activity => text()();
+  RealColumn get spoons => real()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Weather observations (schema v16, v34): attached to a day
+/// for pressure/humidity correlation. Source is 'manual' or
+/// 'open-meteo' (opt-in fetch, coarse place name only, logged
+/// in the privacy-receipt ledger).
+@TableIndex(name: 'idx_weather_logs_timestamp', columns: {#timestamp})
+class WeatherLogs extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get timestamp => dateTime()();
+  RealColumn get temperatureC => real().nullable()();
+  RealColumn get pressureHpa => real().nullable()();
+  RealColumn get humidityPct => real().nullable()();
+  TextColumn get condition => text().withDefault(const Constant(''))();
+  TextColumn get source => text().withDefault(const Constant('manual'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Zebra Guardian's local store: Drift over SQLCipher, following the
 /// GG_PRO pattern (NativeDatabase + PRAGMA key in setup). Encrypted from
 /// day one; the key lives in platform secure storage and never leaves
@@ -536,6 +632,11 @@ class BristolLogs extends Table {
     PainLogs,
     BristolLogs,
     AppointmentRows,
+    SleepLogs,
+    CustomTrackerRows,
+    CustomTrackerLogs,
+    EnergyLogs,
+    WeatherLogs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -544,7 +645,7 @@ class AppDatabase extends _$AppDatabase {
   /// The current schema version, as a constant so the pre-upgrade
   /// safety copy (below) can compare it against the version marker
   /// without opening the store.
-  static const int currentSchemaVersion = 15;
+  static const int currentSchemaVersion = 16;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -692,6 +793,40 @@ class AppDatabase extends _$AppDatabase {
         await addCorrections(painLogs, painLogs.corrections);
         await addCorrections(bristolLogs, bristolLogs.corrections);
         await addScheduledFor();
+      }
+      if (from < 16) {
+        // v34 companion layer (2026-12-16): symptom body site +
+        // start/end span, flare severity/triggers/what-helped,
+        // and sleep / custom tracker / spoon-energy / weather
+        // tables. Additive only; existing rows keep defaults.
+        Future<bool> hasColumn(String table, String column) async {
+          final info = await customSelect('PRAGMA table_info($table)').get();
+          return info.any((row) => row.data['name'] == column);
+        }
+
+        if (!await hasColumn('symptom_logs', 'body_site')) {
+          await m.addColumn(symptomLogs, symptomLogs.bodySite);
+        }
+        if (!await hasColumn('symptom_logs', 'started_at')) {
+          await m.addColumn(symptomLogs, symptomLogs.startedAt);
+        }
+        if (!await hasColumn('symptom_logs', 'ended_at')) {
+          await m.addColumn(symptomLogs, symptomLogs.endedAt);
+        }
+        if (!await hasColumn('flare_episode_rows', 'severity')) {
+          await m.addColumn(flareEpisodeRows, flareEpisodeRows.severity);
+        }
+        if (!await hasColumn('flare_episode_rows', 'triggers')) {
+          await m.addColumn(flareEpisodeRows, flareEpisodeRows.triggers);
+        }
+        if (!await hasColumn('flare_episode_rows', 'what_helped')) {
+          await m.addColumn(flareEpisodeRows, flareEpisodeRows.whatHelped);
+        }
+        await m.createTable(sleepLogs);
+        await m.createTable(customTrackerRows);
+        await m.createTable(customTrackerLogs);
+        await m.createTable(energyLogs);
+        await m.createTable(weatherLogs);
       }
     },
   );

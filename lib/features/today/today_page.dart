@@ -11,6 +11,7 @@ import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zara_alive.dart';
 import '../care/appointment.dart';
+import '../companion/companion_page.dart';
 import '../care/care_sections.dart';
 import '../demo/demo_config.dart';
 import '../medications/meds_log_page.dart';
@@ -220,6 +221,8 @@ class _TodayPageState extends State<TodayPage> {
               const SizedBox(height: AppSpacing.md),
             ],
             _feelCard(context),
+            const SizedBox(height: AppSpacing.md),
+            TodayGlanceCard(repository: widget.repository),
             const SizedBox(height: AppSpacing.md),
             _scanCard(context),
             const SizedBox(height: AppSpacing.md),

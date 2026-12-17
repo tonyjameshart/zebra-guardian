@@ -4,6 +4,7 @@ import '../../core/database/log_repository.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
+import '../companion/companion_page.dart';
 import '../packs/condition_pack.dart';
 import 'daily_report_page.dart';
 import 'episodes_page.dart';
@@ -197,6 +198,30 @@ class _LogHubPageState extends State<LogHubPage> {
             ),
           ),
         ],
+        // Companion (v34): Zara assistant, sleep, spoons,
+        // flare, weather, custom trackers, export/share.
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.pets),
+            title: Text(
+              context.appLanguage == AppLanguage.spanish
+                  ? 'Zara y Compañero'
+                  : 'Zara & Companion',
+            ),
+            subtitle: Text(
+              context.appLanguage == AppLanguage.spanish
+                  ? 'Sueño, cucharas, brotes, clima y exportación'
+                  : 'Sleep, spoons, flare, weather, export',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => CompanionPage(repository: widget.repository),
+              ),
+            ),
+          ),
+        ),
         // History (owner direction, 2026-12-09): a named home
         // for viewing and editing previously entered logs —
         // edit-logs in the Daily Report was not findable.

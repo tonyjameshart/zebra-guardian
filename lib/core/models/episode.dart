@@ -34,6 +34,12 @@ class FlareEpisode {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Flare detail (schema v16): peak severity 0-5, suspected
+  /// triggers, what helped — user's own words, never advice.
+  final int? severity;
+  final String triggers;
+  final String whatHelped;
+
   const FlareEpisode({
     required this.id,
     required this.packId,
@@ -44,7 +50,33 @@ class FlareEpisode {
     this.notes = '',
     required this.createdAt,
     required this.updatedAt,
+    this.severity,
+    this.triggers = '',
+    this.whatHelped = '',
   });
+
+  FlareEpisode copyWith({
+    DateTime? endedAt,
+    String? status,
+    String? notes,
+    DateTime? updatedAt,
+    int? severity,
+    String? triggers,
+    String? whatHelped,
+  }) => FlareEpisode(
+    id: id,
+    packId: packId,
+    startedAt: startedAt,
+    endedAt: endedAt ?? this.endedAt,
+    status: status ?? this.status,
+    origin: origin,
+    notes: notes ?? this.notes,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    severity: severity ?? this.severity,
+    triggers: triggers ?? this.triggers,
+    whatHelped: whatHelped ?? this.whatHelped,
+  );
 
   static const String kStatusSuggested = 'suggested';
   static const String kStatusConfirmed = 'confirmed';

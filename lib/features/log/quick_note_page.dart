@@ -656,6 +656,7 @@ class _QuickNotePageState extends State<QuickNotePage> {
             symptom: symptom.name,
             severity: symptom.severity,
             notes: notes,
+            bodySite: extractBodySite(notes),
           ),
         );
       }

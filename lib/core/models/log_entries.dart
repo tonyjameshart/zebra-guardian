@@ -154,6 +154,9 @@ class SymptomEntry {
     this.notes = '',
     this.photoId,
     this.corrections = const [],
+    this.bodySite = '',
+    this.startedAt,
+    this.endedAt,
   });
 
   final String id;
@@ -173,6 +176,14 @@ class SymptomEntry {
   /// oldest first. Empty until the entry is edited.
   final List<LogCorrection> corrections;
 
+  /// Body site canonical key (schema v16), '' when not recorded.
+  final String bodySite;
+
+  /// Symptom span (schema v16): when it began/ended, distinct
+  /// from [timestamp] (when logged; backdating moves that).
+  final DateTime? startedAt;
+  final DateTime? endedAt;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'timestamp': timestamp.toUtc().toIso8601String(),
@@ -181,6 +192,9 @@ class SymptomEntry {
     'notes': notes,
     'photoId': photoId,
     'corrections': [for (final c in corrections) c.toJson()],
+    'bodySite': bodySite,
+    'startedAt': startedAt?.toUtc().toIso8601String(),
+    'endedAt': endedAt?.toUtc().toIso8601String(),
   };
 
   factory SymptomEntry.fromJson(Map<String, dynamic> json) => SymptomEntry(
@@ -193,6 +207,33 @@ class SymptomEntry {
     corrections: decodeCorrections(json['corrections']),
   );
 }
+
+/// Canonical body-site keys (v34). Stored values are these
+/// keys; display names localize in the companion strings.
+const List<String> kBodySiteKeys = [
+  'head',
+  'neck_shoulders',
+  'chest',
+  'abdomen',
+  'back',
+  'joints',
+  'arms_hands',
+  'legs_feet',
+  'skin',
+  'whole_body',
+];
+
+/// Sensation keys (v34 body-map adapt).
+const List<String> kSensationKeys = [
+  'aching',
+  'burning',
+  'sharp',
+  'shooting',
+  'stabbing',
+  'throbbing',
+  'numb',
+  'tingling',
+];
 
 class MealEntry {
   const MealEntry({

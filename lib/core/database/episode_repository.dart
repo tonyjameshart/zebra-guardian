@@ -17,6 +17,9 @@ extension FlareEpisodeRowMapping on FlareEpisodeRow {
     notes: notes,
     createdAt: createdAt,
     updatedAt: updatedAt,
+    severity: severity,
+    triggers: triggers,
+    whatHelped: whatHelped,
   );
 }
 
@@ -73,6 +76,9 @@ class EpisodeRepository {
             notes: Value(e.notes),
             createdAt: e.createdAt,
             updatedAt: e.updatedAt,
+            severity: Value(e.severity),
+            triggers: Value(e.triggers),
+            whatHelped: Value(e.whatHelped),
           ),
           mode: InsertMode.insertOrReplace,
         );

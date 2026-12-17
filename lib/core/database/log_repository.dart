@@ -21,6 +21,8 @@ import '../patterns/pattern_detector.dart';
 import '../patterns/streak.dart';
 import '../time_utils.dart';
 import 'app_database.dart';
+import '../../features/companion/companion_models.dart';
+import '../../features/companion/companion_repository.dart';
 import 'document_repository.dart';
 import 'episode_repository.dart';
 import 'watch_combiner.dart';
@@ -151,6 +153,13 @@ class LogRepository {
   DocumentRepository get documentRepository =>
       _documentRepository ??= DocumentRepository(_db);
 
+  CompanionRepository? _companionRepository;
+
+  /// The v34 companion layer (sleep, custom trackers, spoons,
+  /// weather) behind its own repository, like episodes.
+  CompanionRepository get companionRepository =>
+      _companionRepository ??= CompanionRepository(_db);
+
   // Correction audit trail (schema v15, 2026-12-13) -------------------------
   //
   // Editing a past log updates the row in place — same id, same
@@ -192,6 +201,9 @@ class LogRepository {
     String notes = '',
     String? photoId,
     DateTime? at,
+    String bodySite = '',
+    DateTime? startedAt,
+    DateTime? endedAt,
   }) async {
     final entry = SymptomEntry(
       id: newId(),
@@ -200,6 +212,9 @@ class LogRepository {
       severity: severity,
       notes: notes,
       photoId: photoId,
+      bodySite: bodySite,
+      startedAt: startedAt,
+      endedAt: endedAt,
     );
     await _db
         .into(_db.symptomLogs)
@@ -211,6 +226,9 @@ class LogRepository {
             severity: entry.severity,
             notes: Value(entry.notes),
             photoId: Value(entry.photoId),
+            bodySite: Value(entry.bodySite),
+            startedAt: Value(entry.startedAt),
+            endedAt: Value(entry.endedAt),
           ),
         );
     return entry;
@@ -230,6 +248,9 @@ class LogRepository {
             notes: r.notes,
             photoId: r.photoId,
             corrections: decodeCorrections(r.corrections),
+            bodySite: r.bodySite,
+            startedAt: r.startedAt,
+            endedAt: r.endedAt,
           ),
         )
         .toList();
@@ -268,6 +289,10 @@ class LogRepository {
             severity: Value(entry.severity),
             notes: Value(entry.notes),
             corrections: Value(encodeCorrections(corrections)),
+            bodySite: Value(entry.bodySite),
+            startedAt: Value(entry.startedAt),
+            endedAt: Value(entry.endedAt),
+            timestamp: Value(entry.timestamp),
           ),
         );
     return SymptomEntry(
@@ -278,6 +303,9 @@ class LogRepository {
       notes: entry.notes,
       photoId: entry.photoId,
       corrections: corrections,
+      bodySite: entry.bodySite,
+      startedAt: entry.startedAt,
+      endedAt: entry.endedAt,
     );
   }
 
@@ -1621,6 +1649,22 @@ class LogRepository {
       'appointments': [for (final a in await appointments()) a.toJson()],
       'photos': [for (final p in photoList) p.toJson()],
       'documents': [for (final d in documentList) d.toJson()],
+      'sleep': [
+        for (final e in await companionRepository.sleepEntries()) e.toJson(),
+      ],
+      'customTrackers': [
+        for (final e in await companionRepository.trackers()) e.toJson(),
+      ],
+      'customTrackerLogs': [
+        for (final e in await companionRepository.customLogs()) e.toJson(),
+      ],
+      'energy': [
+        for (final e in await companionRepository.energyEntries()) e.toJson(),
+      ],
+      'weather': [
+        for (final e in await companionRepository.weatherEntries())
+          e.toJson(),
+      ],
     };
   }
 
@@ -1652,6 +1696,11 @@ class LogRepository {
       await _db.delete(_db.appointmentRows).go();
       await _db.delete(_db.photoRows).go();
       await _db.delete(_db.documentRecordRows).go();
+      await _db.delete(_db.sleepLogs).go();
+      await _db.delete(_db.customTrackerRows).go();
+      await _db.delete(_db.customTrackerLogs).go();
+      await _db.delete(_db.energyLogs).go();
+      await _db.delete(_db.weatherLogs).go();
 
       for (final json in rows('symptoms')) {
         final e = SymptomEntry.fromJson(json);
@@ -1666,6 +1715,82 @@ class LogRepository {
                 notes: Value(e.notes),
                 photoId: Value(e.photoId),
                 corrections: Value(encodeCorrections(e.corrections)),
+                bodySite: Value(e.bodySite),
+                startedAt: Value(e.startedAt),
+                endedAt: Value(e.endedAt),
+              ),
+            );
+      }
+      for (final json in rows('sleep')) {
+        final e = SleepEntry.fromJson(json);
+        await _db
+            .into(_db.sleepLogs)
+            .insert(
+              SleepLogsCompanion.insert(
+                id: e.id,
+                startedAt: e.startedAt,
+                endedAt: e.endedAt,
+                quality: Value(e.quality),
+                notes: Value(e.notes),
+              ),
+            );
+      }
+      for (final json in rows('customTrackers')) {
+        final e = CustomTracker.fromJson(json);
+        await _db
+            .into(_db.customTrackerRows)
+            .insert(
+              CustomTrackerRowsCompanion.insert(
+                id: e.id,
+                name: e.name,
+                unit: Value(e.unit),
+                maxValue: Value(e.maxValue),
+                createdAt: e.createdAt,
+              ),
+            );
+      }
+      for (final json in rows('customTrackerLogs')) {
+        final e = CustomTrackerLog.fromJson(json);
+        await _db
+            .into(_db.customTrackerLogs)
+            .insert(
+              CustomTrackerLogsCompanion.insert(
+                id: e.id,
+                trackerId: e.trackerId,
+                trackerName: Value(e.trackerName),
+                timestamp: e.timestamp,
+                value: e.value,
+                notes: Value(e.notes),
+              ),
+            );
+      }
+      for (final json in rows('energy')) {
+        final e = EnergyEntry.fromJson(json);
+        await _db
+            .into(_db.energyLogs)
+            .insert(
+              EnergyLogsCompanion.insert(
+                id: e.id,
+                timestamp: e.timestamp,
+                activity: e.activity,
+                spoons: e.spoons,
+                notes: Value(e.notes),
+              ),
+            );
+      }
+      for (final json in rows('weather')) {
+        final e = WeatherEntry.fromJson(json);
+        await _db
+            .into(_db.weatherLogs)
+            .insert(
+              WeatherLogsCompanion.insert(
+                id: e.id,
+                timestamp: e.timestamp,
+                temperatureC: Value(e.temperatureC),
+                pressureHpa: Value(e.pressureHpa),
+                humidityPct: Value(e.humidityPct),
+                condition: Value(e.condition),
+                source: Value(e.source),
               ),
             );
       }

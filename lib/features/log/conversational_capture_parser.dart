@@ -202,6 +202,9 @@ class QuickNoteDraft {
   final bool feelingWell;
   final bool needsReview;
   final List<String> reviewReasons;
+
+  /// Body site canonical key (v34), '' when none said.
+  final String bodySite;
   // named-parameter constructor with all fields
   QuickNoteDraft({
     required this.originalText,
@@ -214,7 +217,34 @@ class QuickNoteDraft {
     required this.feelingWell,
     required this.needsReview,
     required this.reviewReasons,
+    this.bodySite = '',
   });
+}
+
+/// Body-site extraction (v34): explicit body words only,
+/// EN/ES, canonical keys matching kBodySiteKeys. Never
+/// inferred from the symptom name alone beyond the word
+/// the user actually said.
+String extractBodySite(String text) {
+  final t = ' ${text.toLowerCase()} ';
+  const map = <String, List<String>>{
+    'head': ['head', 'cabeza', 'migraine', 'migraña'],
+    'neck_shoulders': ['neck', 'shoulder', 'cuello', 'hombro'],
+    'chest': ['chest', 'pecho'],
+    'abdomen': ['abdomen', 'stomach', 'belly', 'estómago', 'barriga'],
+    'back': ['back pain', 'my back', 'espalda'],
+    'joints': ['joint', 'knee', 'articulación', 'rodilla'],
+    'arms_hands': ['arm', 'hand', 'brazo', 'mano'],
+    'legs_feet': ['leg', 'foot', 'feet', 'pierna', 'pie'],
+    'skin': ['skin', 'rash', 'piel', 'erupción'],
+    'whole_body': ['whole body', 'all over', 'todo el cuerpo'],
+  };
+  for (final e in map.entries) {
+    for (final word in e.value) {
+      if (t.contains(word)) return e.key;
+    }
+  }
+  return '';
 }
 
 /// Flat result shape used by the conversational-capture tests and the
@@ -234,6 +264,7 @@ class ConversationalCaptureResult {
   final bool feelingWell;
   final bool needsReview;
   final List<String> reviewReasons;
+  final String bodySite;
 
   ConversationalCaptureResult({
     required this.originalText,
@@ -246,6 +277,7 @@ class ConversationalCaptureResult {
     required this.feelingWell,
     required this.needsReview,
     required this.reviewReasons,
+    this.bodySite = '',
   });
 }
 
@@ -266,6 +298,7 @@ class ConversationalCaptureParser {
       feelingWell: draft.feelingWell,
       needsReview: draft.needsReview,
       reviewReasons: draft.reviewReasons,
+      bodySite: draft.bodySite,
     );
   }
 }
@@ -586,5 +619,6 @@ QuickNoteDraft parseQuickNote(String text) {
     feelingWell: feelingWell,
     needsReview: needsReview,
     reviewReasons: reviewReasons,
+    bodySite: extractBodySite(text),
   );
 }

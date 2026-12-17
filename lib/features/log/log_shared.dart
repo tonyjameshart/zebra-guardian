@@ -158,3 +158,58 @@ List<String> previousUnlistedSymptoms({
   }
   return result;
 }
+
+
+/// Body-site / sensation display labels (v34). Stored values
+/// stay canonical English keys; labels localize.
+String bodySiteLabel(String key, AppLanguage language) {
+  const en = {
+    'head': 'Head',
+    'neck_shoulders': 'Neck/shoulders',
+    'chest': 'Chest',
+    'abdomen': 'Abdomen',
+    'back': 'Back',
+    'joints': 'Joints',
+    'arms_hands': 'Arms/hands',
+    'legs_feet': 'Legs/feet',
+    'skin': 'Skin',
+    'whole_body': 'Whole body',
+  };
+  const es = {
+    'head': 'Cabeza',
+    'neck_shoulders': 'Cuello/hombros',
+    'chest': 'Pecho',
+    'abdomen': 'Abdomen',
+    'back': 'Espalda',
+    'joints': 'Articulaciones',
+    'arms_hands': 'Brazos/manos',
+    'legs_feet': 'Piernas/pies',
+    'skin': 'Piel',
+    'whole_body': 'Todo el cuerpo',
+  };
+  return (language == AppLanguage.spanish ? es : en)[key] ?? key;
+}
+
+String sensationLabel(String key, AppLanguage language) {
+  const en = {
+    'aching': 'Aching',
+    'burning': 'Burning',
+    'sharp': 'Sharp',
+    'shooting': 'Shooting',
+    'stabbing': 'Stabbing',
+    'throbbing': 'Throbbing',
+    'numb': 'Numb',
+    'tingling': 'Tingling',
+  };
+  const es = {
+    'aching': 'Dolor sordo',
+    'burning': 'Ardor',
+    'sharp': 'Agudo',
+    'shooting': 'Fulminante',
+    'stabbing': 'Punzante',
+    'throbbing': 'Pulsátil',
+    'numb': 'Entumecido',
+    'tingling': 'Hormigueo',
+  };
+  return (language == AppLanguage.spanish ? es : en)[key] ?? key;
+}
