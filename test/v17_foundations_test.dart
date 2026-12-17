@@ -48,7 +48,8 @@ void main() {
       expect(photo, isNotNull);
       final file = await store.fileFor(photo!.id);
       expect(file, isNotNull);
-      final stored = img.decodeImage(await file!.readAsBytes());
+      expect((await file!.readAsBytes()).sublist(0,4), [0x5A,0x47,0x45,0x46]); // ZGEF encrypted at rest (C1)
+      final stored = img.decodeImage((await store.bytesFor(photo.id))!);
       expect(stored!.width, PhotoStore.maxLongEdge);
       expect(await store.fileFor(photo.id, thumbnail: true), isNotNull);
       expect(await repo.photoRows(), hasLength(1));

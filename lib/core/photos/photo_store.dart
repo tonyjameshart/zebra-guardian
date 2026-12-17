@@ -1,12 +1,13 @@
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../database/log_repository.dart';
+import '../encrypted_file_store.dart';
 import '../ids.dart';
 import '../models/stored_photo.dart';
 
@@ -34,10 +35,13 @@ class PhotoStore {
   PhotoStore(
     this._repository, {
     Future<Directory> Function()? photosDir,
-  }) : _photosDir = photosDir ?? _defaultPhotosDir;
+    EncryptedFileStore? encryptedStore,
+  }) : _photosDir = photosDir ?? _defaultPhotosDir,
+       _encrypted = encryptedStore ?? EncryptedFileStore();
 
   final LogRepository _repository;
   final Future<Directory> Function() _photosDir;
+  final EncryptedFileStore _encrypted;
 
   /// Long edge cap for stored photos, px.
   static const int maxLongEdge = 1600;
@@ -60,13 +64,15 @@ class PhotoStore {
       final dir = await _photosDir();
       if (!await dir.exists()) await dir.create(recursive: true);
       final id = newId(prefix: 'ph');
-      final encoded = _encodeDownscaled(bytes);
+      final encoded = await compute(_encodeDownscaledIsolate, bytes);
       final file = File(p.join(dir.path, '$id.jpg'));
-      await file.writeAsBytes(encoded, flush: true);
-      final thumb = _encodeThumbnail(encoded);
+      await _encrypted.write(file, encoded);
+      final thumb = await compute(_encodeThumbnailIsolate, encoded);
       if (thumb != null) {
-        await File(p.join(dir.path, '${id}_thumb.jpg'))
-            .writeAsBytes(thumb, flush: true);
+        await _encrypted.write(
+          File(p.join(dir.path, '${id}_thumb.jpg')),
+          thumb,
+        );
       }
       final photo = StoredPhoto(
         id: id,
@@ -98,11 +104,11 @@ class PhotoStore {
     }
   }
 
-  Future<Uint8List?> bytesFor(String photoId) async {
-    final file = await fileFor(photoId);
+  Future<Uint8List?> bytesFor(String photoId, {bool thumbnail = false}) async {
+    final file = await fileFor(photoId, thumbnail: thumbnail);
     if (file == null) return null;
     try {
-      return await file.readAsBytes();
+      return await _encrypted.read(file);
     } catch (_) {
       return null;
     }
@@ -133,12 +139,13 @@ class PhotoStore {
     try {
       final dir = await _photosDir();
       if (!await dir.exists()) await dir.create(recursive: true);
-      await File(p.join(dir.path, meta.fileName))
-          .writeAsBytes(bytes, flush: true);
-      final thumb = _encodeThumbnail(bytes);
+      await _encrypted.write(File(p.join(dir.path, meta.fileName)), bytes);
+      final thumb = await compute(_encodeThumbnailIsolate, bytes);
       if (thumb != null) {
-        await File(p.join(dir.path, meta.thumbFileName))
-            .writeAsBytes(thumb, flush: true);
+        await _encrypted.write(
+          File(p.join(dir.path, meta.thumbFileName)),
+          thumb,
+        );
       }
     } catch (_) {
       // A photo that fails to restore leaves a dangling reference,
@@ -156,7 +163,7 @@ class PhotoStore {
   /// [maxLongEdge]. Undecodable input is stored as given (the file
   /// is evidence; a format the decoder dislikes may still open in a
   /// viewer later).
-  Uint8List _encodeDownscaled(Uint8List bytes) {
+  static Uint8List _encodeDownscaled(Uint8List bytes) {
     try {
       final decoded = img.decodeImage(bytes);
       if (decoded == null) return bytes;
@@ -173,7 +180,7 @@ class PhotoStore {
     }
   }
 
-  Uint8List? _encodeThumbnail(Uint8List jpegBytes) {
+  static Uint8List? _encodeThumbnail(Uint8List jpegBytes) {
     try {
       final decoded = img.decodeImage(jpegBytes);
       if (decoded == null) return null;
@@ -186,3 +193,8 @@ class PhotoStore {
     }
   }
 }
+
+Uint8List _encodeDownscaledIsolate(Uint8List b) =>
+    PhotoStore._encodeDownscaled(b);
+Uint8List? _encodeThumbnailIsolate(Uint8List b) =>
+    PhotoStore._encodeThumbnail(b);

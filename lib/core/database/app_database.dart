@@ -901,7 +901,7 @@ class AppDatabase extends _$AppDatabase {
     final escapedKey = key.replaceAll("'", "''");
     final db = AppDatabase(
       LazyDatabase(
-        () async => NativeDatabase(
+        () async => NativeDatabase.createInBackground(
           file,
           setup: (rawDb) {
             rawDb

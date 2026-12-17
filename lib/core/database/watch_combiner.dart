@@ -19,10 +19,11 @@ Stream<R> combineWatch3<A, B, C, R>(
   Stream<C> sourceC,
   R Function(A a, B b, C c) combine,
 ) {
-  return _combineLatest(
-    [sourceA, sourceB, sourceC],
-    (values) => combine(values[0] as A, values[1] as B, values[2] as C),
-  );
+  return _combineLatest([
+    sourceA,
+    sourceB,
+    sourceC,
+  ], (values) => combine(values[0] as A, values[1] as B, values[2] as C));
 }
 
 /// The six-source form; see [combineWatch3].
@@ -85,10 +86,18 @@ Stream<R> _combineLatest<R>(
   var arrivedCount = 0;
   final subscriptions = <StreamSubscription<Object?>>[];
 
+  Timer? pending;
   void emitIfReady() {
-    if (arrivedCount == sources.length && !controller.isClosed) {
-      controller.add(combine(List<Object?>.of(slots)));
+    if (arrivedCount != sources.length || controller.isClosed) {
+      return;
     }
+    // Coalesce multi-table writes: one re-analysis per burst (H3).
+    pending?.cancel();
+    pending = Timer(const Duration(milliseconds: 50), () {
+      if (!controller.isClosed) {
+        controller.add(combine(List<Object?>.of(slots)));
+      }
+    });
   }
 
   controller = StreamController<R>(
@@ -96,21 +105,19 @@ Stream<R> _combineLatest<R>(
       for (var i = 0; i < sources.length; i++) {
         final index = i;
         subscriptions.add(
-          sources[index].listen(
-            (value) {
-              if (!arrived[index]) {
-                arrived[index] = true;
-                arrivedCount++;
-              }
-              slots[index] = value;
-              emitIfReady();
-            },
-            onError: controller.addError,
-          ),
+          sources[index].listen((value) {
+            if (!arrived[index]) {
+              arrived[index] = true;
+              arrivedCount++;
+            }
+            slots[index] = value;
+            emitIfReady();
+          }, onError: controller.addError),
         );
       }
     },
     onCancel: () {
+      pending?.cancel();
       for (final subscription in subscriptions) {
         subscription.cancel();
       }

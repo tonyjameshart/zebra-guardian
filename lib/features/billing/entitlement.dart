@@ -32,7 +32,9 @@ const Set<String> kStoreProductIds = {kPlusYearlyProductId, kLifetimeProductId};
 ///
 /// WARNING: a build shipped with this on grants Lifetime to
 /// every install. Flip it off before any public release.
-const bool kForceLifetimeEntitlement = true;
+const bool kForceLifetimeEntitlement = bool.fromEnvironment(
+  'ZG_FORCE_LIFETIME',
+); // default false (foxysteve H8); tester builds opt in explicitly
 
 /// Fallback display prices, used only when the store has not
 /// returned real product details (for example a sideloaded build).
@@ -221,13 +223,13 @@ const bool kPacksFreeForNow = true;
 /// commit fails the suite. Do NOT flip the flags in a tester
 /// build; flipping them is a release-day act, done on purpose.
 List<String> releaseFlagWarnings() => [
-      if (kForceLifetimeEntitlement)
-        'RELEASE FLAG ON: kForceLifetimeEntitlement grants Lifetime '
-            'to every install. Must be false for any public build.',
-      if (kPacksFreeForNow)
-        'RELEASE FLAG ON: kPacksFreeForNow makes every pack free. '
-            'Must be false for any public build.',
-    ];
+  if (kForceLifetimeEntitlement)
+    'RELEASE FLAG ON: kForceLifetimeEntitlement grants Lifetime '
+        'to every install. Must be false for any public build.',
+  if (kPacksFreeForNow)
+    'RELEASE FLAG ON: kPacksFreeForNow makes every pack free. '
+        'Must be false for any public build.',
+];
 
 /// [canUsePack] over a set of active packs: a pack already in the
 /// active set stays usable if an entitlement lapses, so a

@@ -4,7 +4,7 @@
 # locally but the pipeline itself has not been observed running on
 # GitLab yet — first push after this file lands is its first run.
 
-image: ghcr.io/cirruslabs/flutter:stable
+image: ghcr.io/cirruslabs/flutter:3.47.8
 
 stages:
   - verify

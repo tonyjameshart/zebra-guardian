@@ -48,8 +48,8 @@ Future<void> main() async {
   // database with its own repository. It is only read or
   // written while demo mode is on; the real store above is
   // never touched by a demo session.
-  final demoDatabase = await AppDatabase.openEncryptedDemo();
-  final demoRepository = LogRepository(demoDatabase);
+  // Foxysteve H2: demo DB opens lazily only if demo mode is entered,
+  // avoiding a second SQLCipher derivation before first frame.
   // Demo flavors only: seed the 90-day demo history before the
   // first frame, so settings (onboarding, entitlement) are already
   // in place when the app loads them. Production skips this: the
@@ -57,9 +57,7 @@ Future<void> main() async {
   if (DemoConfig.isDemo) {
     await DemoSeeder.seedIfNeeded(repository);
   }
-  runApp(
-    ZebraGuardianApp(repository: repository, demoRepository: demoRepository),
-  );
+  runApp(ZebraGuardianApp(repository: repository));
 }
 
 /// Zebra Guardian: one app for the chronic illness and rare-disease
@@ -104,9 +102,10 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
 
   /// The repository the shell runs on: the demo-data store
   /// while demo mode is on, the real store otherwise.
+  LogRepository? _lazyDemoRepository;
   LogRepository get _activeRepository =>
-      _demoDataOn && widget.demoRepository != null
-      ? widget.demoRepository!
+      _demoDataOn && (widget.demoRepository ?? _lazyDemoRepository) != null
+      ? (widget.demoRepository ?? _lazyDemoRepository)!
       : widget.repository;
 
   @override
@@ -139,8 +138,11 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
   }
 
   Future<void> _enterDemoData() async {
-    final demo = widget.demoRepository;
-    if (demo == null) return;
+    var demo = widget.demoRepository ?? _lazyDemoRepository;
+    if (demo == null) {
+      demo = LogRepository(await AppDatabase.openEncryptedDemo());
+      _lazyDemoRepository = demo;
+    }
     await PackDemoData.seedIfNeeded(demo);
     // The log pages read the guided-mode preference from the
     // data store they run on; mirror the real store's current

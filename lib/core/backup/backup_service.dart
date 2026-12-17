@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
 
 import '../database/log_repository.dart';
 import '../documents/document_store.dart';
@@ -106,7 +107,9 @@ class BackupService {
       for (final raw in (data['photos'] as List?) ?? const []) {
         final meta = StoredPhoto.fromJson((raw as Map).cast<String, dynamic>());
         final bytes = await photoStore.bytesFor(meta.id);
-        if (bytes != null) photoBytes[meta.id] = base64Encode(bytes);
+        if (bytes != null) {
+          photoBytes[meta.id] = await compute(base64Encode, bytes);
+        }
       }
     }
     // Imported documents ride the same way (v12): the record
@@ -118,7 +121,9 @@ class BackupService {
           (raw as Map).cast<String, dynamic>(),
         );
         final bytes = await documentStore.bytesFor(doc.fileName);
-        if (bytes != null) documentBytes[doc.id] = base64Encode(bytes);
+        if (bytes != null) {
+          documentBytes[doc.id] = await compute(base64Encode, bytes);
+        }
       }
     }
     final payload = <String, dynamic>{
@@ -129,7 +134,10 @@ class BackupService {
       if (photoBytes.isNotEmpty) 'photoBytes': photoBytes,
       if (documentBytes.isNotEmpty) 'documentBytes': documentBytes,
     };
-    final plain = utf8.encode(jsonEncode(payload));
+    final plain = await compute(
+      (Map<String, dynamic> p) => utf8.encode(jsonEncode(p)),
+      payload,
+    );
 
     final random = Random.secure();
     final salt = List<int>.generate(_saltLength, (_) => random.nextInt(256));
@@ -201,7 +209,10 @@ class BackupService {
         final encoded = inspection.photoBytes[meta.id];
         if (encoded == null) continue;
         try {
-          await photoStore.restoreFile(meta, base64Decode(encoded));
+          await photoStore.restoreFile(
+            meta,
+            await compute(base64Decode, encoded),
+          );
         } catch (_) {
           // Damaged photo bytes never block the record restore.
         }
@@ -215,7 +226,10 @@ class BackupService {
         final encoded = inspection.documentBytes[doc.id];
         if (encoded == null) continue;
         try {
-          await documentStore.restoreFile(doc.fileName, base64Decode(encoded));
+          await documentStore.restoreFile(
+            doc.fileName,
+            await compute(base64Decode, encoded),
+          );
         } catch (_) {
           // Damaged document bytes never block the record restore.
         }
@@ -287,7 +301,11 @@ class BackupService {
 
     Map<String, dynamic> payload;
     try {
-      payload = (jsonDecode(utf8.decode(plain)) as Map).cast<String, dynamic>();
+      payload = await compute(
+        (List<int> b) =>
+            (jsonDecode(utf8.decode(b)) as Map).cast<String, dynamic>(),
+        plain,
+      );
     } catch (_) {
       throw const BackupException('The backup file is damaged.');
     }

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import '../encrypted_file_store.dart';
 
 /// Where imported document files live: `<app documents>/documents/`,
 /// the original PDF bytes stored exactly as picked — no
@@ -21,10 +22,14 @@ import 'package:path_provider/path_provider.dart';
 /// The root-directory provider is injectable so tests can point
 /// the store at a temp directory.
 class DocumentStore {
-  DocumentStore({Future<Directory> Function()? documentsDir})
-    : _documentsDir = documentsDir ?? _defaultDocumentsDir;
+  DocumentStore({
+    Future<Directory> Function()? documentsDir,
+    EncryptedFileStore? encryptedStore,
+  }) : _documentsDir = documentsDir ?? _defaultDocumentsDir,
+       _encrypted = encryptedStore ?? EncryptedFileStore();
 
   final Future<Directory> Function() _documentsDir;
+  final EncryptedFileStore _encrypted;
 
   static Future<Directory> _defaultDocumentsDir() async {
     final docs = await getApplicationDocumentsDirectory();
@@ -43,7 +48,7 @@ class DocumentStore {
       final dir = await _documentsDir();
       if (!await dir.exists()) await dir.create(recursive: true);
       final file = File(p.join(dir.path, fileNameFor(documentId)));
-      await file.writeAsBytes(bytes, flush: true);
+      await _encrypted.write(file, bytes);
       return file;
     } catch (_) {
       return null;
@@ -67,7 +72,7 @@ class DocumentStore {
     final file = await fileFor(fileName);
     if (file == null) return null;
     try {
-      return await file.readAsBytes();
+      return await _encrypted.read(file);
     } catch (_) {
       return null;
     }
@@ -80,7 +85,7 @@ class DocumentStore {
     try {
       final dir = await _documentsDir();
       if (!await dir.exists()) await dir.create(recursive: true);
-      await File(p.join(dir.path, fileName)).writeAsBytes(bytes, flush: true);
+      await _encrypted.write(File(p.join(dir.path, fileName)), bytes);
     } catch (_) {
       // A file that fails to restore leaves a dangling reference,
       // which readers treat as "file missing". The record stands.

@@ -544,15 +544,22 @@ class _CompanionPageState extends State<CompanionPage> {
       customLogs: _customLogs,
       flares: _flares,
     );
-    final folder = await getApplicationDocumentsDirectory();
+    final docs = await getApplicationDocumentsDirectory();
+    final legacy = File('${docs.path}/zebra-guardian-logs.csv');
+    if (await legacy.exists()) await legacy.delete();
+    final folder = await getTemporaryDirectory();
     final file = File('${folder.path}/zebra-guardian-logs.csv');
     await file.writeAsString(csv, flush: true);
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path)],
-        subject: _t('Zebra Guardian logs (CSV)', 'Registros Zebra Guardian'),
-      ),
-    );
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          subject: _t('Zebra Guardian logs (CSV)', 'Registros Zebra Guardian'),
+        ),
+      );
+    } finally {
+      if (await file.exists()) await file.delete();
+    }
     // Review prompt after the report payoff, once, dismissible.
     if (!mounted) return;
     if (await _repo.getSetting('review_prompt_shown') == 'true') return;

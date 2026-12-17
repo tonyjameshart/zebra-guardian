@@ -86,7 +86,6 @@ class PluginSpeechInputService implements SpeechInputService {
   /// session is retried once with the platform default (which may use
   /// a network recognizer) instead of failing outright.
   bool _sessionGotWords = false;
-  bool _sessionRetriedOnline = false;
 
   /// Grace timer after the recognizer reports done: on Android
   /// the final result for a short utterance ("diarrhea") can
@@ -95,6 +94,7 @@ class PluginSpeechInputService implements SpeechInputService {
   /// the user saw no text at all (owner report, 2026-12-09).
   /// The session now stays open briefly so the final words land.
   Timer? _endGrace;
+  Timer? _maxSession;
 
   /// Continuous dictation state (owner direction, 2026-12-09):
   /// keep listening until stop is pressed. Finalized segments
@@ -173,12 +173,15 @@ class PluginSpeechInputService implements SpeechInputService {
     _onResult = onResult;
     _onSessionEnd = onSessionEnd;
     _sessionGotWords = false;
-    _sessionRetriedOnline = false;
     _continuous = continuous;
     _userStopped = false;
     _committedText = '';
     _segmentText = '';
     _wordlessFailures = 0;
+    _maxSession?.cancel();
+    _maxSession = Timer(const Duration(minutes: 5), () {
+      stop().ignore();
+    });
     return _listen(onDevice: true);
   }
 
@@ -274,6 +277,8 @@ class PluginSpeechInputService implements SpeechInputService {
 
   @override
   Future<void> stop() async {
+    _maxSession?.cancel();
+    _maxSession = null;
     _userStopped = true;
     if (!_listening && _onSessionEnd == null) return;
     try {
@@ -302,20 +307,11 @@ class PluginSpeechInputService implements SpeechInputService {
   }
 
   void _handleError(Object error) {
-    // On-device recognition is not available on every device. If the
-    // on-device attempt fails before any words arrive, retry once
-    // with the platform default rather than failing the session.
-    if (!_sessionGotWords && !_sessionRetriedOnline && _listening) {
-      _sessionRetriedOnline = true;
-      // Stop the failed session first: calling listen again on a
-      // recognizer that has not stopped fails silently on
-      // Android, which read as "voice heard nothing".
-      () async {
-        try {
-          await _plugin.stop();
-        } catch (_) {}
-        await _listen(onDevice: false);
-      }().ignore();
+    // Foxysteve H7: never silently fall back to a network recognizer.
+    // On-device failure ends the session; typing remains available.
+    if (!_sessionGotWords && _listening) {
+      _listening = false;
+      _endSession(notify: true).ignore();
       return;
     }
     if (_continuous && !_userStopped) {
@@ -329,6 +325,8 @@ class PluginSpeechInputService implements SpeechInputService {
     if (!_listening && _onSessionEnd == null) return;
     _endGrace?.cancel();
     _endGrace = null;
+    _maxSession?.cancel();
+    _maxSession = null;
     _listening = false;
     _continuous = false;
     final end = _onSessionEnd;

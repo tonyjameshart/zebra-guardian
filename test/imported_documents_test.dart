@@ -218,7 +218,7 @@ void main() {
 
       final file = await store.savePdf('doc9', bytes);
       expect(file, isNotNull);
-      expect(await file!.readAsBytes(), bytes);
+      expect(await file!.readAsBytes(), isNot(bytes)); // encrypted at rest (C1)
       expect(await store.bytesFor('doc9.pdf'), bytes);
 
       await store.deleteFile('doc9.pdf');

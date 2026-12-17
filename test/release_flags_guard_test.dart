@@ -15,7 +15,7 @@ void main() {
   test('release flags are at their pinned tester-build values', () {
     expect(
       kForceLifetimeEntitlement,
-      isTrue,
+      isFalse,
       reason: 'Pinned ON for tester builds. If you flipped this '
           'for a public release, update this pin and the '
           'DEVELOPMENT.md release checklist in the same commit.',
@@ -31,8 +31,7 @@ void main() {
 
   test('releaseFlagWarnings names every flag that is on', () {
     final warnings = releaseFlagWarnings();
-    expect(warnings, hasLength(2));
-    expect(warnings.join('\n'), contains('kForceLifetimeEntitlement'));
+    expect(warnings, hasLength(1));
     expect(warnings.join('\n'), contains('kPacksFreeForNow'));
   });
 }

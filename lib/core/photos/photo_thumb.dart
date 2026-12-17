@@ -1,44 +1,59 @@
-import 'dart:io';
-
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-
 import '../database/log_repository.dart';
 import 'photo_store.dart';
 
-/// A small cached thumbnail for a stored photo, used in entry
-/// lists. Renders nothing when the photo or its file is gone (an old
-/// backup can restore one without the other): a missing thumbnail
-/// never breaks the entry it decorates.
-class PhotoThumb extends StatelessWidget {
+class PhotoThumb extends StatefulWidget {
   const PhotoThumb({
     super.key,
     required this.repository,
     required this.photoId,
     this.size = 40,
   });
-
   final LogRepository repository;
   final String photoId;
   final double size;
+  @override
+  State<PhotoThumb> createState() => _PhotoThumbState();
+}
+
+class _PhotoThumbState extends State<PhotoThumb> {
+  late Future<Uint8List?> _future;
+  @override
+  void initState() {
+    super.initState();
+    _future = PhotoStore(
+      widget.repository,
+    ).bytesFor(widget.photoId, thumbnail: true);
+  }
 
   @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<File?>(
-      future: PhotoStore(repository).fileFor(photoId, thumbnail: true),
-      builder: (context, snapshot) {
-        final file = snapshot.data;
-        if (file == null) return const SizedBox.shrink();
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: Image.file(
-            file,
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          ),
-        );
-      },
-    );
+  void didUpdateWidget(PhotoThumb old) {
+    super.didUpdateWidget(old);
+    if (old.photoId != widget.photoId) {
+      _future = PhotoStore(
+        widget.repository,
+      ).bytesFor(widget.photoId, thumbnail: true);
+    }
   }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
+    future: _future,
+    builder: (context, snapshot) {
+      final bytes = snapshot.data;
+      if (bytes == null) return const SizedBox.shrink();
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Image.memory(
+          bytes,
+          width: widget.size,
+          height: widget.size,
+          cacheWidth: (widget.size * 3).round(),
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        ),
+      );
+    },
+  );
 }
