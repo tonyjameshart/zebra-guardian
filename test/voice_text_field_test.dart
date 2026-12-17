@@ -11,6 +11,7 @@ class FakeSpeechService implements SpeechInputService {
   bool _listening = false;
   SpeechResultCallback? _onResult;
   SpeechSessionEndCallback? _onSessionEnd;
+  SpeechSessionEndReasonCallback? _onSessionEndReason;
   int startCalls = 0;
   int stopCalls = 0;
 
@@ -24,12 +25,22 @@ class FakeSpeechService implements SpeechInputService {
   Future<bool> start({
     required SpeechResultCallback onResult,
     required SpeechSessionEndCallback onSessionEnd,
-  bool continuous = false,
+    SpeechSessionEndReasonCallback? onSessionEndReason,
+    bool continuous = false,
   }) async {
     if (!available) return false;
     startCalls++;
+    // Shared service contract: starting a new session ends the
+    // previous one (Grok M4), even in the done-grace window.
+    final previousEnd = _onSessionEnd;
+    final previousReason = _onSessionEndReason;
     _onResult = onResult;
     _onSessionEnd = onSessionEnd;
+    _onSessionEndReason = onSessionEndReason;
+    if (previousEnd != null) {
+      previousReason?.call(SpeechSessionEndReason.replaced);
+      previousEnd();
+    }
     _listening = true;
     return true;
   }
@@ -60,6 +71,12 @@ class FakeSpeechService implements SpeechInputService {
     _listening = false;
     _onSessionEnd?.call();
   }
+
+  void endWithReason(SpeechSessionEndReason reason) {
+    _listening = false;
+    _onSessionEndReason?.call(reason);
+    _onSessionEnd?.call();
+  }
 }
 
 void main() {
@@ -82,8 +99,9 @@ void main() {
     );
   }
 
-  testWidgets('mic tap starts dictation and partial results fill the field',
-      (tester) async {
+  testWidgets('mic tap starts dictation and partial results fill the field', (
+    tester,
+  ) async {
     final controller = TextEditingController();
     final service = FakeSpeechService();
     await pumpField(tester, controller: controller, service: service);
@@ -106,8 +124,9 @@ void main() {
     expect(find.byIcon(Icons.mic_none_outlined), findsOneWidget);
   });
 
-  testWidgets('dictation appends after text already in the field',
-      (tester) async {
+  testWidgets('dictation appends after text already in the field', (
+    tester,
+  ) async {
     final controller = TextEditingController(text: 'brown');
     final service = FakeSpeechService();
     await pumpField(tester, controller: controller, service: service);
@@ -119,8 +138,9 @@ void main() {
     expect(controller.text, 'brown rice flour');
   });
 
-  testWidgets('tapping the mic while listening stops the session',
-      (tester) async {
+  testWidgets('tapping the mic while listening stops the session', (
+    tester,
+  ) async {
     final controller = TextEditingController();
     final service = FakeSpeechService();
     await pumpField(tester, controller: controller, service: service);
@@ -133,8 +153,9 @@ void main() {
     expect(find.byIcon(Icons.mic_none_outlined), findsOneWidget);
   });
 
-  testWidgets('unavailable recognition leaves keyboard entry intact',
-      (tester) async {
+  testWidgets('unavailable recognition leaves keyboard entry intact', (
+    tester,
+  ) async {
     final controller = TextEditingController();
     final service = FakeSpeechService()..available = false;
     await pumpField(tester, controller: controller, service: service);
@@ -151,5 +172,50 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'typed instead');
     expect(controller.text, 'typed instead');
+  });
+  testWidgets('M4 switching fields clears first field Stop state', (
+    tester,
+  ) async {
+    final a = TextEditingController();
+    final b = TextEditingController();
+    final service = FakeSpeechService();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.data(AppThemeId.cuteSoft, Brightness.light),
+        home: Scaffold(
+          body: Column(
+            children: [
+              VoiceTextField(controller: a, labelText: 'A', service: service),
+              VoiceTextField(controller: b, labelText: 'B', service: service),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.mic_none_outlined).first);
+    await tester.pump();
+    expect(find.byIcon(Icons.mic), findsOneWidget);
+    expect(find.byTooltip('Stop dictation'), findsOneWidget);
+    // Start dictation in field B: A must not stay on Stop.
+    await tester.tap(find.byIcon(Icons.mic_none_outlined).first);
+    await tester.pump();
+    expect(find.byIcon(Icons.mic), findsOneWidget);
+    expect(find.byTooltip('Stop dictation'), findsOneWidget);
+    expect(find.byTooltip('Dictate'), findsOneWidget);
+  });
+
+  testWidgets('time limit ending is announced, not silent', (tester) async {
+    final controller = TextEditingController();
+    final service = FakeSpeechService();
+    await pumpField(tester, controller: controller, service: service);
+    await tester.tap(find.byIcon(Icons.mic_none_outlined));
+    await tester.pump();
+    service.endWithReason(SpeechSessionEndReason.timeLimit);
+    await tester.pump();
+    expect(
+      find.text('Dictation stopped: 5-minute limit. Tap the mic to continue.'),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.mic_none_outlined), findsOneWidget);
   });
 }

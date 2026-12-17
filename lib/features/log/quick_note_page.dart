@@ -291,6 +291,7 @@ class _QuickNotePageState extends State<QuickNotePage> {
     final started = await _service.start(
       onResult: _applyVoiceResult,
       onSessionEnd: _voiceSessionEnded,
+      onSessionEndReason: _voiceSessionEndReason,
       // Keep listening across pauses until stop is pressed
       // (owner direction, 2026-12-09).
       continuous: true,
@@ -327,6 +328,24 @@ class _QuickNotePageState extends State<QuickNotePage> {
     if (heardNothing) {
       showLogSnack(context, context.strings.quickNoteHeardNothing);
     }
+  }
+
+  /// Cap/silence endings are announced (EN/ES), never silent.
+  void _voiceSessionEndReason(SpeechSessionEndReason reason) {
+    if (!mounted) return;
+    final spanish = context.appLanguage == AppLanguage.spanish;
+    final message = switch (reason) {
+      SpeechSessionEndReason.timeLimit =>
+        spanish
+            ? 'Dictado detenido: límite de 5 minutos. Toca para seguir.'
+            : 'Dictation stopped: 5-minute limit. Tap to continue.',
+      SpeechSessionEndReason.silenceTimeout =>
+        spanish
+            ? 'Dictado detenido tras una pausa larga. Toca para seguir.'
+            : 'Dictation stopped after a long pause. Tap to continue.',
+      _ => null,
+    };
+    if (message != null) showLogSnack(context, message);
   }
 
   void _showVoiceUnavailable() {

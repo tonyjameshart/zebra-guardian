@@ -84,6 +84,7 @@ class _VoiceTextFieldState extends State<VoiceTextField> {
     final started = await service.start(
       onResult: _applyResult,
       onSessionEnd: _sessionEnded,
+      onSessionEndReason: _sessionEndReason,
       // Keep listening across pauses until Stop is tapped (5-minute
       // cap in the service), same as Quick Note, so no words are
       // lost to a recognizer pause (owner report, 2026-12-17).
@@ -116,6 +117,28 @@ class _VoiceTextFieldState extends State<VoiceTextField> {
   void _sessionEnded() {
     _ownsSession = false;
     if (mounted) setState(() => _listening = false);
+  }
+
+  /// Endings the user did not choose are announced (EN/ES), never
+  /// silent: the 5-minute cap and the long-silence cutoff.
+  void _sessionEndReason(SpeechSessionEndReason reason) {
+    if (!mounted) return;
+    final spanish = context.appLanguage == AppLanguage.spanish;
+    final message = switch (reason) {
+      SpeechSessionEndReason.timeLimit =>
+        spanish
+            ? 'Dictado detenido: límite de 5 minutos. Toca el micrófono para seguir.'
+            : 'Dictation stopped: 5-minute limit. Tap the mic to continue.',
+      SpeechSessionEndReason.silenceTimeout =>
+        spanish
+            ? 'Dictado detenido tras una pausa larga. Toca el micrófono para seguir.'
+            : 'Dictation stopped after a long pause. Tap the mic to continue.',
+      _ => null,
+    };
+    if (message == null) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _showUnavailable() {

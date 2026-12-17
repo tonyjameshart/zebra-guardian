@@ -29,6 +29,7 @@ class _RecordingFake implements SpeechInputService {
   Future<bool> start({
     required SpeechResultCallback onResult,
     required SpeechSessionEndCallback onSessionEnd,
+    SpeechSessionEndReasonCallback? onSessionEndReason,
     bool continuous = false,
   }) async {
     started = true;

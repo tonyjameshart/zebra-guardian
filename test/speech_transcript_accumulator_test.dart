@@ -73,5 +73,57 @@ void main() {
       expect(acc.add(''), 'pain in knee');
       expect(acc.add('   ', isFinal: true), 'pain in knee');
     });
+    // Grok v39 cross-check repros (2026-12-17).
+    test('H1 cumulative revision of a middle word does not duplicate', () {
+      final acc = SpeechTranscriptAccumulator();
+      expect(acc.add('take two pills'), 'take two pills');
+      expect(acc.add('take 2 pills'), 'take 2 pills');
+      expect(acc.add('take 2 pills now'), 'take 2 pills now');
+    });
+
+    test('H1 cumulative revision of first word after prefix growth', () {
+      final acc = SpeechTranscriptAccumulator();
+      acc.add('their');
+      acc.add('their knee');
+      expect(acc.add('there knee hurts'), 'there knee hurts');
+    });
+
+    test('H2 repeated words survive on word-only recognizer', () {
+      final acc = SpeechTranscriptAccumulator();
+      expect(acc.add('no'), 'no');
+      expect(acc.add('no'), 'no no');
+      final acc2 = SpeechTranscriptAccumulator();
+      acc2.add('very');
+      acc2.add('very');
+      expect(acc2.add('painful'), 'very very painful');
+      final acc3 = SpeechTranscriptAccumulator();
+      acc3.add('I');
+      acc3.add('think');
+      acc3.add('I');
+      expect(acc3.add('can'), 'I think I can');
+    });
+
+    test('H2 repeated words survive cumulative recognizer', () {
+      final acc = SpeechTranscriptAccumulator();
+      acc.add('very');
+      acc.add('very very');
+      expect(acc.add('very very painful'), 'very very painful');
+    });
+
+    test('emoji and non-Latin words do not normalize together', () {
+      final acc = SpeechTranscriptAccumulator();
+      acc.add('😀');
+      expect(acc.add('😢'), '😀 😢');
+      final acc2 = SpeechTranscriptAccumulator();
+      acc2.add('膝盖');
+      expect(acc2.add('膝盖疼'), '膝盖疼');
+    });
+
+    test('mode relearns after banked segment', () {
+      final acc = SpeechTranscriptAccumulator();
+      acc.add('take two pills', isFinal: true);
+      acc.add('no');
+      expect(acc.add('no'), 'take two pills no no');
+    });
   });
 }
