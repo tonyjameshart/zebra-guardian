@@ -10,6 +10,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -52,6 +53,12 @@ class _CompanionPageState extends State<CompanionPage> {
   final _trackerName = TextEditingController();
   final _trackerUnit = TextEditingController();
   final _importText = TextEditingController();
+  final _eightText = TextEditingController();
+  bool _weatherUseLocation = false;
+  String _weatherLocationStatus = '';
+  EightSleepStatus _eight = const EightSleepStatus();
+  Map<String, ConnectionStatus> _connections = const {};
+  String _connectionSource = 'health_connect';
   double _spoons = 2;
   double _sleepHours = 7;
   int _sleepQuality = 3;
@@ -82,6 +89,7 @@ class _CompanionPageState extends State<CompanionPage> {
       _trackerName,
       _trackerUnit,
       _importText,
+      _eightText,
       _flareTriggers,
       _flareHelped,
     ]) {
@@ -94,6 +102,27 @@ class _CompanionPageState extends State<CompanionPage> {
     final c = _repo.companionRepository;
     final profile = await _repo.profile();
     final budget = await _repo.getSetting('spoon_budget');
+    final weatherLoc = await _repo.getSetting('weather_use_location');
+    final eightConnected = await _repo.getSetting('eight_sleep_connected');
+    final eightSync = await _repo.getSetting('eight_sleep_last_sync');
+    final eightCount = await _repo.getSetting('eight_sleep_last_count');
+    final eightError = await _repo.getSetting('eight_sleep_last_error');
+    final connections = <String, ConnectionStatus>{};
+    for (final src in kConnectionSources) {
+      if (src.id == 'eight_sleep') continue;
+      connections[src.id] = ConnectionStatus(
+        connected: await _repo.getSetting('conn_${src.id}_connected') == 'true',
+        lastSyncAt: DateTime.tryParse(
+          await _repo.getSetting('conn_${src.id}_last_sync') ?? '',
+        ),
+        lastImportedCount:
+            int.tryParse(
+              await _repo.getSetting('conn_${src.id}_last_count') ?? '',
+            ) ??
+            0,
+        lastError: await _repo.getSetting('conn_${src.id}_last_error') ?? '',
+      );
+    }
     final today = await _repo.watchTodayData().first;
     final snoozes = <String, String>{};
     for (final d in today.dueDoses) {
@@ -123,6 +152,14 @@ class _CompanionPageState extends State<CompanionPage> {
       _flares = flares;
       _packId = profile.packId;
       _spoonBudget = double.tryParse(budget ?? '') ?? 12;
+      _weatherUseLocation = weatherLoc == 'true';
+      _eight = EightSleepStatus(
+        connected: eightConnected == 'true',
+        lastSyncAt: eightSync == null ? null : DateTime.tryParse(eightSync),
+        lastImportedCount: int.tryParse(eightCount ?? '') ?? 0,
+        lastError: eightError ?? '',
+      );
+      _connections = connections;
       _due = today.dueDoses;
       _snoozes = snoozes;
       _loading = false;
@@ -270,6 +307,122 @@ class _CompanionPageState extends State<CompanionPage> {
   }
 
   Future<void> _fetchWeather() async {
+    // Location route (opt-in): approximate device location,
+    // rounded to ~1 km before sending or caching. Place-name
+    // route remains the fallback. Either way the fetch is
+    // recorded in the privacy ledger without coordinates.
+    if (_weatherUseLocation) {
+      final ok = await _fetchWeatherByLocation();
+      if (ok) return;
+      // Fall through to place name when typed.
+      if (_place.text.trim().isEmpty) return;
+    }
+    await _fetchWeatherByPlace();
+  }
+
+  Future<bool> _fetchWeatherByLocation() async {
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      CoarseLocation? coarse;
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        coarse = CoarseLocation.decode(
+          await _repo.getSetting('weather_coarse_cache'),
+        );
+        if (coarse == null) {
+          setState(
+            () => _weatherLocationStatus = _t(
+              'Location permission denied. Type a place instead, '
+                  'or allow approximate location in system settings.',
+              'Permiso de ubicación denegado. Escribe un lugar o '
+                  'permite la ubicación aproximada en ajustes.',
+            ),
+          );
+          return false;
+        }
+      } else {
+        if (!await Geolocator.isLocationServiceEnabled()) {
+          setState(
+            () => _weatherLocationStatus = _t(
+              'Location services are off on this device.',
+              'Los servicios de ubicación están apagados.',
+            ),
+          );
+          return false;
+        }
+        final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.low,
+          ),
+        );
+        coarse = CoarseLocation.fromPrecise(pos.latitude, pos.longitude);
+        await _repo.setSetting('weather_coarse_cache', coarse.encode());
+      }
+      await _logWeatherFromOpenMeteo(
+        latitude: coarse.latitude,
+        longitude: coarse.longitude,
+        label: _t('Near me', 'Cerca de mí'),
+        ledgerDetail: 'device location (coarse)',
+      );
+      setState(
+        () => _weatherLocationStatus = _t(
+          'Weather fetched for your approximate area.',
+          'Clima obtenido para tu zona aproximada.',
+        ),
+      );
+      return true;
+    } catch (e) {
+      await _repo.recordNetworkCall(
+        endpointClass: 'weather_lookup',
+        detail: 'device location (coarse)',
+        outcome: 'error',
+      );
+      setState(
+        () => _weatherLocationStatus = _t(
+          'Location weather failed: $e',
+          'Falló el clima por ubicación: $e',
+        ),
+      );
+      return false;
+    }
+  }
+
+  Future<void> _logWeatherFromOpenMeteo({
+    required double latitude,
+    required double longitude,
+    required String label,
+    required String ledgerDetail,
+  }) async {
+    final fc = await http.get(
+      Uri.https('api.open-meteo.com', '/v1/forecast', {
+        'latitude': '$latitude',
+        'longitude': '$longitude',
+        'current':
+            'temperature_2m,relative_humidity_2m,surface_pressure,weather_code',
+      }),
+    );
+    final current = (jsonDecode(fc.body) as Map)['current'] as Map;
+    await _repo.companionRepository.logWeather(
+      temperatureC: (current['temperature_2m'] as num?)?.toDouble(),
+      pressureHpa: (current['surface_pressure'] as num?)?.toDouble(),
+      humidityPct: (current['relative_humidity_2m'] as num?)?.toDouble(),
+      condition: label,
+      source: 'open-meteo',
+    );
+    await _repo.recordNetworkCall(
+      endpointClass: 'weather_lookup',
+      detail: ledgerDetail,
+      outcome: 'ok',
+      responseBytes: fc.bodyBytes.length,
+    );
+    await _load();
+    _snack(_t('Weather logged.', 'Clima registrado.'));
+  }
+
+  Future<void> _fetchWeatherByPlace() async {
     final place = _place.text.trim();
     if (place.isEmpty) return;
     try {
@@ -286,30 +439,12 @@ class _CompanionPageState extends State<CompanionPage> {
         return;
       }
       final first = results.first as Map;
-      final fc = await http.get(
-        Uri.https('api.open-meteo.com', '/v1/forecast', {
-          'latitude': '${first['latitude']}',
-          'longitude': '${first['longitude']}',
-          'current':
-              'temperature_2m,relative_humidity_2m,surface_pressure,weather_code',
-        }),
+      await _logWeatherFromOpenMeteo(
+        latitude: (first['latitude'] as num).toDouble(),
+        longitude: (first['longitude'] as num).toDouble(),
+        label: place,
+        ledgerDetail: place,
       );
-      final current = (jsonDecode(fc.body) as Map)['current'] as Map;
-      await _repo.companionRepository.logWeather(
-        temperatureC: (current['temperature_2m'] as num?)?.toDouble(),
-        pressureHpa: (current['surface_pressure'] as num?)?.toDouble(),
-        humidityPct: (current['relative_humidity_2m'] as num?)?.toDouble(),
-        condition: place,
-        source: 'open-meteo',
-      );
-      await _repo.recordNetworkCall(
-        endpointClass: 'weather_lookup',
-        detail: place,
-        outcome: 'ok',
-        responseBytes: fc.bodyBytes.length,
-      );
-      await _load();
-      _snack(_t('Weather logged.', 'Clima registrado.'));
     } catch (e) {
       await _repo.recordNetworkCall(
         endpointClass: 'weather_lookup',
@@ -318,6 +453,79 @@ class _CompanionPageState extends State<CompanionPage> {
       );
       _snack(_t('Weather fetch failed: $e', 'Falló el clima: $e'));
     }
+  }
+
+  Future<void> _setEightError(String error) async {
+    await _repo.setSetting('eight_sleep_last_error', error);
+    await _load();
+  }
+
+  Future<void> _importEightSleep() async {
+    final sessions = parseEightSleepImport(_eightText.text);
+    if (sessions.isEmpty) {
+      final msg = _t(
+        'No Eight Sleep sessions readable in that text. '
+            'Paste the JSON export and try again.',
+        'No se leyeron sesiones de Eight Sleep. '
+            'Pega la exportación JSON e inténtalo otra vez.',
+      );
+      await _setEightError(msg);
+      _snack(msg);
+      return;
+    }
+    try {
+      final fresh = newEightSleepSessions(sessions, _sleep);
+      for (final s in fresh) {
+        await _repo.companionRepository.logSleep(
+          startedAt: s.startedAt,
+          endedAt: s.endedAt,
+          quality: s.quality,
+          notes: 'Eight Sleep import',
+        );
+        if (s.heartRate != null) {
+          await _repo.logVitals(
+            position: 'Sitting',
+            heartRate: s.heartRate,
+            notes: 'Eight Sleep import',
+            at: s.endedAt,
+          );
+        }
+      }
+      await _repo.setSetting('eight_sleep_connected', 'true');
+      await _repo.setSetting(
+        'eight_sleep_last_sync',
+        DateTime.now().toUtc().toIso8601String(),
+      );
+      await _repo.setSetting('eight_sleep_last_count', '${fresh.length}');
+      await _repo.setSetting('eight_sleep_last_error', '');
+      _eightText.clear();
+      await _load();
+      _snack(
+        _t(
+          'Eight Sleep: imported ${fresh.length} new of '
+              '${sessions.length} sessions.',
+          'Eight Sleep: importadas ${fresh.length} nuevas de '
+              '${sessions.length} sesiones.',
+        ),
+      );
+    } catch (e) {
+      await _setEightError('$e');
+      _snack(_t('Eight Sleep import failed: $e', 'Falló la importación: $e'));
+    }
+  }
+
+  Future<void> _disconnectEightSleep() async {
+    await _repo.setSetting('eight_sleep_connected', 'false');
+    await _repo.setSetting('eight_sleep_last_error', '');
+    await _load();
+    _snack(
+      _t(
+        'Eight Sleep disconnected. Imported sleep stays in '
+            'your log; delete any entry you do not want.',
+        'Eight Sleep desconectado. El sueño importado queda '
+            'en tu registro; borra lo que no quieras.',
+      ),
+    );
   }
 
   Future<void> _funnel(String event) async {
@@ -371,9 +579,19 @@ class _CompanionPageState extends State<CompanionPage> {
   }
 
   Future<void> _importHealth() async {
+    final src = kConnectionSources.firstWhere(
+      (c) => c.id == _connectionSource,
+      orElse: () => kConnectionSources[2],
+    );
     final rows = parseHealthImport(_importText.text);
     if (rows.isEmpty) {
-      _snack(_t('Nothing readable in that text.', 'Nada legible ahí.'));
+      final msg = _t(
+        'Nothing readable in that text for ${src.nameEn}.',
+        'Nada legible en ese texto para ${src.nameEs}.',
+      );
+      await _repo.setSetting('conn_${src.id}_last_error', msg);
+      await _load();
+      _snack(msg);
       return;
     }
     var imported = 0;
@@ -384,24 +602,45 @@ class _CompanionPageState extends State<CompanionPage> {
         await _repo.companionRepository.logSleep(
           startedAt: r.start,
           endedAt: end,
-          notes: 'Health Connect import',
+          notes: '${src.nameEn} import',
         );
         imported++;
       } else if (r.kind == 'heart_rate') {
         await _repo.logVitals(
           position: 'Sitting',
           heartRate: r.value.round(),
-          notes: 'Health Connect import',
+          notes: '${src.nameEn} import',
           at: r.start,
         );
         imported++;
       }
     }
+    await _repo.setSetting('conn_${src.id}_connected', 'true');
+    await _repo.setSetting(
+      'conn_${src.id}_last_sync',
+      DateTime.now().toUtc().toIso8601String(),
+    );
+    await _repo.setSetting('conn_${src.id}_last_count', '$imported');
+    await _repo.setSetting('conn_${src.id}_last_error', '');
     await _load();
     _snack(
       _t(
-        'Imported $imported of ${rows.length} rows.',
-        'Importadas $imported de ${rows.length} filas.',
+        '${src.nameEn}: imported $imported of ${rows.length} rows.',
+        '${src.nameEs}: importadas $imported de ${rows.length} filas.',
+      ),
+    );
+  }
+
+  Future<void> _disconnectConnection(String id) async {
+    await _repo.setSetting('conn_${id}_connected', 'false');
+    await _repo.setSetting('conn_${id}_last_error', '');
+    await _load();
+    _snack(
+      _t(
+        'Disconnected. Imported data stays in your log; '
+            'delete any entry you do not want.',
+        'Desconectado. Los datos importados quedan en tu '
+            'registro; borra lo que no quieras.',
       ),
     );
   }
@@ -666,12 +905,47 @@ class _CompanionPageState extends State<CompanionPage> {
                 _section(_t('Weather', 'Clima'), Icons.cloud, [
                   Text(
                     _t(
-                      'Optional. Fetching sends only the place name you '
-                          'type, and is recorded in your privacy ledger.',
-                      'Opcional. Solo se envía el lugar que escribas, '
-                          'y queda en tu registro de privacidad.',
+                      'Optional. Use your approximate location, or '
+                          'type a place. Location is rounded to about '
+                          '1 km before sending, never stored precisely, '
+                          'and every fetch is recorded in your privacy '
+                          'ledger without coordinates.',
+                      'Opcional. Usa tu ubicación aproximada o escribe '
+                          'un lugar. La ubicación se redondea a ~1 km '
+                          'antes de enviarse, nunca se guarda precisa, '
+                          'y cada consulta queda en tu registro de '
+                          'privacidad sin coordenadas.',
                     ),
                   ),
+                  SwitchListTile(
+                    title: Text(
+                      _t(
+                        'Use my location for weather',
+                        'Usar mi ubicación para el clima',
+                      ),
+                    ),
+                    subtitle: Text(
+                      _t(
+                        'Asks permission only when you fetch. '
+                            'Approximate area only.',
+                        'Pide permiso solo al consultar. '
+                            'Solo zona aproximada.',
+                      ),
+                    ),
+                    value: _weatherUseLocation,
+                    onChanged: (v) async {
+                      setState(() => _weatherUseLocation = v);
+                      await _repo.setSetting(
+                        'weather_use_location',
+                        v ? 'true' : 'false',
+                      );
+                      if (!v) {
+                        await _repo.setSetting('weather_coarse_cache', '');
+                      }
+                    },
+                  ),
+                  if (_weatherLocationStatus.isNotEmpty)
+                    Text(_weatherLocationStatus),
                   TextField(
                     controller: _place,
                     decoration: InputDecoration(
@@ -897,33 +1171,183 @@ class _CompanionPageState extends State<CompanionPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
+                _section(_t('Connections', 'Conexiones'), Icons.devices, [
+                  Text(
+                    _t(
+                      'Watch and sleep devices connect by your '
+                          'own export or Health Connect sync, '
+                          'imported here when you tap. No live '
+                          'sync is claimed, and no password or '
+                          'token is asked for or stored.',
+                      'El reloj y los dispositivos de sueño se '
+                          'conectan por tu exportación o Health '
+                          'Connect, importados aquí al tocar. No '
+                          'se promete sincronización en vivo ni '
+                          'se pide o guarda contraseña o token.',
+                    ),
+                  ),
+                  for (final src in kConnectionSources)
+                    Builder(
+                      builder: (context) {
+                        final st = src.id == 'eight_sleep'
+                            ? ConnectionStatus(
+                                connected: _eight.connected,
+                                lastSyncAt: _eight.lastSyncAt,
+                                lastImportedCount: _eight.lastImportedCount,
+                                lastError: _eight.lastError,
+                              )
+                            : (_connections[src.id] ??
+                                  const ConnectionStatus());
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            st.connected
+                                ? Icons.check_circle
+                                : Icons.circle_outlined,
+                          ),
+                          title: Text(_es ? src.nameEs : src.nameEn),
+                          subtitle: Text(
+                            '${st.connected ? _t('Connected by import', 'Conectado por importación') : _t('Not connected', 'No conectado')}'
+                            '${st.lastSyncAt == null ? '' : ' · ${_t('last sync', 'última sincronización')} ${st.lastSyncAt!.toLocal()} · ${st.lastImportedCount} ${_t('imported', 'importados')}'}\n'
+                            '${_es ? src.routeEs : src.routeEn}\n'
+                            '${_t('Data', 'Datos')}: ${_es ? src.dataEs : src.dataEn}'
+                            '${st.lastError.isEmpty ? '' : '\n${_t('Last error', 'Último error')}: ${st.lastError}'}',
+                          ),
+                          trailing: src.id == 'eight_sleep'
+                              ? null
+                              : Wrap(
+                                  children: [
+                                    TextButton(
+                                      onPressed: () => setState(
+                                        () => _connectionSource = src.id,
+                                      ),
+                                      child: Text(
+                                        _connectionSource == src.id
+                                            ? _t('Selected', 'Elegido')
+                                            : _t('Connect', 'Conectar'),
+                                      ),
+                                    ),
+                                    if (st.connected)
+                                      TextButton(
+                                        onPressed: () =>
+                                            _disconnectConnection(src.id),
+                                        child: Text(
+                                          _t('Disconnect', 'Desconectar'),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                        );
+                      },
+                    ),
+                  Text(
+                    _t(
+                      'Import for the selected connection: paste '
+                          'its Health Connect / wearable export '
+                          '(JSON or CSV), then tap Import. Rows '
+                          'import only when you tap.',
+                      'Importa para la conexión elegida: pega su '
+                          'exportación de Health Connect (JSON o '
+                          'CSV) y toca Importar. Solo se importa '
+                          'al tocar.',
+                    ),
+                  ),
+                  TextField(
+                    controller: _importText,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      hintText: '[{"kind":"sleep","start":"...","end":"..."}]',
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: _importHealth,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 56),
+                    ),
+                    child: Text(_t('Import', 'Importar')),
+                  ),
+                ]),
+                const SizedBox(height: 12),
                 _section(
-                  _t('Health Connect import', 'Importar Health Connect'),
-                  Icons.watch,
+                  _t('Eight Sleep connection', 'Conexión Eight Sleep'),
+                  Icons.hotel,
                   [
                     Text(
+                      _eight.connected
+                          ? _t(
+                              'Status: connected by import. '
+                                  'Last sync: ${_eight.lastSyncAt?.toLocal() ?? '—'} · '
+                                  '${_eight.lastImportedCount} new sessions imported.',
+                              'Estado: conectado por importación. '
+                                  'Última sincronización: ${_eight.lastSyncAt?.toLocal() ?? '—'} · '
+                                  '${_eight.lastImportedCount} sesiones nuevas.',
+                            )
+                          : _t(
+                              'Status: not connected yet.',
+                              'Estado: aún no conectado.',
+                            ),
+                    ),
+                    Text(
                       _t(
-                        'Paste a Health Connect / wearable export '
-                            '(JSON or CSV). Rows import only when you tap.',
-                        'Pega una exportación de Health Connect '
-                            '(JSON o CSV). Solo se importa al tocar.',
+                        'What connects: your Eight Sleep sleep '
+                            'sessions (start, end, score, heart rate '
+                            'when present) into your sleep log. '
+                            'Zebra Guardian never asks for or stores '
+                            'your Eight Sleep password.',
+                        'Qué se conecta: tus sesiones de sueño de '
+                            'Eight Sleep (inicio, fin, puntuación y '
+                            'ritmo cardíaco si viene) a tu registro. '
+                            'Zebra Guardian nunca pide ni guarda tu '
+                            'contraseña de Eight Sleep.',
                       ),
                     ),
+                    Text(
+                      _t(
+                        'Steps: 1) In the Eight Sleep app, export '
+                            'or share your sleep data (or sync it to '
+                            'Health Connect and export from there). '
+                            '2) Paste the JSON below. 3) Tap Import '
+                            'Eight Sleep. Re-importing is safe: '
+                            'sessions already logged are skipped.',
+                        'Pasos: 1) En la app Eight Sleep, exporta '
+                            'o comparte tu sueño (o sincronízalo con '
+                            'Health Connect y expórtalo desde ahí). '
+                            '2) Pega el JSON abajo. 3) Toca Importar '
+                            'Eight Sleep. Reimportar es seguro: las '
+                            'sesiones ya registradas se omiten.',
+                      ),
+                    ),
+                    if (_eight.lastError.isNotEmpty)
+                      Text(
+                        '${_t('Last error', 'Último error')}: ${_eight.lastError}',
+                      ),
                     TextField(
-                      controller: _importText,
+                      controller: _eightText,
                       maxLines: 4,
                       decoration: const InputDecoration(
                         hintText:
-                            '[{"kind":"sleep","start":"...","end":"..."}]',
+                            '{"sessions":[{"start":"...","end":"...","score":85}]}',
                       ),
                     ),
                     FilledButton(
-                      onPressed: _importHealth,
+                      onPressed: _importEightSleep,
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 56),
                       ),
-                      child: Text(_t('Import', 'Importar')),
+                      child: Text(
+                        _t('Import Eight Sleep', 'Importar Eight Sleep'),
+                      ),
                     ),
+                    if (_eight.connected)
+                      TextButton(
+                        onPressed: _disconnectEightSleep,
+                        child: Text(
+                          _t(
+                            'Disconnect Eight Sleep',
+                            'Desconectar Eight Sleep',
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ],

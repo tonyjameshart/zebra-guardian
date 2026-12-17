@@ -132,6 +132,63 @@ void main() {
     expect(extractBodySite('feeling tired'), '');
   });
 
+  test('v35 coarse location rounds before send/cache', () {
+    final c = CoarseLocation.fromPrecise(41.787935, -71.571097);
+    expect(c.latitude, 41.79);
+    expect(c.longitude, -71.57);
+    expect(CoarseLocation.decode(c.encode())!.latitude, 41.79);
+    // A precise cache value is re-rounded on read.
+    expect(CoarseLocation.decode('41.787935,-71.571097')!.longitude, -71.57);
+    expect(CoarseLocation.decode('junk'), isNull);
+    expect(CoarseLocation.decode(null), isNull);
+  });
+
+  test('v35 Eight Sleep import parses sessions, dedupes', () {
+    final sessions = parseEightSleepImport(
+      '{"sessions":[{"start":"2026-12-16T23:00:00","end":"2026-12-17T06:30:00","score":85,"heartRate":58},'
+      '{"bedtime":"2026-12-15T23:00:00","durationMinutes":420}]}',
+    );
+    expect(sessions.length, 2);
+    expect(sessions.first.hours, 7.5);
+    expect(sessions.first.quality, 4);
+    expect(sessions.first.heartRate, 58);
+    expect(parseEightSleepImport('not json'), isEmpty);
+    expect(parseEightSleepImport('{"sessions":[]}'), isEmpty);
+    final existing = [
+      SleepEntry(
+        id: 'x',
+        startedAt: DateTime(2026, 12, 16, 23, 2),
+        endedAt: DateTime(2026, 12, 17, 6, 28),
+        notes: 'Eight Sleep import',
+      ),
+    ];
+    expect(newEightSleepSessions(sessions, existing).length, 1);
+  });
+
+  test('v35 connections: honest import routes, unique ids', () {
+    final ids = kConnectionSources.map((c) => c.id).toSet();
+    expect(ids.length, kConnectionSources.length);
+    expect(
+      ids,
+      containsAll([
+        'eight_sleep',
+        'wear_os',
+        'health_connect',
+        'fitbit',
+        'garmin',
+        'oura',
+        'withings',
+      ]),
+    );
+    for (final c in kConnectionSources) {
+      expect(c.routeEn.toLowerCase(), isNot(contains('live sync')));
+      expect(
+        c.routeEn.toLowerCase(),
+        anyOf(contains('import'), contains('health connect')),
+      );
+    }
+  });
+
   test('flare detail fields survive copyWith', () {
     final f = FlareEpisode(
       id: 'f1',

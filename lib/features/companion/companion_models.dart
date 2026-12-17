@@ -1,4 +1,4 @@
-﻿/// v34 companion layer models + pure logic (2026-12-16).
+/// v34 companion layer models + pure logic (2026-12-16).
 ///
 /// Sleep, custom trackers, spoon/energy budget, weather, the
 /// transparent Today glance, free CSV export, caregiver
@@ -848,3 +848,255 @@ const Map<String, List<(String, String)>> kPackTrackerPresets = {
   'long_covid': [('Brain fog', '/10'), ('PEM crash', '/10')],
   'yao': [('Fever', 'C'), ('Rash', '/10')],
 };
+
+/// ---- v35: weather by device location (opt-in, coarse) ----
+
+/// Round a coordinate to ~1 km (2 decimals) BEFORE it is sent
+/// anywhere or cached. Precise location never leaves the
+/// phone and no precise trail is stored.
+double coarseCoordinate(double v) => (v * 100).round() / 100;
+
+class CoarseLocation {
+  const CoarseLocation(this.latitude, this.longitude);
+  final double latitude;
+  final double longitude;
+  factory CoarseLocation.fromPrecise(double lat, double lon) =>
+      CoarseLocation(coarseCoordinate(lat), coarseCoordinate(lon));
+  String encode() => '$latitude,$longitude';
+  static CoarseLocation? decode(String? raw) {
+    if (raw == null) return null;
+    final parts = raw.split(',');
+    if (parts.length != 2) return null;
+    final lat = double.tryParse(parts[0]);
+    final lon = double.tryParse(parts[1]);
+    if (lat == null || lon == null) return null;
+    // Re-round on read: a cache written by anything else can
+    // never resurrect precise coordinates.
+    return CoarseLocation.fromPrecise(lat, lon);
+  }
+}
+
+/// ---- v35: Eight Sleep connection (import route) ----
+///
+/// Honest connection model: Zebra Guardian does NOT ask for
+/// or store an Eight Sleep password and has no Eight Sleep
+/// account API key. The connection is the user's own export /
+/// Health Connect sync from the Eight Sleep app, imported
+/// on-device when the user taps. Status, last sync, imported
+/// count, last error, and disconnect are all explicit.
+class EightSleepStatus {
+  const EightSleepStatus({
+    this.connected = false,
+    this.lastSyncAt,
+    this.lastImportedCount = 0,
+    this.lastError = '',
+  });
+  final bool connected;
+  final DateTime? lastSyncAt;
+  final int lastImportedCount;
+  final String lastError;
+}
+
+class EightSleepSession {
+  const EightSleepSession({
+    required this.startedAt,
+    required this.endedAt,
+    this.quality = 3,
+    this.heartRate,
+  });
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final int quality;
+  final int? heartRate;
+  double get hours => endedAt.difference(startedAt).inMinutes / 60;
+}
+
+/// Parse Eight Sleep-shaped exports: a JSON list, or an
+/// object with sessions/sleep/data, fields start/end or
+/// bedtime/wakeup (ISO or epoch seconds), duration in
+/// seconds/minutes when end is missing, score 0-100 mapped
+/// to quality 0-5, optional heart rate. Junk yields [].
+List<EightSleepSession> parseEightSleepImport(String text) {
+  final trimmed = text.trim();
+  if (trimmed.isEmpty) return const [];
+  Object? decoded;
+  try {
+    decoded = jsonDecode(trimmed);
+  } catch (_) {
+    return const [];
+  }
+  final List<dynamic> rawList;
+  if (decoded is List) {
+    rawList = decoded;
+  } else if (decoded is Map) {
+    final v = decoded['sessions'] ?? decoded['sleep'] ?? decoded['data'];
+    if (v is! List) return const [];
+    rawList = v;
+  } else {
+    return const [];
+  }
+  DateTime? parseTime(Object? v) {
+    if (v == null) return null;
+    if (v is num) {
+      // Epoch seconds (or milliseconds when huge).
+      final ms = v > 100000000000 ? v.toInt() : (v * 1000).toInt();
+      return DateTime.fromMillisecondsSinceEpoch(ms);
+    }
+    return DateTime.tryParse('$v');
+  }
+
+  final out = <EightSleepSession>[];
+  for (final raw in rawList) {
+    if (raw is! Map) continue;
+    final start = parseTime(
+      raw['start'] ?? raw['startTime'] ?? raw['bedtime'] ?? raw['bedTime'],
+    );
+    if (start == null) continue;
+    var end = parseTime(
+      raw['end'] ?? raw['endTime'] ?? raw['wakeup'] ?? raw['wakeTime'],
+    );
+    if (end == null) {
+      final durSec = (raw['durationSeconds'] as num?)?.toDouble();
+      final durMin = (raw['durationMinutes'] as num?)?.toDouble();
+      final dur = (raw['duration'] as num?)?.toDouble();
+      final minutes = durMin ?? (durSec != null ? durSec / 60 : dur);
+      if (minutes == null || minutes <= 0) continue;
+      // Bare "duration" over 24h in minutes is really seconds.
+      final mins = minutes > 1440 ? minutes / 60 : minutes;
+      end = start.add(Duration(minutes: mins.round()));
+    }
+    if (!end.isAfter(start)) continue;
+    final score = (raw['score'] as num?)?.toDouble();
+    final quality = score == null ? 3 : (score / 20).round().clamp(0, 5);
+    final hr = (raw['heartRate'] as num?) ?? (raw['hr'] as num?);
+    out.add(
+      EightSleepSession(
+        startedAt: start,
+        endedAt: end,
+        quality: quality,
+        heartRate: hr?.round(),
+      ),
+    );
+  }
+  out.sort((a, b) => b.endedAt.compareTo(a.endedAt));
+  return out;
+}
+
+/// Sessions not already in the sleep log (same start+end
+/// within 5 minutes), so re-importing never duplicates.
+List<EightSleepSession> newEightSleepSessions(
+  List<EightSleepSession> sessions,
+  List<SleepEntry> existing,
+) {
+  bool dup(EightSleepSession s) => existing.any(
+    (e) =>
+        e.startedAt.difference(s.startedAt).inMinutes.abs() <= 5 &&
+        e.endedAt.difference(s.endedAt).inMinutes.abs() <= 5,
+  );
+  return sessions.where((s) => !dup(s)).toList();
+}
+
+/// ---- v35: unified Connections (honest routes only) ----
+///
+/// Every source connects by the user's own export or Health
+/// Connect sync, imported on-device on tap. No source here
+/// claims live sync, and no password/token is asked for or
+/// stored. When a real account API exists later, its route
+/// text changes — until then this is the truth in the UI.
+class ConnectionSource {
+  const ConnectionSource({
+    required this.id,
+    required this.nameEn,
+    required this.nameEs,
+    required this.routeEn,
+    required this.routeEs,
+    required this.dataEn,
+    required this.dataEs,
+  });
+  final String id;
+  final String nameEn;
+  final String nameEs;
+  final String routeEn;
+  final String routeEs;
+  final String dataEn;
+  final String dataEs;
+}
+
+const List<ConnectionSource> kConnectionSources = [
+  ConnectionSource(
+    id: 'eight_sleep',
+    nameEn: 'Eight Sleep',
+    nameEs: 'Eight Sleep',
+    routeEn: 'Import below (export or Health Connect)',
+    routeEs: 'Importación abajo (exportación o Health Connect)',
+    dataEn: 'Sleep sessions, score, heart rate',
+    dataEs: 'Sesiones de sueño, puntuación, ritmo cardíaco',
+  ),
+  ConnectionSource(
+    id: 'wear_os',
+    nameEn: 'Watch / Wear OS',
+    nameEs: 'Reloj / Wear OS',
+    routeEn: 'Via Health Connect export, then import here',
+    routeEs: 'Por exportación de Health Connect, luego importar aquí',
+    dataEn: 'Sleep, heart rate',
+    dataEs: 'Sueño, ritmo cardíaco',
+  ),
+  ConnectionSource(
+    id: 'health_connect',
+    nameEn: 'Health Connect',
+    nameEs: 'Health Connect',
+    routeEn: 'Paste a Health Connect export (JSON/CSV)',
+    routeEs: 'Pega una exportación de Health Connect (JSON/CSV)',
+    dataEn: 'Sleep, heart rate',
+    dataEs: 'Sueño, ritmo cardíaco',
+  ),
+  ConnectionSource(
+    id: 'fitbit',
+    nameEn: 'Fitbit',
+    nameEs: 'Fitbit',
+    routeEn: 'Sync Fitbit to Health Connect, export, import here',
+    routeEs: 'Sincroniza Fitbit con Health Connect, exporta e importa',
+    dataEn: 'Sleep, heart rate',
+    dataEs: 'Sueño, ritmo cardíaco',
+  ),
+  ConnectionSource(
+    id: 'garmin',
+    nameEn: 'Garmin',
+    nameEs: 'Garmin',
+    routeEn: 'Sync Garmin to Health Connect, export, import here',
+    routeEs: 'Sincroniza Garmin con Health Connect, exporta e importa',
+    dataEn: 'Sleep, heart rate',
+    dataEs: 'Sueño, ritmo cardíaco',
+  ),
+  ConnectionSource(
+    id: 'oura',
+    nameEn: 'Oura',
+    nameEs: 'Oura',
+    routeEn: 'Sync Oura to Health Connect, export, import here',
+    routeEs: 'Sincroniza Oura con Health Connect, exporta e importa',
+    dataEn: 'Sleep, heart rate',
+    dataEs: 'Sueño, ritmo cardíaco',
+  ),
+  ConnectionSource(
+    id: 'withings',
+    nameEn: 'Withings',
+    nameEs: 'Withings',
+    routeEn: 'Sync Withings to Health Connect, export, import here',
+    routeEs: 'Sincroniza Withings con Health Connect, exporta e importa',
+    dataEn: 'Sleep, heart rate, weight (weight not yet imported)',
+    dataEs: 'Sueño, ritmo cardíaco, peso (peso aún no se importa)',
+  ),
+];
+
+class ConnectionStatus {
+  const ConnectionStatus({
+    this.connected = false,
+    this.lastSyncAt,
+    this.lastImportedCount = 0,
+    this.lastError = '',
+  });
+  final bool connected;
+  final DateTime? lastSyncAt;
+  final int lastImportedCount;
+  final String lastError;
+}
