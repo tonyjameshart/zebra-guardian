@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/database/log_repository.dart';
 import '../../core/models/log_entries.dart';
 import '../../core/patterns/pattern_detector.dart';
+import '../../core/segmented_choice.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../evidence/doctor_report_pdf.dart';
@@ -174,23 +175,21 @@ class _VisitPrepPageState extends State<VisitPrepPage> {
         children: [
           Text(s.visitPrepIntro(_windowDays)),
           const SizedBox(height: 8),
-          SegmentedButton<int>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
+          SegmentedChoice<int>(
+            options: [
+              SegmentedChoiceOption(
                 value: visitSummaryWindowDays,
-                label: Text(s.reportWindow14),
+                label: s.reportWindow14,
               ),
-              ButtonSegment(
+              SegmentedChoiceOption(
                 value: visitSummaryWindowDaysLong,
-                label: Text(s.reportWindow30),
+                label: s.reportWindow30,
               ),
             ],
-            selected: {_windowDays},
-            onSelectionChanged: (selected) {
-              setState(() => _windowDays = selected.first);
+            selected: _windowDays,
+            onChanged: (value) {
+              setState(() => _windowDays = value);
             },
-            style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
           ),
           const SizedBox(height: 12),
           if (_isEmpty)

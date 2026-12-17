@@ -15,6 +15,7 @@ import '../care/care_sections.dart';
 import '../companion/companion_page.dart';
 import '../demo/demo_config.dart';
 import '../medications/meds_log_page.dart';
+import 'today_picks.dart';
 
 /// Today: the dashboard. A greeting, the streak, today's counts, one
 /// tap to scan, one tap to log, favorites and repeat-last for the meals
@@ -221,6 +222,47 @@ class _TodayPageState extends State<TodayPage> {
               const SizedBox(height: AppSpacing.md),
             ],
             _feelCard(context),
+            const SizedBox(height: AppSpacing.md),
+            // Tony's UI picks 2026-12-17: big Text/Talk entry,
+            // tasks checklist, Question of the Day, week strip.
+            TextTalkButtons(
+              onText: widget.onQuickLog,
+              onTalk: widget.onVoiceLog ?? widget.onQuickLog,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _todayTasks(context, data),
+            const SizedBox(height: AppSpacing.md),
+            QuestionOfDayCard(
+              alreadyAnswered: data.todaySymptoms.any(
+                (e) => e.symptom == 'Daily note',
+              ),
+              onSave: (question, answer) async {
+                final savedMsg = context.strings.isSpanish
+                    ? 'Respuesta guardada'
+                    : 'Answer saved';
+                await widget.repository.logSymptom(
+                  symptom: 'Daily note',
+                  severity: 0,
+                  notes: '$question\n$answer',
+                );
+                if (mounted) _snack(savedMsg);
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            PacingLessonCard(
+              completed: data.todaySymptoms.any(
+                (e) => e.notes.contains('Lesson complete'),
+              ),
+              onComplete: () async {
+                await widget.repository.logSymptom(
+                  symptom: 'Daily note',
+                  severity: 0,
+                  notes: 'Lesson complete: Rest Before the Warning Light',
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _weekStrip(context),
             const SizedBox(height: AppSpacing.md),
             TodayGlanceCard(repository: widget.repository),
             const SizedBox(height: AppSpacing.md),
@@ -455,6 +497,80 @@ class _TodayPageState extends State<TodayPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _todayTasks(BuildContext context, TodayData data) {
+    final s = context.strings;
+    final es = s.isSpanish;
+    final anyToday =
+        data.todaySymptoms.isNotEmpty ||
+        data.todayMeals.isNotEmpty ||
+        data.todayMedications.isNotEmpty;
+    final moodDone = data.todaySymptoms.any(
+      (e) =>
+          e.symptom.toLowerCase().contains('mood') ||
+          e.symptom.toLowerCase().contains('anxiety') ||
+          e.symptom.toLowerCase().contains('ánimo'),
+    );
+    return TodayTasksCard(
+      tasks: [
+        TodayTask(
+          title: es ? 'Registro de hoy' : 'Check-in',
+          subtitle: es ? '¿Cómo te sientes?' : 'How do you feel?',
+          done: anyToday,
+          onTap: widget.onFeelCheckIn,
+        ),
+        TodayTask(
+          title: es ? 'Registrar síntomas' : 'Track symptoms',
+          subtitle: es ? '¿Qué notas?' : 'What do you notice?',
+          done: data.todaySymptoms.any((e) => e.symptom != 'Daily note'),
+          onTap: widget.onQuickLog,
+        ),
+        TodayTask(
+          title: es ? 'Pregunta del día' : 'Question of the day',
+          subtitle: es ? 'Una respuesta corta' : 'One short answer below',
+          done: data.todaySymptoms.any((e) => e.symptom == 'Daily note'),
+          onTap: null,
+        ),
+        TodayTask(
+          title: es ? 'Registrar ánimo' : 'Track mood',
+          subtitle: es ? '¿Cómo está tu ánimo?' : 'How is your mood?',
+          done: moodDone,
+          onTap: widget.onQuickLog,
+        ),
+      ],
+    );
+  }
+
+  Widget _weekStrip(BuildContext context) {
+    return FutureBuilder<List<Object>>(
+      future: Future.wait([
+        widget.repository.symptoms(),
+        widget.repository.meals(),
+      ]),
+      builder: (context, snapshot) {
+        final now = DateTime.now();
+        final monday = DateTime(
+          now.year,
+          now.month,
+          now.day,
+        ).subtract(Duration(days: now.weekday - 1));
+        final logged = <int>{};
+        final data = snapshot.data;
+        if (data != null) {
+          for (final list in data) {
+            for (final entry in list as List) {
+              final ts = (entry as dynamic).timestamp as DateTime;
+              if (!ts.isBefore(monday) &&
+                  ts.isBefore(monday.add(const Duration(days: 7)))) {
+                logged.add(ts.weekday);
+              }
+            }
+          }
+        }
+        return WeekStrip(loggedWeekdays: logged, todayWeekday: now.weekday);
+      },
     );
   }
 
@@ -812,32 +928,75 @@ class _TodayPageState extends State<TodayPage> {
   /// existing quick-log action; Mood rides along as the design's
   /// fourth check-in entry point, it does not invent a new log type.
   Widget _quickLogRow(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget pill(String label) {
+    final s = context.strings;
+    final es = s.isSpanish;
+    Widget tile(String label, String prompt, IconData icon) {
       return Expanded(
-        child: OutlinedButton(
-          onPressed: widget.onQuickLog,
-          style: OutlinedButton.styleFrom(
-            backgroundColor: scheme.surfaceContainerLowest,
-            shape: const StadiumBorder(),
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            minimumSize: const Size(0, 48),
+        child: Card(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(context.tokens.cardRadius),
+            onTap: widget.onQuickLog,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 72),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 24),
+                    const SizedBox(height: 4),
+                    Text(
+                      label,
+                      style: Theme.of(context).textTheme.titleSmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    Text(
+                      prompt,
+                      style: Theme.of(context).textTheme.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          child: Text(label),
         ),
       );
     }
 
-    final s = context.strings;
-    return Row(
+    return Column(
       children: [
-        pill(s.mealWord),
-        const SizedBox(width: AppSpacing.sm),
-        pill(s.symptomWord),
-        const SizedBox(width: AppSpacing.sm),
-        pill(s.medWord),
-        const SizedBox(width: AppSpacing.sm),
-        pill(s.moodWord),
+        Row(
+          children: [
+            tile(
+              s.mealWord,
+              es ? '¿Qué comiste?' : 'What did you eat?',
+              Icons.restaurant_outlined,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            tile(
+              s.symptomWord,
+              es ? '¿Cómo te sientes?' : 'How do you feel?',
+              Icons.healing_outlined,
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            tile(
+              s.medWord,
+              es ? '¿Qué tomaste?' : 'What did you take?',
+              Icons.medication_outlined,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            tile(
+              s.moodWord,
+              es ? '¿Cómo está tu ánimo?' : 'How is your mood?',
+              Icons.sentiment_satisfied_outlined,
+            ),
+          ],
+        ),
       ],
     );
   }

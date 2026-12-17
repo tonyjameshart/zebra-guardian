@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
 import '../../core/models/allergy_profile.dart';
+import '../../core/segmented_choice.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../billing/entitlement.dart';
@@ -490,15 +491,19 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: AppSpacing.sm),
           Text(context.strings.languageBody),
           const SizedBox(height: AppSpacing.sm),
-          SegmentedButton<AppLanguage>(
-            segments: const [
-              ButtonSegment(value: AppLanguage.english, label: Text('English')),
-              ButtonSegment(value: AppLanguage.spanish, label: Text('Español')),
+          SegmentedChoice<AppLanguage>(
+            options: const [
+              SegmentedChoiceOption(
+                value: AppLanguage.english,
+                label: 'English',
+              ),
+              SegmentedChoiceOption(
+                value: AppLanguage.spanish,
+                label: 'Español',
+              ),
             ],
-            selected: {widget.language},
-            onSelectionChanged: (selection) =>
-                widget.onLanguageChanged?.call(selection.first),
-            style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
+            selected: widget.language,
+            onChanged: (value) => widget.onLanguageChanged?.call(value),
           ),
           const SizedBox(height: AppSpacing.lg),
           // Accessibility: guided mode lives here after onboarding,

@@ -10,6 +10,7 @@ import '../../core/models/log_entries.dart';
 import '../../core/patterns/digest.dart';
 import '../../core/patterns/episode_summary.dart';
 import '../../core/patterns/pattern_detector.dart';
+import '../../core/segmented_choice.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../billing/entitlement.dart';
@@ -482,34 +483,33 @@ class _CarePageState extends State<CarePage> {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
-        SegmentedButton<_ExportFormat>(
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
+        SegmentedChoice<_ExportFormat>(
+          options: [
+            SegmentedChoiceOption(
               value: _ExportFormat.doctorReport,
-              label: Text(s.segmentReport),
-              icon: const Icon(Icons.description_outlined),
+              label: s.segmentReport,
+              icon: Icons.description_outlined,
             ),
-            const ButtonSegment(
+            const SegmentedChoiceOption(
               value: _ExportFormat.fhirJson,
-              label: Text('FHIR R4'),
-              icon: Icon(Icons.code),
+              label: 'FHIR R4',
+              icon: Icons.code,
             ),
-            const ButtonSegment(
+            const SegmentedChoiceOption(
               value: _ExportFormat.researchCsv,
-              label: Text('CSV'),
-              icon: Icon(Icons.table_chart_outlined),
+              label: 'CSV',
+              icon: Icons.table_chart_outlined,
             ),
-            ButtonSegment(
+            SegmentedChoiceOption(
               value: _ExportFormat.dataQuality,
-              label: Text(s.segmentQuality),
-              icon: const Icon(Icons.fact_check_outlined),
+              label: s.segmentQuality,
+              icon: Icons.fact_check_outlined,
             ),
           ],
-          selected: {_format},
-          onSelectionChanged: (selected) {
+          selected: _format,
+          onChanged: (value) {
             setState(() {
-              _format = selected.first;
+              _format = value;
               _output = null;
             });
           },
@@ -518,55 +518,51 @@ class _CarePageState extends State<CarePage> {
           const SizedBox(height: AppSpacing.md),
           Text(s.reportLanguageLabel, style: theme.textTheme.titleSmall),
           const SizedBox(height: AppSpacing.sm),
-          SegmentedButton<ReportLanguage>(
-            showSelectedIcon: false,
-            segments: [
-              const ButtonSegment(
+          SegmentedChoice<ReportLanguage>(
+            options: [
+              const SegmentedChoiceOption(
                 value: ReportLanguage.english,
-                label: Text('English'),
+                label: 'English',
               ),
-              const ButtonSegment(
+              const SegmentedChoiceOption(
                 value: ReportLanguage.spanish,
-                label: Text('Español'),
+                label: 'Español',
               ),
-              ButtonSegment(
+              SegmentedChoiceOption(
                 value: ReportLanguage.both,
-                label: Text(s.reportLanguageBoth),
+                label: s.reportLanguageBoth,
               ),
             ],
-            selected: {_effectiveReportLanguage},
-            onSelectionChanged: (selected) {
-              setState(() => _reportLanguage = selected.first);
+            selected: _effectiveReportLanguage,
+            onChanged: (value) {
+              setState(() => _reportLanguage = value);
             },
-            style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(s.reportWindowLabel, style: theme.textTheme.titleSmall),
           const SizedBox(height: AppSpacing.sm),
-          SegmentedButton<_ReportWindow>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
+          SegmentedChoice<_ReportWindow>(
+            options: [
+              SegmentedChoiceOption(
                 value: _ReportWindow.all,
-                label: Text(s.reportWindowAll),
+                label: s.reportWindowAll,
               ),
-              ButtonSegment(
+              SegmentedChoiceOption(
                 value: _ReportWindow.days30,
-                label: Text(s.reportWindow30),
+                label: s.reportWindow30,
               ),
-              ButtonSegment(
+              SegmentedChoiceOption(
                 value: _ReportWindow.days14,
-                label: Text(s.reportWindow14),
+                label: s.reportWindow14,
               ),
             ],
-            selected: {_window},
-            onSelectionChanged: (selected) {
+            selected: _window,
+            onChanged: (value) {
               setState(() {
-                _window = selected.first;
+                _window = value;
                 _output = null;
               });
             },
-            style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(s.reportPacksLabel, style: theme.textTheme.titleSmall),
