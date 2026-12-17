@@ -81,7 +81,7 @@ void main() {
 
     expect(fake.started, isTrue);
     expect(fake.continuous, isTrue);
-    expect(find.textContaining('tap Stop'), findsOneWidget);
+    expect(find.textContaining('Stop — listening'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 100));

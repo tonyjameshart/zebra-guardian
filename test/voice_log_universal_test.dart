@@ -145,7 +145,7 @@ void main() {
       // Both understood chips show before anything is saved.
       expect(find.textContaining('Acid reflux'), findsWidgets);
       expect(find.textContaining('Headache'), findsWidgets);
-      await tester.tap(find.widgetWithText(FilledButton, 'Save voice log'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Save all (2)'));
       await tester.pumpAndSettle();
       // The recorded-entry confirmation names both entries.
       expect(find.text('Log result'), findsOneWidget);
@@ -216,7 +216,7 @@ void main() {
       await tester.tap(find.text('Tap to dictate'));
       await tester.pumpAndSettle();
       expect(fake.listening, isTrue);
-      expect(find.text('Listening… tap Stop when you are done'), findsOneWidget);
+      expect(find.text('Stop — listening… tap Stop when you are done'), findsOneWidget);
       // Dictated words land in the front-and-center field.
       // Parsing waits for stop (owner direction, 2026-12-09:
       // recognize all words, then parse).
@@ -226,7 +226,7 @@ void main() {
       expect(find.textContaining('Acid reflux'), findsNothing);
       // The same toggle stops the session, and the full
       // transcript parses at once.
-      await tester.tap(find.text('Listening… tap Stop when you are done'));
+      await tester.tap(find.text('Stop — listening… tap Stop when you are done'));
       await tester.pumpAndSettle();
       expect(fake.listening, isFalse);
       expect(find.textContaining('Acid reflux'), findsWidgets);

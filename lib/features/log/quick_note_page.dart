@@ -8,9 +8,12 @@ import '../../core/models/log_entries.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
+import '../companion/zara_bubble.dart';
 import '../medications/medication_schedule.dart';
 import '../packs/condition_pack.dart';
 import '../voice/speech_service.dart';
+import '../voice/tts_service.dart';
+import '../voice/zara_voice_command.dart';
 import 'conversational_capture_parser.dart';
 import 'log_result_card.dart';
 import 'log_shared.dart';
@@ -151,6 +154,12 @@ class _QuickNotePageState extends State<QuickNotePage> {
   String? _timeContext;
   bool _needsReview = false;
   bool _feelingWell = false;
+  double? _sleepHours;
+  double? _spoons;
+  int? _moodLevel;
+  int? _bristolType;
+  final Set<String> _removedExtras = {};
+  String _lastExtrasKey = '';
 
   /// The user's own medication names (schedules + anything ever
   /// logged), for matching a dictation against real medications.
@@ -194,6 +203,9 @@ class _QuickNotePageState extends State<QuickNotePage> {
   /// large toggle button owns the dictation session, and the
   /// transcription lands in the front-and-center field below it.
   bool _listening = false;
+  bool _commandFired = false;
+  ZaraVoiceCommand? _pendingCommand;
+  String? _pendingAsk;
 
   /// The text the field held when dictation started. Partial
   /// results describe the current utterance only, so they are
@@ -288,6 +300,9 @@ class _QuickNotePageState extends State<QuickNotePage> {
       return;
     }
     _voicePrefix = _noteController.text;
+    _commandFired = false;
+    _pendingCommand = null;
+    _pendingAsk = null;
     final started = await _service.start(
       onResult: _applyVoiceResult,
       onSessionEnd: _voiceSessionEnded,
@@ -306,14 +321,26 @@ class _QuickNotePageState extends State<QuickNotePage> {
 
   void _applyVoiceResult(String words, bool isFinal) {
     if (!mounted) return;
+    final match = parseZaraVoiceCommand(words);
+    final cleaned = match?.cleanedText ?? words;
     final prefix = _voicePrefix.trimRight();
-    final text = words.isEmpty
+    final text = cleaned.isEmpty
         ? _voicePrefix
-        : (prefix.isEmpty ? words : '$prefix $words');
+        : (prefix.isEmpty ? cleaned : '$prefix $cleaned');
     _noteController.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
+    if (match == null || _commandFired) return;
+    if (match.command == ZaraVoiceCommand.ask) {
+      _pendingAsk = match.cleanedText;
+      return;
+    }
+    _commandFired = true;
+    _pendingCommand = match.command;
+    // Stop first: the session-end handler runs the command
+    // after the final transcript lands and parsing has run.
+    _service.stop().ignore();
   }
 
   void _voiceSessionEnded() {
@@ -323,11 +350,94 @@ class _QuickNotePageState extends State<QuickNotePage> {
     setState(() => _listening = false);
     // All words are in: parse the full transcript now.
     _onNoteChanged();
+    final command = _pendingCommand;
+    final ask = _pendingAsk;
+    _pendingCommand = null;
+    _pendingAsk = null;
+    if (ask != null && ask.trim().isNotEmpty) {
+      _openAskZara(ask.trim());
+      return;
+    }
+    switch (command) {
+      case ZaraVoiceCommand.save:
+        _save();
+        return;
+      case ZaraVoiceCommand.cancel:
+        _confirmDiscardDictation();
+        return;
+      case ZaraVoiceCommand.read:
+        _readAloud();
+        return;
+      case ZaraVoiceCommand.stop:
+      case ZaraVoiceCommand.ask:
+      case null:
+        break;
+    }
     // A session that produced no words must say so — silence
     // reads as "the app ignored me" (owner report, 2026-12-09).
     if (heardNothing) {
       showLogSnack(context, context.strings.quickNoteHeardNothing);
     }
+  }
+
+  Future<void> _confirmDiscardDictation() async {
+    final spanish = context.appLanguage == AppLanguage.spanish;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(spanish ? '¿Descartar dictado?' : 'Discard dictation?'),
+        content: Text(
+          spanish
+              ? 'Se quitará lo dictado. Nada se guardará.'
+              : 'The dictated words will be removed. Nothing will be saved.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(spanish ? 'Seguir editando' : 'Keep editing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(spanish ? 'Descartar' : 'Discard'),
+          ),
+        ],
+      ),
+    );
+    if (discard == true && mounted) {
+      _noteController.value = TextEditingValue(
+        text: _voicePrefix,
+        selection: TextSelection.collapsed(offset: _voicePrefix.length),
+      );
+      _onNoteChanged();
+    }
+  }
+
+  Future<void> _readAloud() async {
+    final spanish = context.appLanguage == AppLanguage.spanish;
+    final text = _noteController.text.trim();
+    if (text.isEmpty) return;
+    final ok = await sharedZaraTts.speak(text, spanish: spanish);
+    if (!ok && mounted) {
+      showLogSnack(
+        context,
+        spanish
+            ? 'No hay voz disponible para leer en este teléfono.'
+            : 'No voice is available to read aloud on this phone.',
+      );
+    }
+  }
+
+  void _openAskZara(String question) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => ZaraSheet(
+        repository: widget.repository,
+        pageContext: kZaraContexts[ZaraContextId.logSymptom]!,
+        initialQuestion: question,
+      ),
+    );
   }
 
   /// Cap/silence endings are announced (EN/ES), never silent.
@@ -376,11 +486,26 @@ class _QuickNotePageState extends State<QuickNotePage> {
       _painLevel != null ||
       _mealFoods != null ||
       _medAction != null ||
+      _sleepHours != null ||
+      _spoons != null ||
+      _moodLevel != null ||
+      _bristolType != null ||
       _feelingWell;
 
   /// Save is also live when the field holds words the parser
   /// could not match (2026-12-04): those words get the
   /// save-as-written offer instead of a dead button.
+  int get _reviewCount =>
+      _symptoms.length +
+      (_painLevel != null ? 1 : 0) +
+      (_mealFoods != null ? 1 : 0) +
+      (_medAction != null ? 1 : 0) +
+      (_feelingWell ? 1 : 0) +
+      (_sleepHours != null ? 1 : 0) +
+      (_spoons != null ? 1 : 0) +
+      (_moodLevel != null ? 1 : 0) +
+      (_bristolType != null ? 1 : 0);
+
   bool get _canSave =>
       _hasAnythingToSave || _noteController.text.trim().isNotEmpty;
 
@@ -490,7 +615,15 @@ class _QuickNotePageState extends State<QuickNotePage> {
       _medMatches,
       _painLevel,
     );
-    if (nextKey == currentKey) return;
+    if (result.sleepHours == null) _removedExtras.remove('sleep');
+    if (result.spoons == null) _removedExtras.remove('spoons');
+    if (result.moodLevel == null) _removedExtras.remove('mood');
+    if (result.bristolType == null) _removedExtras.remove('bristol');
+    final extrasKey =
+        '${result.sleepHours}|${result.spoons}|${result.moodLevel}|'
+        '${result.bristolType}|$_removedExtras';
+    if (nextKey == currentKey && extrasKey == _lastExtrasKey) return;
+    _lastExtrasKey = extrasKey;
     setState(() {
       _symptoms = nextSymptoms;
       _painLevel = nextPainLevel;
@@ -500,6 +633,12 @@ class _QuickNotePageState extends State<QuickNotePage> {
       _needsReview = result.needsReview;
       _feelingWell = nextFeelingWell;
       _medMatches = nextMedMatches;
+      _sleepHours = _removedExtras.contains('sleep') ? null : result.sleepHours;
+      _spoons = _removedExtras.contains('spoons') ? null : result.spoons;
+      _moodLevel = _removedExtras.contains('mood') ? null : result.moodLevel;
+      _bristolType = _removedExtras.contains('bristol')
+          ? null
+          : result.bristolType;
     });
   }
 
@@ -605,6 +744,12 @@ class _QuickNotePageState extends State<QuickNotePage> {
       _painOverride = null;
       _painLevel = null;
       _feelingWell = false;
+      _sleepHours = null;
+      _spoons = null;
+      _moodLevel = null;
+      _bristolType = null;
+      _removedExtras.clear();
+      _lastExtrasKey = '';
       _medMatches = const [];
       _glutenFree = true;
       _ateOut = false;
@@ -705,6 +850,35 @@ class _QuickNotePageState extends State<QuickNotePage> {
           ),
         );
       }
+      if (_moodLevel != null) {
+        savedSymptoms.add(
+          await repo.logSymptom(
+            symptom: 'Mood',
+            severity: quickNoteSeverityToAppScale(_moodLevel!),
+            notes: notes,
+          ),
+        );
+      }
+      if (_bristolType != null) {
+        await repo.logBristol(type: _bristolType!);
+      }
+      if (_sleepHours != null) {
+        final ended = DateTime.now();
+        await repo.companionRepository.logSleep(
+          startedAt: ended.subtract(
+            Duration(minutes: (_sleepHours! * 60).round()),
+          ),
+          endedAt: ended,
+          notes: notes,
+        );
+      }
+      if (_spoons != null) {
+        await repo.companionRepository.logEnergy(
+          activity: 'Voice log',
+          spoons: _spoons!,
+          notes: notes,
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       await showSymptomSaveErrorDialog(context, '$e');
@@ -729,8 +903,54 @@ class _QuickNotePageState extends State<QuickNotePage> {
     final s = context.strings;
     final theme = Theme.of(context);
     final noteEmpty = _noteController.text.trim().isEmpty;
+    final spanish = context.appLanguage == AppLanguage.spanish;
     return Scaffold(
       appBar: AppBar(title: Text(s.quickNoteTitle)),
+      // Sticky Stop/Done + Log it while listening: always
+      // visible without scrolling (Tony, 2026-12-17).
+      bottomNavigationBar: _listening
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        key: const ValueKey('voice-log-stop-button'),
+                        onPressed: _toggleVoice,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 64),
+                          backgroundColor: theme.colorScheme.errorContainer,
+                          foregroundColor: theme.colorScheme.onErrorContainer,
+                          textStyle: theme.textTheme.titleMedium,
+                        ),
+                        icon: const Icon(Icons.stop, size: 28),
+                        label: Text(
+                          spanish ? 'Detener / Listo' : 'Stop / Done',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        key: const ValueKey('voice-log-log-it-button'),
+                        onPressed: () {
+                          _pendingCommand = ZaraVoiceCommand.save;
+                          _service.stop().ignore();
+                        },
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 64),
+                          textStyle: theme.textTheme.titleMedium,
+                        ),
+                        icon: const Icon(Icons.check, size: 28),
+                        label: Text(spanish ? 'Regístralo' : 'Log it'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : null,
       body: ListView(
         padding: EdgeInsets.fromLTRB(24, 24, 24, pageBottomInset(context, 24)),
         children: [
@@ -764,7 +984,7 @@ class _QuickNotePageState extends State<QuickNotePage> {
                     : null,
               ),
               icon: Icon(
-                _listening ? Icons.mic : Icons.mic_none_outlined,
+                _listening ? Icons.stop : Icons.mic_none_outlined,
                 size: 28,
               ),
               label: Text(
@@ -774,6 +994,19 @@ class _QuickNotePageState extends State<QuickNotePage> {
               ),
             ),
           ),
+          if (_listening) ...[
+            const SizedBox(height: 8),
+            Text(
+              context.appLanguage == AppLanguage.spanish
+                  ? 'O di «Zara detente», «Zara regístralo», '
+                        '«Zara cancela», «Zara léelo» o '
+                        '«Zara pregunta …»'
+                  : 'Or say "Zara stop", "Zara log it", '
+                        '"Zara cancel", "Zara read it", or '
+                        '"Zara ask …"',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
           const SizedBox(height: 16),
           // The transcription, front and center: the dictated
           // words land here live, big enough to read at a glance,
@@ -792,7 +1025,12 @@ class _QuickNotePageState extends State<QuickNotePage> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(s.quickNoteUnderstood, style: theme.textTheme.titleMedium),
+          Text(
+            spanish
+                ? 'Revisa cada registro — toca para editar, × para quitar'
+                : 'Review each log — tap to edit, × to remove',
+            style: theme.textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           if (noteEmpty) ...[
             // Empty state (UI assessment, 2026-12-06): the page
@@ -900,6 +1138,76 @@ class _QuickNotePageState extends State<QuickNotePage> {
               ),
               const SizedBox(height: 12),
             ],
+            // All-at-once review cards: tap cycles/edits, x removes.
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (_sleepHours != null)
+                  InputChip(
+                    avatar: const Icon(Icons.bedtime_outlined, size: 18),
+                    label: Text(
+                      spanish
+                          ? 'Sueño ${_sleepHours!.toStringAsFixed(1)} h'
+                          : 'Sleep ${_sleepHours!.toStringAsFixed(1)} h',
+                    ),
+                    onPressed: () => setState(
+                      () => _sleepHours = _sleepHours! >= 12
+                          ? 4
+                          : _sleepHours! + 0.5,
+                    ),
+                    onDeleted: () => setState(() {
+                      _removedExtras.add('sleep');
+                      _sleepHours = null;
+                    }),
+                  ),
+                if (_spoons != null)
+                  InputChip(
+                    avatar: const Icon(Icons.bolt_outlined, size: 18),
+                    label: Text(
+                      spanish
+                          ? 'Energía/cucharas ${_spoons!.toStringAsFixed(0)}'
+                          : 'Energy/spoons ${_spoons!.toStringAsFixed(0)}',
+                    ),
+                    onPressed: () => setState(
+                      () => _spoons = _spoons! >= 10 ? 1 : _spoons! + 1,
+                    ),
+                    onDeleted: () => setState(() {
+                      _removedExtras.add('spoons');
+                      _spoons = null;
+                    }),
+                  ),
+                if (_moodLevel != null)
+                  InputChip(
+                    avatar: const Icon(Icons.sentiment_neutral, size: 18),
+                    label: Text(
+                      spanish ? 'Ánimo $_moodLevel/10' : 'Mood $_moodLevel/10',
+                    ),
+                    onPressed: () =>
+                        setState(() => _moodLevel = _moodLevel! % 10 + 1),
+                    onDeleted: () => setState(() {
+                      _removedExtras.add('mood');
+                      _moodLevel = null;
+                    }),
+                  ),
+                if (_bristolType != null)
+                  InputChip(
+                    avatar: const Icon(Icons.wc_outlined, size: 18),
+                    label: Text('Bristol $_bristolType'),
+                    onPressed: () =>
+                        setState(() => _bristolType = _bristolType! % 7 + 1),
+                    onDeleted: () => setState(() {
+                      _removedExtras.add('bristol');
+                      _bristolType = null;
+                    }),
+                  ),
+              ],
+            ),
+            if (_sleepHours != null ||
+                _spoons != null ||
+                _moodLevel != null ||
+                _bristolType != null)
+              const SizedBox(height: 12),
             if (_mealFoods != null) ...[
               InputChip(
                 avatar: const Icon(Icons.restaurant, size: 18),
@@ -997,7 +1305,13 @@ class _QuickNotePageState extends State<QuickNotePage> {
           FilledButton(
             onPressed: _canSave ? _save : null,
             style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
-            child: Text(s.quickNoteSave),
+            child: Text(
+              _reviewCount > 1
+                  ? (spanish
+                        ? 'Guardar todo ($_reviewCount)'
+                        : 'Save all ($_reviewCount)')
+                  : s.quickNoteSave,
+            ),
           ),
         ],
       ),

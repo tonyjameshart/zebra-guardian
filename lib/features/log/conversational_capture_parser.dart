@@ -203,6 +203,12 @@ class QuickNoteDraft {
   final bool needsReview;
   final List<String> reviewReasons;
 
+  /// All-at-once multi-log (Tony, 2026-12-17).
+  final double? sleepHours;
+  final double? spoons;
+  final int? moodLevel;
+  final int? bristolType;
+
   /// Body site canonical key (v34), '' when none said.
   final String bodySite;
   // named-parameter constructor with all fields
@@ -217,6 +223,10 @@ class QuickNoteDraft {
     required this.feelingWell,
     required this.needsReview,
     required this.reviewReasons,
+    this.sleepHours,
+    this.spoons,
+    this.moodLevel,
+    this.bristolType,
     this.bodySite = '',
   });
 }
@@ -264,6 +274,10 @@ class ConversationalCaptureResult {
   final bool feelingWell;
   final bool needsReview;
   final List<String> reviewReasons;
+  final double? sleepHours;
+  final double? spoons;
+  final int? moodLevel;
+  final int? bristolType;
   final String bodySite;
 
   ConversationalCaptureResult({
@@ -277,6 +291,10 @@ class ConversationalCaptureResult {
     required this.feelingWell,
     required this.needsReview,
     required this.reviewReasons,
+    this.sleepHours,
+    this.spoons,
+    this.moodLevel,
+    this.bristolType,
     this.bodySite = '',
   });
 }
@@ -298,6 +316,10 @@ class ConversationalCaptureParser {
       feelingWell: draft.feelingWell,
       needsReview: draft.needsReview,
       reviewReasons: draft.reviewReasons,
+      sleepHours: draft.sleepHours,
+      spoons: draft.spoons,
+      moodLevel: draft.moodLevel,
+      bristolType: draft.bristolType,
       bodySite: draft.bodySite,
     );
   }
@@ -589,6 +611,61 @@ QuickNoteDraft parseQuickNote(String text) {
     );
   }
 
+  // All-at-once extras: explicit numbers only, never invented.
+  double? numOf(RegExp re) {
+    final m = re.firstMatch(text);
+    return m == null ? null : double.tryParse(m.group(1)!.replaceAll(',', '.'));
+  }
+
+  final sleepHours = numOf(
+    RegExp(
+      r'\b(?:slept|sleep|dorm[ií]|duermo|sueno|sueño)\D{0,12}?(\d+(?:[.,]\d+)?)\s*(?:hours?|hrs?|horas?)\b'
+      r'|\b(\d+(?:[.,]\d+)?)\s*(?:hours?|horas?)\s+(?:of\s+)?(?:sleep|sueño)\b',
+      caseSensitive: false,
+    ),
+  );
+  // numOf reads group 1; second alternative handled below.
+  double? sleep = sleepHours;
+  if (sleep == null) {
+    final m = RegExp(
+      r'\b(\d+(?:[.,]\d+)?)\s*(?:hours?|horas?)\s+(?:of\s+)?(?:sleep|sueño)\b',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (m != null) sleep = double.tryParse(m.group(1)!.replaceAll(',', '.'));
+  }
+  if (sleep != null && (sleep <= 0 || sleep > 24)) sleep = null;
+  final spoons = numOf(
+    RegExp(
+      r'\b(\d+(?:[.,]\d+)?)\s*(?:spoons?|cucharas?)\b'
+      r'|\b(?:energy|energ[ií]a|spoons?)\D{0,8}?(\d+(?:[.,]\d+)?)\s*(?:/\s*10|out of\s+10)?\b',
+      caseSensitive: false,
+    ),
+  );
+  double? spoonValue = spoons;
+  if (spoonValue == null) {
+    final m = RegExp(
+      r'\b(?:energy|energ[ií]a)\D{0,8}?(\d+(?:[.,]\d+)?)',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (m != null) {
+      spoonValue = double.tryParse(m.group(1)!.replaceAll(',', '.'));
+    }
+  }
+  final moodMatch = RegExp(
+    r'\b(?:mood|[aá]nimo)\D{0,8}?(\d{1,2})\s*(?:/\s*10|out of\s+10|de\s+10)?\b',
+    caseSensitive: false,
+  ).firstMatch(text);
+  final moodLevel = moodMatch == null
+      ? null
+      : int.tryParse(moodMatch.group(1)!)?.clamp(1, 10);
+  final bristolMatch = RegExp(
+    r'\bbristol\D{0,8}?([1-7])\b',
+    caseSensitive: false,
+  ).firstMatch(text);
+  final bristolType = bristolMatch == null
+      ? null
+      : int.tryParse(bristolMatch.group(1)!);
+
   // Feeling well counts only when no symptom was found: "I feel
   // fine but my head hurts" is a symptom log, not a well check-in,
   // and logging both would put a severity-0 "Feeling well" entry
@@ -603,6 +680,10 @@ QuickNoteDraft parseQuickNote(String text) {
       painLevel == null &&
       medicationAction == null &&
       meal == null &&
+      sleep == null &&
+      spoonValue == null &&
+      moodLevel == null &&
+      bristolType == null &&
       !feelingWell) {
     needsReview = true;
     reviewReasons.add('No symptoms, no medication, and no meal');
@@ -619,6 +700,10 @@ QuickNoteDraft parseQuickNote(String text) {
     feelingWell: feelingWell,
     needsReview: needsReview,
     reviewReasons: reviewReasons,
+    sleepHours: sleep,
+    spoons: spoonValue,
+    moodLevel: moodLevel,
+    bristolType: bristolType,
     bodySite: extractBodySite(text),
   );
 }

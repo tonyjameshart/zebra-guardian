@@ -109,7 +109,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.mic_none_outlined));
     await tester.pump();
     expect(service.startCalls, 1);
-    expect(find.byIcon(Icons.mic), findsOneWidget);
+    expect(find.byIcon(Icons.stop_circle), findsOneWidget);
 
     service.emit('rice flour');
     await tester.pump();
@@ -147,7 +147,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.mic_none_outlined));
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.mic));
+    await tester.tap(find.byKey(const ValueKey('voice-stop-button')));
     await tester.pump();
     expect(service.stopCalls, 1);
     expect(find.byIcon(Icons.mic_none_outlined), findsOneWidget);
@@ -194,12 +194,12 @@ void main() {
     );
     await tester.tap(find.byIcon(Icons.mic_none_outlined).first);
     await tester.pump();
-    expect(find.byIcon(Icons.mic), findsOneWidget);
+    expect(find.byIcon(Icons.stop_circle), findsOneWidget);
     expect(find.byTooltip('Stop dictation'), findsOneWidget);
     // Start dictation in field B: A must not stay on Stop.
     await tester.tap(find.byIcon(Icons.mic_none_outlined).first);
     await tester.pump();
-    expect(find.byIcon(Icons.mic), findsOneWidget);
+    expect(find.byIcon(Icons.stop_circle), findsOneWidget);
     expect(find.byTooltip('Stop dictation'), findsOneWidget);
     expect(find.byTooltip('Dictate'), findsOneWidget);
   });

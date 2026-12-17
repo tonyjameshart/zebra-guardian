@@ -2398,7 +2398,7 @@ class AppStrings {
     quickNoteFeelingWellChip: 'Feeling well',
     quickNoteMedWhichOne: 'Which medication?',
     quickNoteStartDictation: 'Tap to dictate',
-    quickNoteStopDictation: 'Listening… tap Stop when you are done',
+    quickNoteStopDictation: 'Stop — listening… tap Stop when you are done',
     quickNoteVoiceUnavailable:
         'Voice input is not available right now. Typing works as usual.',
     quickNoteHeardNothing:
@@ -3386,7 +3386,7 @@ class AppStrings {
     quickNoteFeelingWellChip: 'Me siento bien',
     quickNoteMedWhichOne: '¿Cuál medicamento?',
     quickNoteStartDictation: 'Toca para dictar',
-    quickNoteStopDictation: 'Escuchando… toca Detener al terminar',
+    quickNoteStopDictation: 'Detener — escuchando… toca Detener al terminar',
     quickNoteVoiceUnavailable:
         'La entrada por voz no está disponible ahora. '
         'Escribir funciona como siempre.',

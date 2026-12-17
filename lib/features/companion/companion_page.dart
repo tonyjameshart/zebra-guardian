@@ -25,6 +25,7 @@ import '../shared/collapsible_section.dart';
 import '../voice/tts_service.dart';
 import '../voice/voice_text_field.dart';
 import '../voice/zara_speak_button.dart';
+import '../voice/zara_voice_command.dart';
 import 'companion_models.dart';
 import 'zara_bubble.dart';
 
@@ -62,6 +63,7 @@ class _CompanionPageState extends State<CompanionPage> {
   double _spoonBudget = 12;
   String _packId = 'general';
   String? _zaraAnswer;
+  String? _zaraLastQuestion;
   final _question = TextEditingController();
   final _activity = TextEditingController();
   final _place = TextEditingController();
@@ -211,7 +213,10 @@ class _CompanionPageState extends State<CompanionPage> {
     await _funnel('zara_ask');
     final symptoms = await _repo.symptoms();
     if (!mounted) return;
+    await _repo.setSetting('zara_last_question', q);
+    if (!mounted) return;
     setState(() {
+      _zaraLastQuestion = q;
       _zaraAnswer = ZaraAssistant(spanish: _es).answer(
         q,
         symptoms: symptoms,
@@ -718,9 +723,36 @@ class _CompanionPageState extends State<CompanionPage> {
                         ),
                     ],
                   ),
+                  if (_zaraLastQuestion != null)
+                    Text(
+                      _t(
+                        'Zara remembers on this phone: last you asked '
+                            '"$_zaraLastQuestion"',
+                        'Zara recuerda en este teléfono: preguntaste '
+                            '"$_zaraLastQuestion"',
+                      ),
+                    ),
                   VoiceTextField(
                     controller: _question,
                     labelText: _t('Your question', 'Tu pregunta'),
+                    onSubmitted: _askZara,
+                    onVoiceCommand: (command, cleaned) {
+                      switch (command) {
+                        case ZaraVoiceCommand.save:
+                        case ZaraVoiceCommand.ask:
+                          _askZara(cleaned);
+                          return true;
+                        case ZaraVoiceCommand.read:
+                          (widget.ttsService ?? sharedZaraTts).speak(
+                            _zaraAnswer ?? cleaned,
+                            spanish: _es,
+                          );
+                          return true;
+                        case ZaraVoiceCommand.stop:
+                        case ZaraVoiceCommand.cancel:
+                          return false;
+                      }
+                    },
                   ),
                   FilledButton(
                     onPressed: () => _askZara(_question.text),

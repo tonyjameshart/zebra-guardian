@@ -4064,7 +4064,7 @@ abstract final class HelpRegistry {
       titleEn: "Ask Zara sheet",
       titleEs: "Hoja Pregunta a Zara",
       bodyEn:
-          "Context chip, suggested questions for this page, and a question box with a microphone: tap the mic to ask by voice, tap again to stop, then Ask. Answers about app help and your own log are computed on the phone, deterministically, with no cloud and no credits. Read answer aloud uses the phone built-in voice; if no voice is available the answer stays on screen.",
+          "Context chip, suggested questions for this page, and a question box with a microphone: tap the mic, speak, then tap the big Stop button, or say Zara stop, Zara log it to ask, Zara read it to hear the answer, Zara cancel to discard (asks first). Answers about app help and your own log are computed on the phone, deterministically, with no cloud and no credits. Read answer aloud uses the phone built-in voice; if no voice is available the answer stays on screen.",
       bodyEs:
           "Etiqueta de contexto, preguntas sugeridas para esta página y caja de pregunta con micrófono: toca el micrófono para preguntar por voz, tócalo otra vez para detener y luego Preguntar. Las respuestas sobre la app y tu registro se calculan en el teléfono, de forma determinista, sin nube ni créditos. Leer respuesta en voz alta usa la voz integrada del teléfono; si no hay voz disponible, la respuesta sigue en pantalla.",
       stepsEn: [

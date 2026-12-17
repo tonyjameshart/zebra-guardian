@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 /// Zebra Guardian's theme system.
 ///
@@ -17,26 +17,33 @@ import 'package:flutter/material.dart';
 /// * Clinical Clean: an original clean clinical look. White surfaces,
 ///   medical blue, crisp type, subtle shadows.
 enum AppThemeId {
+  lightMeadow(
+    'light_meadow',
+    'Light Meadow',
+    'Fresh-install default: pale meadow green, cream, sage and warm sun.',
+    'Pradera clara',
+    'Verde pradera pÃ¡lido, crema, salvia y sol cÃ¡lido.',
+  ),
   cuteSoft(
     'cute_soft',
     'Cute Zara',
     'Cute Zara in light and dark: soft lavender by day, deep plum by night, rounded and gentle.',
     'Zara tierna',
-    'Lavanda suave, títulos morados, redondeado y amable.',
+    'Lavanda suave, tÃ­tulos morados, redondeado y amable.',
   ),
   retroFantasy(
     'retro_fantasy',
     'Retro Fantasy',
     'Pixel quest windows, dungeon dark, quest gold and parchment.',
-    'Fantasía retro',
-    'Ventanas de misión pixelada, mazmorra oscura, oro de misión y pergamino.',
+    'FantasÃ­a retro',
+    'Ventanas de misiÃ³n pixelada, mazmorra oscura, oro de misiÃ³n y pergamino.',
   ),
   clinicalClean(
     'clinical_clean',
     'Clinical Clean',
     'Clean white surfaces, medical blue, crisp and calm.',
-    'Clínico y limpio',
-    'Superficies blancas y limpias, azul médico, claro y tranquilo.',
+    'ClÃ­nico y limpio',
+    'Superficies blancas y limpias, azul mÃ©dico, claro y tranquilo.',
   );
 
   const AppThemeId(
@@ -65,7 +72,7 @@ enum AppThemeId {
     for (final id in AppThemeId.values) {
       if (id.storageKey == key) return id;
     }
-    return AppThemeId.cuteSoft;
+    return AppThemeId.lightMeadow;
   }
 }
 
@@ -235,7 +242,7 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
 extension ThemeTokensX on BuildContext {
   AppThemeTokens get tokens =>
       Theme.of(this).extension<AppThemeTokens>() ??
-      AppTheme.tokensFor(AppThemeId.cuteSoft, Brightness.light);
+      AppTheme.tokensFor(AppThemeId.lightMeadow, Brightness.light);
 }
 
 class AppTheme {
@@ -246,6 +253,34 @@ class AppTheme {
   static AppThemeTokens tokensFor(AppThemeId id, Brightness brightness) {
     final dark = brightness == Brightness.dark;
     switch (id) {
+      case AppThemeId.lightMeadow:
+        return AppThemeTokens(
+          paper: dark ? const Color(0xFF16241A) : const Color(0xFFF7FBEF),
+          ink: dark ? const Color(0xFFEAF5E4) : const Color(0xFF22331F),
+          outline: dark ? const Color(0xFF5F7D5A) : const Color(0xFFB9D2A8),
+          caution: dark ? const Color(0xFFFBBF24) : const Color(0xFF7C2D12),
+          sage: dark ? const Color(0xFF2E5A44) : const Color(0xFFDDEBCB),
+          terracotta: dark ? const Color(0xFFE8874A) : const Color(0xFFA84A28),
+          mustard: dark ? const Color(0xFF8A6414) : const Color(0xFFFFE9A8),
+          severitySelected: dark
+              ? const Color(0xFFFFE9A8)
+              : const Color(0xFF1D4ED8),
+          onSeveritySelected: dark ? const Color(0xFF22331F) : Colors.white,
+          onSage: dark ? Colors.white : const Color(0xFF22331F),
+          onTerracotta: dark ? const Color(0xFF22331F) : Colors.white,
+          accentText: dark ? const Color(0xFFB9D2A8) : const Color(0xFF3E6B3A),
+          cardRadius: 20,
+          controlRadius: 14,
+          borderWidth: 1,
+          mascotStyle: MascotStyle.soft,
+          paletteDots: const [
+            Color(0xFFF7FBEF),
+            Color(0xFFDDEBCB),
+            Color(0xFF7A8B5A),
+            Color(0xFFFFE9A8),
+            Color(0xFF22331F),
+          ],
+        );
       case AppThemeId.cuteSoft:
         // Gaila design adapted (Tony, 2026-12-09: her mockups
         // as inspiration, adapted to the current version).
@@ -266,9 +301,9 @@ class AppTheme {
           mustard: dark ? const Color(0xFF92400E) : const Color(0xFFFDE8D7),
           // Selected severity: Gaila's dark-purple chip, light text.
           severitySelected: dark
-              ? const Color(0xFFC4B5FD)
-              : const Color(0xFF5B21B6),
-          onSeveritySelected: dark ? const Color(0xFF241245) : Colors.white,
+              ? const Color(0xFF5EEAD4)
+              : const Color(0xFF0F766E),
+          onSeveritySelected: dark ? const Color(0xFF134E4A) : Colors.white,
           onSage: dark ? Colors.white : const Color(0xFF2E1065),
           onTerracotta: Colors.white,
           accentText: dark ? const Color(0xFFC4B5FD) : const Color(0xFF5B21B6),
@@ -303,11 +338,11 @@ class AppTheme {
           // Dark mustard darkened so the parchment ink on it
           // clears 4.5:1 (was 2.14).
           mustard: dark ? const Color(0xFF755506) : const Color(0xFFE3B505),
-          severitySelected: const Color(0xFFE3B505),
-          onSeveritySelected: const Color(0xFF2A2118),
+          severitySelected: const Color(0xFF1D4ED8),
+          onSeveritySelected: Colors.white,
           onSage: dark ? Colors.white : const Color(0xFF2A2118),
           onTerracotta: Colors.white,
-          accentText: dark ? const Color(0xFFD96C47) : const Color(0xFFAF4928),
+          accentText: dark ? const Color(0xFFD96C47) : const Color(0xFF9C3F1B),
           cardRadius: 6,
           controlRadius: 4,
           borderWidth: 3,
@@ -334,11 +369,11 @@ class AppTheme {
           terracotta: const Color(0xFF1565C0),
           mustard: dark ? const Color(0xFF8A6414) : const Color(0xFFFFE082),
           severitySelected: dark
-              ? const Color(0xFF8A6414)
-              : const Color(0xFFFFE082),
+              ? const Color(0xFFC4B5FD)
+              : const Color(0xFF6D28D9),
           onSeveritySelected: dark
-              ? const Color(0xFFE8EEF3)
-              : const Color(0xFF17242E),
+              ? const Color(0xFF2E1065)
+              : Colors.white,
           onSage: dark ? Colors.white : const Color(0xFF17242E),
           onTerracotta: Colors.white,
           accentText: dark ? const Color(0xFF79AEE0) : const Color(0xFF1565C0),
@@ -360,6 +395,34 @@ class AppTheme {
   static ColorScheme _schemeFor(AppThemeId id, Brightness brightness) {
     final dark = brightness == Brightness.dark;
     switch (id) {
+      case AppThemeId.lightMeadow:
+        final base = ColorScheme.fromSeed(
+          seedColor: const Color(0xFF7A8B5A),
+          brightness: brightness,
+        );
+        return base.copyWith(
+          primary: dark ? const Color(0xFFB9D2A8) : const Color(0xFF4A6B2F),
+          onPrimary: dark ? const Color(0xFF22331F) : Colors.white,
+          surface: tokensFor(id, brightness).paper,
+          surfaceContainerLow: dark
+              ? const Color(0xFF1E3122)
+              : const Color(0xFFFFFFFF),
+          surfaceContainer: dark
+              ? const Color(0xFF2A442E)
+              : const Color(0xFFE6F0D8),
+          surfaceContainerLowest: dark
+              ? const Color(0xFF101B12)
+              : const Color(0xFFFCFEF7),
+          onSurface: tokensFor(id, brightness).ink,
+          outline: tokensFor(id, brightness).outline,
+          outlineVariant: dark
+              ? const Color(0xFF3E5A3A)
+              : const Color(0xFFCFE0BC),
+          secondaryContainer: dark
+              ? const Color(0xFFB9D2A8)
+              : const Color(0xFF4A6B2F),
+          onSecondaryContainer: dark ? const Color(0xFF22331F) : Colors.white,
+        );
       case AppThemeId.cuteSoft:
         final base = ColorScheme.fromSeed(
           seedColor: const Color(0xFF7C3AED),
@@ -445,8 +508,8 @@ class AppTheme {
   static ThemeData data(AppThemeId id, Brightness brightness) {
     final tokens = tokensFor(id, brightness);
     final scheme = _schemeFor(id, brightness);
-    // Bundled fonts (2026-12-06, Tony’s pick): Baloo 2 for display
-    // and headings, Nunito for body and labels — the books’
+    // Bundled fonts (2026-12-06, Tonyâ€™s pick): Baloo 2 for display
+    // and headings, Nunito for body and labels â€” the booksâ€™
     // storybook look. Derived from the same Material 2021 text
     // theme ThemeData would use, so sizes, weights, and colors
     // are untouched; only the family changes. All three themes
@@ -469,7 +532,7 @@ class AppTheme {
       titleLarge: baseText.titleLarge?.copyWith(fontFamily: 'Baloo2'),
     );
     // Cute and Soft cards carry the website demo's soft border
-    // (a low-strength brown, ~18% — outlineVariant at 1px), not
+    // (a low-strength brown, ~18% â€” outlineVariant at 1px), not
     // the full-strength outline the illustrations and chips use.
     final cardSide = tokens.borderWidth > 0
         ? BorderSide(
@@ -541,7 +604,7 @@ class AppTheme {
       chipTheme: ChipThemeData(
         // Pill chips, as in the website demo (Retro keeps its
         // squared quest corners). Selected chips take the
-        // scheme's secondaryContainer pair — for Cute and Soft
+        // scheme's secondaryContainer pair â€” for Cute and Soft
         // that is the demo's deep sage with cream text, pinned
         // here through secondaryLabelStyle.
         shape: RoundedRectangleBorder(
@@ -625,8 +688,8 @@ class AppTheme {
   }
 
   /// Backwards-compatible defaults (Cute and Soft).
-  static ThemeData light() => data(AppThemeId.cuteSoft, Brightness.light);
-  static ThemeData dark() => data(AppThemeId.cuteSoft, Brightness.dark);
+  static ThemeData light() => data(AppThemeId.lightMeadow, Brightness.light);
+  static ThemeData dark() => data(AppThemeId.lightMeadow, Brightness.dark);
 }
 
 /// The spacing scale used across pages, so layouts breathe consistently.
@@ -676,3 +739,4 @@ enum AppThemeModePreference {
     return AppThemeModePreference.system;
   }
 }
+

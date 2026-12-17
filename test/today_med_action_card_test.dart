@@ -235,8 +235,8 @@ void main() {
     expect(find.text('Mark all due as taken'), findsNothing);
 
     // The voice entry is still on the feel card and fires directly.
-    expect(find.text('Voice log'), findsOneWidget);
-    await tester.tap(find.text('Voice log'));
+    expect(find.text('Log everything — voice or text'), findsOneWidget);
+    await tester.tap(find.text('Log everything — voice or text'));
     await tester.pumpAndSettle();
     expect(voiceOpened, isTrue);
 

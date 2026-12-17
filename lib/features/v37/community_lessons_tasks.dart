@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
 import '../../theme.dart';
+import '../voice/zara_speak_button.dart';
 import 'v37_core.dart';
 import 'v37_ui.dart';
 
@@ -126,6 +127,45 @@ class _CommunityRulesPageState extends State<CommunityRulesPage> {
               title: Text(r.$2, style: Theme.of(context).textTheme.titleMedium),
               subtitle: Text(r.$3),
             ),
+          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.md),
+          OutlinedButton.icon(
+            onPressed: () async {
+              await widget.repository.setSetting(
+                'community_local_report',
+                DateTime.now().toIso8601String(),
+              );
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      es
+                          ? 'Reporte guardado en este teléfono. Aún no hay servidor.'
+                          : 'Report saved on this phone. No server yet.',
+                    ),
+                  ),
+                );
+              }
+            },
+            icon: const Icon(Icons.flag_outlined),
+            label: Text(es ? 'Reportar (local)' : 'Report (on this phone)'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () async {
+              await widget.repository.setSetting('community_local_block', '1');
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      es ? 'Bloqueo local guardado.' : 'Local block saved.',
+                    ),
+                  ),
+                );
+              }
+            },
+            icon: const Icon(Icons.block_outlined),
+            label: Text(es ? 'Bloquear (local)' : 'Block (on this phone)'),
+          ),
           const SizedBox(height: AppSpacing.md),
           v37Card(
             context,
@@ -391,15 +431,13 @@ class _LessonPageState extends State<LessonPage> {
                 : '${lesson.minutes} min read · 2 sources',
           ),
           const SizedBox(height: AppSpacing.md),
-          OutlinedButton.icon(
-            onPressed: null,
-            icon: const Icon(Icons.headphones_outlined),
-            label: Text(
-              es ? 'Escuchar: aún no disponible' : 'Listen: not available yet',
-            ),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 56),
-              shape: const StadiumBorder(),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ZaraSpeakButton(
+              text:
+                  '${es ? lesson.titleEs : lesson.titleEn}. '
+                  '${es ? lesson.bodyEs : lesson.bodyEn}',
+              spanish: es,
             ),
           ),
           const SizedBox(height: AppSpacing.md),

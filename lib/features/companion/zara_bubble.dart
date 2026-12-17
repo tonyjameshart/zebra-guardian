@@ -45,6 +45,7 @@ import '../voice/speech_service.dart';
 import '../voice/tts_service.dart';
 import '../voice/voice_text_field.dart';
 import '../voice/zara_speak_button.dart';
+import '../voice/zara_voice_command.dart';
 import 'companion_models.dart';
 
 /// Which platform's labelled differences a help answer should
@@ -156,7 +157,8 @@ class ZaraBubbleStrings {
         'Not medical advice. Zara summarizes your own log on this phone.',
     readError: 'I could not read your log just now. Please try again.',
     coverSubtitle: 'Your log stays private',
-    voiceHint: 'Tap the mic to ask by voice, tap again to stop, then Ask.',
+    voiceHint:
+        'Tap the mic, speak, then tap Stop — or say "Zara stop", "Zara log it" to ask, "Zara read it" to hear the answer.',
   );
 
   static const ZaraBubbleStrings es = ZaraBubbleStrings(
@@ -179,7 +181,7 @@ class ZaraBubbleStrings {
     readError: 'No pude leer tu registro ahora. Inténtalo de nuevo.',
     coverSubtitle: 'Tu registro se mantiene privado',
     voiceHint:
-        'Toca el micrófono para preguntar por voz, tócalo otra vez para detener y luego Preguntar.',
+        'Toca el micrófono, habla y toca Detener — o di «Zara detente», «Zara regístralo» para preguntar, «Zara léelo» para oír la respuesta.',
   );
 
   static ZaraBubbleStrings of(bool spanish) => spanish ? es : en;
@@ -1801,6 +1803,7 @@ class ZaraSheet extends StatefulWidget {
     this.platform,
     this.speechService,
     this.ttsService,
+    this.initialQuestion,
   });
 
   final LogRepository repository;
@@ -1813,6 +1816,10 @@ class ZaraSheet extends StatefulWidget {
   final SpeechInputService? speechService;
   final ZaraTtsService? ttsService;
 
+  /// Asked as soon as the sheet opens ("Zara ask ..." from
+  /// voice log).
+  final String? initialQuestion;
+
   @override
   State<ZaraSheet> createState() => _ZaraSheetState();
 }
@@ -1823,6 +1830,37 @@ class _ZaraSheetState extends State<ZaraSheet> {
   bool _busy = false;
   int _askSeq = 0;
   Future<_ZaraLogSnapshot>? _snapshotFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    final q = widget.initialQuestion?.trim();
+    if (q != null && q.isNotEmpty) {
+      _question.text = q;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _ask(q);
+      });
+    }
+  }
+
+  bool _onVoiceCommand(ZaraVoiceCommand command, String cleaned) {
+    switch (command) {
+      case ZaraVoiceCommand.save:
+      case ZaraVoiceCommand.ask:
+        _ask(cleaned);
+        return true;
+      case ZaraVoiceCommand.read:
+        final text = _answer ?? cleaned;
+        (widget.ttsService ?? sharedZaraTts).speak(
+          text,
+          spanish: context.appLanguage == AppLanguage.spanish,
+        );
+        return true;
+      case ZaraVoiceCommand.stop:
+      case ZaraVoiceCommand.cancel:
+        return false;
+    }
+  }
 
   @override
   void dispose() {
@@ -2031,6 +2069,7 @@ class _ZaraSheetState extends State<ZaraSheet> {
                   border: const OutlineInputBorder(),
                   service: widget.speechService,
                   onSubmitted: _ask,
+                  onVoiceCommand: _onVoiceCommand,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Align(
@@ -2054,6 +2093,7 @@ class _ZaraSheetState extends State<ZaraSheet> {
                         border: const OutlineInputBorder(),
                         service: widget.speechService,
                         onSubmitted: _ask,
+                        onVoiceCommand: _onVoiceCommand,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),

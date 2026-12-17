@@ -7,10 +7,11 @@ import 'package:zebra_guardian/theme.dart';
 
 void main() {
   group('theme definitions', () {
-    test('three themes ship, cute and soft is the default', () {
-      expect(AppThemeId.values, hasLength(3));
-      expect(AppThemeId.fromStorage(null), AppThemeId.cuteSoft);
-      expect(AppThemeId.fromStorage('nonsense'), AppThemeId.cuteSoft);
+    test('four themes ship, light meadow is the fresh default', () {
+      expect(AppThemeId.values, hasLength(4));
+      expect(AppThemeId.fromStorage(null), AppThemeId.lightMeadow);
+      expect(AppThemeId.fromStorage('nonsense'), AppThemeId.lightMeadow);
+      expect(AppThemeId.fromStorage('cute_soft'), AppThemeId.cuteSoft);
       expect(AppThemeId.fromStorage('retro_fantasy'), AppThemeId.retroFantasy);
       expect(
         AppThemeId.fromStorage('clinical_clean'),

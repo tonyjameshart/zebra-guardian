@@ -627,7 +627,11 @@ class _TodayPageState extends State<TodayPage> {
                         FilledButton.icon(
                           onPressed: widget.onVoiceLog,
                           icon: const Icon(Icons.mic, size: 20),
-                          label: Text(s.quickNoteTitle),
+                          label: Text(
+                            context.appLanguage == AppLanguage.spanish
+                                ? 'Registrar todo — voz o texto'
+                                : 'Log everything — voice or text',
+                          ),
                           style: FilledButton.styleFrom(
                             minimumSize: const Size(0, 48),
                             backgroundColor: context.tokens.paper,

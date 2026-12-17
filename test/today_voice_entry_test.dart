@@ -85,8 +85,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // The mic entry is on the feel card, labelled as the voice log.
-    expect(find.text('Voice log'), findsOneWidget);
-    await tester.tap(find.text('Voice log'));
+    expect(find.text('Log everything — voice or text'), findsOneWidget);
+    await tester.tap(find.text('Log everything — voice or text'));
     await tester.pumpAndSettle();
 
     // The voice log page is now on top.

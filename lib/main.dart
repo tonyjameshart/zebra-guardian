@@ -96,8 +96,8 @@ class ZebraGuardianApp extends StatefulWidget {
 
 class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
-  AppThemeId _themeId = AppThemeId.cuteSoft;
-  AppThemeModePreference _themeMode = AppThemeModePreference.system;
+  AppThemeId _themeId = AppThemeId.lightMeadow;
+  AppThemeModePreference _themeMode = AppThemeModePreference.light;
   AppLanguage _language = AppLanguage.english;
   bool _loaded = false;
   bool _onboarded = false;
@@ -180,7 +180,14 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
     if (!mounted) return;
     setState(() {
       _themeId = AppThemeId.fromStorage(themeKey);
-      _themeMode = AppThemeModePreference.fromStorage(themeModeKey);
+      // Fresh installs start Light Meadow in light mode; an
+      // existing user with no stored mode keeps system, and any
+      // stored theme/mode choice is preserved exactly.
+      _themeMode = themeModeKey == null
+          ? (onboarded == 'true'
+                ? AppThemeModePreference.system
+                : AppThemeModePreference.light)
+          : AppThemeModePreference.fromStorage(themeModeKey);
       _onboarded = onboarded == 'true';
       // First run (no stored choice): follow the phone's language.
       _language = languageKey == null
