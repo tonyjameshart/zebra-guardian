@@ -14,6 +14,7 @@ import '../../core/segmented_choice.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../billing/entitlement.dart';
+import '../companion/companion_page.dart';
 import '../demo/celiac_resources.dart';
 import '../demo/demo_config.dart';
 import '../evidence/doctor_report.dart';
@@ -24,6 +25,7 @@ import '../evidence/research_export_service.dart';
 import '../evidence/visit_summary.dart';
 import '../import/mychart_care_team.dart';
 import '../packs/condition_pack.dart';
+import '../v37/patterns_shelf_page.dart';
 import 'backup_section.dart';
 import 'care_sections.dart';
 import 'care_team.dart';
@@ -482,6 +484,56 @@ class _CarePageState extends State<CarePage> {
             ),
           ),
         ],
+        const SizedBox(height: AppSpacing.md),
+        Card(
+          child: ListTile(
+            key: const ValueKey('care-connections-tile'),
+            leading: const Icon(Icons.devices),
+            title: Text(
+              context.appLanguage == AppLanguage.spanish
+                  ? 'Conexiones'
+                  : 'Connections',
+            ),
+            subtitle: Text(
+              context.appLanguage == AppLanguage.spanish
+                  ? 'Eight Sleep, reloj y salud: importar sin contraseña.'
+                  : 'Eight Sleep, watch and health: import with no password.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => CompanionPage(
+                  repository: widget.repository,
+                  focusConnections: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Card(
+          child: ListTile(
+            key: const ValueKey('care-patterns-shelf-tile'),
+            leading: const Icon(Icons.insights),
+            title: Text(
+              context.appLanguage == AppLanguage.spanish
+                  ? 'Patrones y estante'
+                  : 'Patterns & shelf',
+            ),
+            subtitle: Text(
+              context.appLanguage == AppLanguage.spanish
+                  ? 'Cambios, zonas, recordatorios, brotes y compra segura.'
+                  : 'Change cards, body regions, reminders, flare shelf, safe-buy.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    PatternsShelfPage(repository: widget.repository),
+              ),
+            ),
+          ),
+        ),
         const SizedBox(height: AppSpacing.md),
         SegmentedChoice<_ExportFormat>(
           options: [

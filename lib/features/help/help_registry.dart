@@ -160,7 +160,7 @@ abstract final class HelpRegistry {
         "Mira cómo esta página cambia de estilo.",
         "Cámbialo luego en Perfil si deja de gustarte.",
       ],
-      tipsEn: ["Dark mode follows your phone setting in every look."],
+      tipsEn: ["Cute Zara has light and dark variants: Profile > Appearance System/Light/Dark, same on Android/iOS."],
       tipsEs: [
         "El modo oscuro sigue el ajuste de tu teléfono en todos los aspectos.",
       ],
@@ -2806,7 +2806,7 @@ abstract final class HelpRegistry {
       bodyEs:
           "Cada fuente muestra qué puede importar, última sincronización y errores. Hoy es importación de archivos de exportaciones de salud/dispositivos; la app nunca pide tu contraseña ni finge sincronización en vivo.",
       stepsEn: [
-        "Open Connections in Companion.",
+        "Open Connections from Care > Connections, or Profile (person icon) > Connections. Same page/state; Eight Sleep import asks for no password.",
         "Pick the source and import its export file.",
         "Review imported sleep or health entries before trusting them.",
       ],
@@ -3392,7 +3392,7 @@ abstract final class HelpRegistry {
       titleEn: "Change look in Profile",
       titleEs: "Cambiar aspecto en Perfil",
       bodyEn:
-          "The same three looks from onboarding, with in-use and tap-to-use labels in words, not color alone. Dark follows the phone in every look.",
+          "The same three looks from onboarding, with in-use and tap-to-use labels in words, not color alone. Cute Zara light/dark: Appearance System follows Android/iOS, or pin Light/Dark.",
       bodyEs:
           "Los mismos tres aspectos de la bienvenida, con etiquetas en uso y tocar para usar en palabras, no solo color. Oscuro sigue al teléfono en cada aspecto.",
       stepsEn: [
@@ -4467,7 +4467,7 @@ abstract final class HelpRegistry {
       bodyEs:
           "Texto grande del sistema, temas oscuros, movimiento reducido y etiquetas de lector de pantalla se apoyan en todo: encabezados son encabezados, estados seleccionados usan palabras y marcas, y los resultados se anuncian, no solo se muestran.",
       stepsEn: [
-        "Set text size and dark mode in phone Settings.",
+        "Set text size in phone Settings; set Cute Zara System/Light/Dark in Profile > Appearance.",
         "Turn on reduce motion if animation bothers you.",
         "Use TalkBack or VoiceOver labels on every button.",
       ],

@@ -27,8 +27,16 @@ import 'companion_models.dart';
 import 'zara_bubble.dart';
 
 class CompanionPage extends StatefulWidget {
-  const CompanionPage({super.key, required this.repository});
+  const CompanionPage({
+    super.key,
+    required this.repository,
+    this.focusConnections = false,
+  });
   final LogRepository repository;
+
+  /// v42: open scrolled to Connections (Care/Profile entry points,
+  /// same page and stored state as Log > Zara & Companion).
+  final bool focusConnections;
 
   @override
   State<CompanionPage> createState() => _CompanionPageState();
@@ -73,6 +81,7 @@ class _CompanionPageState extends State<CompanionPage> {
   List<DueDose> _due = const [];
   Map<String, String> _snoozes = const {};
   Object? _zaraContextToken;
+  final GlobalKey _connectionsKey = GlobalKey();
 
   LogRepository get _repo => widget.repository;
 
@@ -170,6 +179,18 @@ class _CompanionPageState extends State<CompanionPage> {
       _snoozes = snoozes;
       _loading = false;
     });
+    if (widget.focusConnections) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _connectionsKey.currentContext;
+        if (ctx != null) {
+          Scrollable.ensureVisible(
+            ctx,
+            alignment: 0.05,
+            duration: const Duration(milliseconds: 350),
+          );
+        }
+      });
+    }
   }
 
   String _snoozeKey(DueDose d) =>
@@ -1184,201 +1205,210 @@ class _CompanionPageState extends State<CompanionPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                _section(_t('Connections', 'Conexiones'), Icons.devices, [
-                  Text(
-                    Theme.of(context).platform == TargetPlatform.iOS
-                        ? _t(
-                            'iOS: HealthKit direct sync is not '
-                                'connected yet; use file/paste import. '
-                                'Health Connect below is Android-only.',
-                            'iOS: HealthKit directo aún no está '
-                                'conectado; usa importar archivo/pegar. '
-                                'Health Connect abajo es solo Android.',
-                          )
-                        : _t(
-                            'Android: Health Connect by export/import; '
-                                'no direct sync yet.',
-                            'Android: Health Connect por exportar/importar; '
-                                'aún no hay sincronización directa.',
-                          ),
-                  ),
-                  Text(
-                    _t(
-                      'Watch and sleep devices connect by your '
-                          'own export or Health Connect sync, '
-                          'imported here when you tap. No live '
-                          'sync is claimed, and no password or '
-                          'token is asked for or stored.',
-                      'El reloj y los dispositivos de sueño se '
-                          'conectan por tu exportación o Health '
-                          'Connect, importados aquí al tocar. No '
-                          'se promete sincronización en vivo ni '
-                          'se pide o guarda contraseña o token.',
-                    ),
-                  ),
-                  for (final src in kConnectionSources)
-                    Builder(
-                      builder: (context) {
-                        final st = src.id == 'eight_sleep'
-                            ? ConnectionStatus(
-                                connected: _eight.connected,
-                                lastSyncAt: _eight.lastSyncAt,
-                                lastImportedCount: _eight.lastImportedCount,
-                                lastError: _eight.lastError,
-                              )
-                            : (_connections[src.id] ??
-                                  const ConnectionStatus());
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: Icon(
-                            st.connected
-                                ? Icons.check_circle
-                                : Icons.circle_outlined,
-                          ),
-                          title: Text(_es ? src.nameEs : src.nameEn),
-                          subtitle: Text(
-                            '${st.connected ? _t('Connected by import', 'Conectado por importación') : _t('Not connected', 'No conectado')}'
-                            '${st.lastSyncAt == null ? '' : ' · ${_t('last sync', 'última sincronización')} ${st.lastSyncAt!.toLocal()} · ${st.lastImportedCount} ${_t('imported', 'importados')}'}\n'
-                            '${_es ? src.routeEs : src.routeEn}\n'
-                            '${_t('Data', 'Datos')}: ${_es ? src.dataEs : src.dataEn}'
-                            '${st.lastError.isEmpty ? '' : '\n${_t('Last error', 'Último error')}: ${st.lastError}'}',
-                          ),
-                          trailing: src.id == 'eight_sleep'
-                              ? null
-                              : Wrap(
-                                  children: [
-                                    TextButton(
-                                      onPressed: () => setState(
-                                        () => _connectionSource = src.id,
-                                      ),
-                                      child: Text(
-                                        _connectionSource == src.id
-                                            ? _t('Selected', 'Elegido')
-                                            : _t('Connect', 'Conectar'),
-                                      ),
-                                    ),
-                                    if (st.connected)
-                                      TextButton(
-                                        onPressed: () =>
-                                            _disconnectConnection(src.id),
-                                        child: Text(
-                                          _t('Disconnect', 'Desconectar'),
-                                        ),
-                                      ),
-                                  ],
+                KeyedSubtree(
+                  key: _connectionsKey,
+                  child: Column(
+                    children: [
+                      _section(_t('Connections', 'Conexiones'), Icons.devices, [
+                        Text(
+                          Theme.of(context).platform == TargetPlatform.iOS
+                              ? _t(
+                                  'iOS: HealthKit direct sync is not '
+                                      'connected yet; use file/paste import. '
+                                      'Health Connect below is Android-only.',
+                                  'iOS: HealthKit directo aún no está '
+                                      'conectado; usa importar archivo/pegar. '
+                                      'Health Connect abajo es solo Android.',
+                                )
+                              : _t(
+                                  'Android: Health Connect by export/import; '
+                                      'no direct sync yet.',
+                                  'Android: Health Connect por exportar/importar; '
+                                      'aún no hay sincronización directa.',
                                 ),
-                        );
-                      },
-                    ),
-                  Text(
-                    _t(
-                      'Import for the selected connection: paste '
-                          'its Health Connect / wearable export '
-                          '(JSON or CSV), then tap Import. Rows '
-                          'import only when you tap.',
-                      'Importa para la conexión elegida: pega su '
-                          'exportación de Health Connect (JSON o '
-                          'CSV) y toca Importar. Solo se importa '
-                          'al tocar.',
-                    ),
-                  ),
-                  TextField(
-                    controller: _importText,
-                    maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: '[{"kind":"sleep","start":"...","end":"..."}]',
-                    ),
-                  ),
-                  FilledButton(
-                    onPressed: _importHealth,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 56),
-                    ),
-                    child: Text(_t('Import', 'Importar')),
-                  ),
-                ]),
-                const SizedBox(height: 12),
-                _section(
-                  _t('Eight Sleep connection', 'Conexión Eight Sleep'),
-                  Icons.hotel,
-                  [
-                    Text(
-                      _eight.connected
-                          ? _t(
-                              'Status: connected by import. '
-                                  'Last sync: ${_eight.lastSyncAt?.toLocal() ?? '—'} · '
-                                  '${_eight.lastImportedCount} new sessions imported.',
-                              'Estado: conectado por importación. '
-                                  'Última sincronización: ${_eight.lastSyncAt?.toLocal() ?? '—'} · '
-                                  '${_eight.lastImportedCount} sesiones nuevas.',
-                            )
-                          : _t(
-                              'Status: not connected yet.',
-                              'Estado: aún no conectado.',
-                            ),
-                    ),
-                    Text(
-                      _t(
-                        'What connects: your Eight Sleep sleep '
-                            'sessions (start, end, score, heart rate '
-                            'when present) into your sleep log. '
-                            'Zebra Guardian never asks for or stores '
-                            'your Eight Sleep password.',
-                        'Qué se conecta: tus sesiones de sueño de '
-                            'Eight Sleep (inicio, fin, puntuación y '
-                            'ritmo cardíaco si viene) a tu registro. '
-                            'Zebra Guardian nunca pide ni guarda tu '
-                            'contraseña de Eight Sleep.',
-                      ),
-                    ),
-                    Text(
-                      _t(
-                        'Steps: 1) In the Eight Sleep app, export '
-                            'or share your sleep data (or sync it to '
-                            'Health Connect and export from there). '
-                            '2) Paste the JSON below. 3) Tap Import '
-                            'Eight Sleep. Re-importing is safe: '
-                            'sessions already logged are skipped.',
-                        'Pasos: 1) En la app Eight Sleep, exporta '
-                            'o comparte tu sueño (o sincronízalo con '
-                            'Health Connect y expórtalo desde ahí). '
-                            '2) Pega el JSON abajo. 3) Toca Importar '
-                            'Eight Sleep. Reimportar es seguro: las '
-                            'sesiones ya registradas se omiten.',
-                      ),
-                    ),
-                    if (_eight.lastError.isNotEmpty)
-                      Text(
-                        '${_t('Last error', 'Último error')}: ${_eight.lastError}',
-                      ),
-                    TextField(
-                      controller: _eightText,
-                      maxLines: 4,
-                      decoration: const InputDecoration(
-                        hintText:
-                            '{"sessions":[{"start":"...","end":"...","score":85}]}',
-                      ),
-                    ),
-                    FilledButton(
-                      onPressed: _importEightSleep,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 56),
-                      ),
-                      child: Text(
-                        _t('Import Eight Sleep', 'Importar Eight Sleep'),
-                      ),
-                    ),
-                    if (_eight.connected)
-                      TextButton(
-                        onPressed: _disconnectEightSleep,
-                        child: Text(
+                        ),
+                        Text(
                           _t(
-                            'Disconnect Eight Sleep',
-                            'Desconectar Eight Sleep',
+                            'Watch and sleep devices connect by your '
+                                'own export or Health Connect sync, '
+                                'imported here when you tap. No live '
+                                'sync is claimed, and no password or '
+                                'token is asked for or stored.',
+                            'El reloj y los dispositivos de sueño se '
+                                'conectan por tu exportación o Health '
+                                'Connect, importados aquí al tocar. No '
+                                'se promete sincronización en vivo ni '
+                                'se pide o guarda contraseña o token.',
                           ),
                         ),
+                        for (final src in kConnectionSources)
+                          Builder(
+                            builder: (context) {
+                              final st = src.id == 'eight_sleep'
+                                  ? ConnectionStatus(
+                                      connected: _eight.connected,
+                                      lastSyncAt: _eight.lastSyncAt,
+                                      lastImportedCount:
+                                          _eight.lastImportedCount,
+                                      lastError: _eight.lastError,
+                                    )
+                                  : (_connections[src.id] ??
+                                        const ConnectionStatus());
+                              return ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(
+                                  st.connected
+                                      ? Icons.check_circle
+                                      : Icons.circle_outlined,
+                                ),
+                                title: Text(_es ? src.nameEs : src.nameEn),
+                                subtitle: Text(
+                                  '${st.connected ? _t('Connected by import', 'Conectado por importación') : _t('Not connected', 'No conectado')}'
+                                  '${st.lastSyncAt == null ? '' : ' · ${_t('last sync', 'última sincronización')} ${st.lastSyncAt!.toLocal()} · ${st.lastImportedCount} ${_t('imported', 'importados')}'}\n'
+                                  '${_es ? src.routeEs : src.routeEn}\n'
+                                  '${_t('Data', 'Datos')}: ${_es ? src.dataEs : src.dataEn}'
+                                  '${st.lastError.isEmpty ? '' : '\n${_t('Last error', 'Último error')}: ${st.lastError}'}',
+                                ),
+                                trailing: src.id == 'eight_sleep'
+                                    ? null
+                                    : Wrap(
+                                        children: [
+                                          TextButton(
+                                            onPressed: () => setState(
+                                              () => _connectionSource = src.id,
+                                            ),
+                                            child: Text(
+                                              _connectionSource == src.id
+                                                  ? _t('Selected', 'Elegido')
+                                                  : _t('Connect', 'Conectar'),
+                                            ),
+                                          ),
+                                          if (st.connected)
+                                            TextButton(
+                                              onPressed: () =>
+                                                  _disconnectConnection(src.id),
+                                              child: Text(
+                                                _t('Disconnect', 'Desconectar'),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                              );
+                            },
+                          ),
+                        Text(
+                          _t(
+                            'Import for the selected connection: paste '
+                                'its Health Connect / wearable export '
+                                '(JSON or CSV), then tap Import. Rows '
+                                'import only when you tap.',
+                            'Importa para la conexión elegida: pega su '
+                                'exportación de Health Connect (JSON o '
+                                'CSV) y toca Importar. Solo se importa '
+                                'al tocar.',
+                          ),
+                        ),
+                        TextField(
+                          controller: _importText,
+                          maxLines: 4,
+                          decoration: const InputDecoration(
+                            hintText:
+                                '[{"kind":"sleep","start":"...","end":"..."}]',
+                          ),
+                        ),
+                        FilledButton(
+                          onPressed: _importHealth,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 56),
+                          ),
+                          child: Text(_t('Import', 'Importar')),
+                        ),
+                      ]),
+                      const SizedBox(height: 12),
+                      _section(
+                        _t('Eight Sleep connection', 'Conexión Eight Sleep'),
+                        Icons.hotel,
+                        [
+                          Text(
+                            _eight.connected
+                                ? _t(
+                                    'Status: connected by import. '
+                                        'Last sync: ${_eight.lastSyncAt?.toLocal() ?? '—'} · '
+                                        '${_eight.lastImportedCount} new sessions imported.',
+                                    'Estado: conectado por importación. '
+                                        'Última sincronización: ${_eight.lastSyncAt?.toLocal() ?? '—'} · '
+                                        '${_eight.lastImportedCount} sesiones nuevas.',
+                                  )
+                                : _t(
+                                    'Status: not connected yet.',
+                                    'Estado: aún no conectado.',
+                                  ),
+                          ),
+                          Text(
+                            _t(
+                              'What connects: your Eight Sleep sleep '
+                                  'sessions (start, end, score, heart rate '
+                                  'when present) into your sleep log. '
+                                  'Zebra Guardian never asks for or stores '
+                                  'your Eight Sleep password.',
+                              'Qué se conecta: tus sesiones de sueño de '
+                                  'Eight Sleep (inicio, fin, puntuación y '
+                                  'ritmo cardíaco si viene) a tu registro. '
+                                  'Zebra Guardian nunca pide ni guarda tu '
+                                  'contraseña de Eight Sleep.',
+                            ),
+                          ),
+                          Text(
+                            _t(
+                              'Steps: 1) In the Eight Sleep app, export '
+                                  'or share your sleep data (or sync it to '
+                                  'Health Connect and export from there). '
+                                  '2) Paste the JSON below. 3) Tap Import '
+                                  'Eight Sleep. Re-importing is safe: '
+                                  'sessions already logged are skipped.',
+                              'Pasos: 1) En la app Eight Sleep, exporta '
+                                  'o comparte tu sueño (o sincronízalo con '
+                                  'Health Connect y expórtalo desde ahí). '
+                                  '2) Pega el JSON abajo. 3) Toca Importar '
+                                  'Eight Sleep. Reimportar es seguro: las '
+                                  'sesiones ya registradas se omiten.',
+                            ),
+                          ),
+                          if (_eight.lastError.isNotEmpty)
+                            Text(
+                              '${_t('Last error', 'Último error')}: ${_eight.lastError}',
+                            ),
+                          TextField(
+                            controller: _eightText,
+                            maxLines: 4,
+                            decoration: const InputDecoration(
+                              hintText:
+                                  '{"sessions":[{"start":"...","end":"...","score":85}]}',
+                            ),
+                          ),
+                          FilledButton(
+                            onPressed: _importEightSleep,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 56),
+                            ),
+                            child: Text(
+                              _t('Import Eight Sleep', 'Importar Eight Sleep'),
+                            ),
+                          ),
+                          if (_eight.connected)
+                            TextButton(
+                              onPressed: _disconnectEightSleep,
+                              child: Text(
+                                _t(
+                                  'Disconnect Eight Sleep',
+                                  'Desconectar Eight Sleep',
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),

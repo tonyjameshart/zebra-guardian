@@ -9,7 +9,11 @@ import '../../theme/zebra_mascot.dart';
 /// border, palette, mascot), so what you see is the theme itself, not
 /// a picture of it. Used in onboarding and in Settings.
 class ThemePicker extends StatelessWidget {
-  const ThemePicker({super.key, required this.selected, required this.onChanged});
+  const ThemePicker({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+  });
 
   final AppThemeId selected;
   final ValueChanged<AppThemeId> onChanged;
@@ -46,6 +50,8 @@ class _ThemePreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
     final tokens = AppTheme.tokensFor(id, brightness);
+    final lightTokens = AppTheme.tokensFor(id, Brightness.light);
+    final darkTokens = AppTheme.tokensFor(id, Brightness.dark);
     final scheme = AppTheme.data(id, brightness).colorScheme;
     final s = context.strings;
     final spanish = s.isSpanish;
@@ -110,11 +116,34 @@ class _ThemePreviewCard extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xs),
                     Row(
                       children: [
-                        Icon(
-                          Icons.circle,
-                          size: 10,
-                          color: scheme.primary,
+                        Chip(
+                          avatar: Icon(
+                            Icons.light_mode,
+                            size: 16,
+                            color: lightTokens.ink,
+                          ),
+                          label: Text(spanish ? 'Claro' : 'Light'),
+                          backgroundColor: lightTokens.paper,
                         ),
+                        const SizedBox(width: 8),
+                        Chip(
+                          avatar: Icon(
+                            Icons.dark_mode,
+                            size: 16,
+                            color: darkTokens.ink,
+                          ),
+                          label: Text(
+                            spanish ? 'Oscuro' : 'Dark',
+                            style: TextStyle(color: darkTokens.ink),
+                          ),
+                          backgroundColor: darkTokens.paper,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      children: [
+                        Icon(Icons.circle, size: 10, color: scheme.primary),
                         const SizedBox(width: 4),
                         // Expanded so the state line wraps inside
                         // the tile at 200 percent text instead of

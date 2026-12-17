@@ -684,7 +684,7 @@ String? zaraHelpAnswer(
     'wearable',
   ])) {
     return t(
-          'Connections shows each source honestly: what it can import, last '
+          'Open Connections from Care > Connections or Profile > Connections (same page/state). It shows each source honestly: what it can import, last '
               'sync and errors. Today that is file/paste import of an export '
               'from the source app; I never ask for your device password and '
               'never fake a live sync.',

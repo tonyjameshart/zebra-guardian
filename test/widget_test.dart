@@ -1,4 +1,4 @@
-import 'package:drift/native.dart';
+﻿import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zebra_guardian/core/database/app_database.dart';
@@ -12,7 +12,7 @@ void main() {
     final repository = LogRepository(db);
     // A tall viewport: the whole onboarding list builds at once,
     // so the pack chips are tappable without scrolling (the pack
-    // pick is required before Get Started enables — UI assessment
+    // pick is required before Get Started enables â€” UI assessment
     // 2026-12-06, suggestion 9). The scroll-into-view calls below
     // stay as no-ops.
     tester.view.physicalSize = const Size(800, 2400);
@@ -21,14 +21,14 @@ void main() {
     await tester.pumpWidget(ZebraGuardianApp(repository: repository));
     await tester.pumpAndSettle();
 
-    // Onboarding: welcome + theme choice, defaulting to Lavender.
+    // Onboarding: welcome + theme choice, defaulting to Cute Zara.
     // The v15 page leads with the language picker, so the theme
     // cards sit below the fold of the lazy list: scroll each into
     // view before asserting it, the same pattern 'Get started'
     // uses below.
     expect(find.text('Welcome to Zebra Guardian'), findsOneWidget);
     for (final themeName in [
-      'Lavender',
+      'Cute Zara',
       'Retro Fantasy',
       'Clinical Clean',
     ]) {
@@ -109,3 +109,4 @@ void main() {
     await db.close();
   });
 }
+

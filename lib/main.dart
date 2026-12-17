@@ -97,6 +97,7 @@ class ZebraGuardianApp extends StatefulWidget {
 class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
   AppThemeId _themeId = AppThemeId.cuteSoft;
+  AppThemeModePreference _themeMode = AppThemeModePreference.system;
   AppLanguage _language = AppLanguage.english;
   bool _loaded = false;
   bool _onboarded = false;
@@ -173,11 +174,13 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
 
   Future<void> _loadSettings() async {
     final themeKey = await widget.repository.getSetting('theme_id');
+    final themeModeKey = await widget.repository.getSetting('theme_mode');
     final onboarded = await widget.repository.getSetting('onboarding_complete');
     final languageKey = await widget.repository.getSetting('app_language');
     if (!mounted) return;
     setState(() {
       _themeId = AppThemeId.fromStorage(themeKey);
+      _themeMode = AppThemeModePreference.fromStorage(themeModeKey);
       _onboarded = onboarded == 'true';
       // First run (no stored choice): follow the phone's language.
       _language = languageKey == null
@@ -193,6 +196,11 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
   Future<void> _setTheme(AppThemeId id) async {
     setState(() => _themeId = id);
     await widget.repository.setSetting('theme_id', id.storageKey);
+  }
+
+  Future<void> _setThemeMode(AppThemeModePreference mode) async {
+    setState(() => _themeMode = mode);
+    await widget.repository.setSetting('theme_mode', mode.storageKey);
   }
 
   Future<void> _setLanguage(AppLanguage language) async {
@@ -238,7 +246,7 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
       title: 'Zebra Guardian',
       theme: AppTheme.data(_themeId, Brightness.light),
       darkTheme: AppTheme.data(_themeId, Brightness.dark),
-      themeMode: ThemeMode.system,
+      themeMode: _themeMode.themeMode,
       // Bilingual (Tony, 2026-11-04): the app language drives the
       // framework locale (dialogs, pickers) and, through
       // AppStringsScope, every localized surface in the app.
@@ -276,6 +284,8 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
               demoDataActive: _demoDataOn && widget.demoRepository != null,
               themeId: _themeId,
               onThemeChanged: _setTheme,
+              themeMode: _themeMode,
+              onThemeModeChanged: _setThemeMode,
               language: _language,
               onLanguageChanged: _setLanguage,
             )
@@ -355,6 +365,8 @@ class HomeShell extends StatefulWidget {
     this.demoDataActive = false,
     required this.themeId,
     required this.onThemeChanged,
+    this.themeMode = AppThemeModePreference.system,
+    this.onThemeModeChanged,
     required this.language,
     required this.onLanguageChanged,
   });
@@ -372,6 +384,8 @@ class HomeShell extends StatefulWidget {
   final bool demoDataActive;
   final AppThemeId themeId;
   final ValueChanged<AppThemeId> onThemeChanged;
+  final AppThemeModePreference themeMode;
+  final ValueChanged<AppThemeModePreference>? onThemeModeChanged;
   final AppLanguage language;
   final ValueChanged<AppLanguage> onLanguageChanged;
 
@@ -570,6 +584,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       demoDataActive: widget.demoDataActive,
       themeId: widget.themeId,
       onThemeChanged: widget.onThemeChanged,
+      themeMode: widget.themeMode,
+      onThemeModeChanged: widget.onThemeModeChanged,
       language: widget.language,
       onLanguageChanged: widget.onLanguageChanged,
     ),

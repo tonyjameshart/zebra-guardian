@@ -9,6 +9,7 @@ import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../billing/entitlement.dart';
 import '../care/backup_section.dart';
+import '../companion/companion_page.dart';
 import '../demo/pack_demo_data.dart';
 import '../help/help.dart';
 import '../import/universal_import_page.dart';
@@ -28,6 +29,8 @@ class ProfilePage extends StatefulWidget {
     required this.repository,
     required this.themeId,
     required this.onThemeChanged,
+    this.themeMode = AppThemeModePreference.system,
+    this.onThemeModeChanged,
     this.language = AppLanguage.english,
     this.onLanguageChanged,
     this.settingsRepository,
@@ -54,6 +57,8 @@ class ProfilePage extends StatefulWidget {
   /// The active app theme and the way to change it (Settings).
   final AppThemeId themeId;
   final ValueChanged<AppThemeId> onThemeChanged;
+  final AppThemeModePreference themeMode;
+  final ValueChanged<AppThemeModePreference>? onThemeModeChanged;
 
   /// The active app language and the way to change it. Optional so
   /// the page can be pumped on its own; the shell always passes both.
@@ -480,6 +485,56 @@ class _ProfilePageState extends State<ProfilePage> {
           ThemePicker(
             selected: widget.themeId,
             onChanged: widget.onThemeChanged,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            s.isSpanish ? 'Apariencia' : 'Appearance',
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            s.isSpanish
+                ? 'Zara tierna tiene variante clara y oscura. Sistema sigue Android/iOS; Claro u Oscuro lo fija.'
+                : 'Cute Zara has light and dark variants. System follows Android/iOS; Light or Dark pins it.',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SegmentedChoice<AppThemeModePreference>(
+            options: [
+              for (final mode in AppThemeModePreference.values)
+                SegmentedChoiceOption(
+                  value: mode,
+                  label: mode.label(s.isSpanish),
+                  icon: switch (mode) {
+                    AppThemeModePreference.system => Icons.brightness_auto,
+                    AppThemeModePreference.light => Icons.light_mode,
+                    AppThemeModePreference.dark => Icons.dark_mode,
+                  },
+                ),
+            ],
+            selected: widget.themeMode,
+            onChanged: (value) => widget.onThemeModeChanged?.call(value),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Card(
+            child: ListTile(
+              key: const ValueKey('profile-connections-tile'),
+              leading: const Icon(Icons.devices),
+              title: Text(s.isSpanish ? 'Conexiones' : 'Connections'),
+              subtitle: Text(
+                s.isSpanish
+                    ? 'Eight Sleep, reloj y salud: importar sin contraseña. Misma página que en Cuidado.'
+                    : 'Eight Sleep, watch and health: import with no password. Same page as in Care.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => CompanionPage(
+                    repository: widget.repository,
+                    focusConnections: true,
+                  ),
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           // Language (bilingual plan, 2026-11-04): the whole app in

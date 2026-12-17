@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 /// hard-code colors or radii that belong to a theme.
 ///
 /// Three themes ship pre-installed:
-/// * Cute and Soft (default): the minimal storybook look of the books.
+/// * Cute Zara (default, storage key cute_soft): the minimal storybook look of the books.
 ///   Cream paper, sage, terracotta and mustard, thin dark-brown
 ///   outlines, rounded everything, gentle warmth.
 /// * Retro Fantasy: the pixel quest look of the books' fantasy line.
@@ -19,9 +19,9 @@ import 'package:flutter/material.dart';
 enum AppThemeId {
   cuteSoft(
     'cute_soft',
-    'Lavender',
-    'Soft lavender, deep purple headings, rounded and gentle.',
-    'Lavanda',
+    'Cute Zara',
+    'Cute Zara in light and dark: soft lavender by day, deep plum by night, rounded and gentle.',
+    'Zara tierna',
     'Lavanda suave, títulos morados, redondeado y amable.',
   ),
   retroFantasy(
@@ -648,3 +648,31 @@ class AppSpacing {
 /// consumed MediaQuery.padding.
 double pageBottomInset(BuildContext context, double base) =>
     base + MediaQuery.viewPaddingOf(context).bottom;
+
+/// v42: selectable appearance for every theme, notably Cute Zara
+/// light/dark. System follows Android/iOS; Light/Dark pin it.
+/// Identical control, labels, and storage on both platforms.
+enum AppThemeModePreference {
+  system('system'),
+  light('light'),
+  dark('dark');
+
+  const AppThemeModePreference(this.storageKey);
+  final String storageKey;
+  ThemeMode get themeMode => switch (this) {
+    AppThemeModePreference.system => ThemeMode.system,
+    AppThemeModePreference.light => ThemeMode.light,
+    AppThemeModePreference.dark => ThemeMode.dark,
+  };
+  String label(bool spanish) => switch (this) {
+    AppThemeModePreference.system => spanish ? 'Sistema' : 'System',
+    AppThemeModePreference.light => spanish ? 'Claro' : 'Light',
+    AppThemeModePreference.dark => spanish ? 'Oscuro' : 'Dark',
+  };
+  static AppThemeModePreference fromStorage(String? key) {
+    for (final v in values) {
+      if (v.storageKey == key) return v;
+    }
+    return AppThemeModePreference.system;
+  }
+}
