@@ -525,7 +525,6 @@ class BristolLogs extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-
 /// Sleep logs (schema v16, v34): one row per night/nap with
 /// start, end, and a 0-5 quality the user picks. Duration is
 /// derived, never stored, so corrections stay consistent.
@@ -778,9 +777,7 @@ class AppDatabase extends _$AppDatabase {
           final info = await customSelect(
             'PRAGMA table_info(medication_logs)',
           ).get();
-          final exists = info.any(
-            (row) => row.data['name'] == 'scheduled_for',
-          );
+          final exists = info.any((row) => row.data['name'] == 'scheduled_for');
           if (!exists) {
             await m.addColumn(medicationLogs, medicationLogs.scheduledFor);
           }

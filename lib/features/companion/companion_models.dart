@@ -1,4 +1,4 @@
-/// v34 companion layer models + pure logic (2026-12-16).
+﻿/// v34 companion layer models + pure logic (2026-12-16).
 ///
 /// Sleep, custom trackers, spoon/energy budget, weather, the
 /// transparent Today glance, free CSV export, caregiver
@@ -107,15 +107,14 @@ class CustomTrackerLog {
     'value': value,
     'notes': notes,
   };
-  factory CustomTrackerLog.fromJson(Map<String, dynamic> j) =>
-      CustomTrackerLog(
-        id: j['id'] as String,
-        trackerId: j['trackerId'] as String,
-        trackerName: (j['trackerName'] as String?) ?? '',
-        timestamp: DateTime.parse(j['timestamp'] as String),
-        value: (j['value'] as num).toDouble(),
-        notes: (j['notes'] as String?) ?? '',
-      );
+  factory CustomTrackerLog.fromJson(Map<String, dynamic> j) => CustomTrackerLog(
+    id: j['id'] as String,
+    trackerId: j['trackerId'] as String,
+    trackerName: (j['trackerName'] as String?) ?? '',
+    timestamp: DateTime.parse(j['timestamp'] as String),
+    value: (j['value'] as num).toDouble(),
+    notes: (j['notes'] as String?) ?? '',
+  );
 }
 
 class EnergyEntry {
@@ -288,7 +287,9 @@ WeatherCorrelation? weatherCorrelation({
       steadyDays++;
     }
   }
-  if (fallingDays + steadyDays < minDays || fallingDays == 0 || steadyDays == 0) {
+  if (fallingDays + steadyDays < minDays ||
+      fallingDays == 0 ||
+      steadyDays == 0) {
     return null;
   }
   return WeatherCorrelation(
@@ -598,8 +599,7 @@ class ZaraAssistant {
     final recentSleep = sleep.where((s) => s.endedAt.isAfter(since)).toList();
     if (recentSleep.isNotEmpty) {
       final avg =
-          recentSleep.fold(0.0, (sum, s) => sum + s.hours) /
-          recentSleep.length;
+          recentSleep.fold(0.0, (sum, s) => sum + s.hours) / recentSleep.length;
       b.writeln(
         '• ${_t('Sleep', 'Sueño')}: ${avg.toStringAsFixed(1)} h '
         '${_t('avg over', 'de media en')} ${recentSleep.length} '
@@ -637,8 +637,10 @@ class ZaraAssistant {
     final curStart = now.subtract(Duration(days: days));
     final prevStart = now.subtract(Duration(days: days * 2));
     int loggedDays(DateTime from, DateTime to) => symptoms
-        .where((s) => !s.timestamp.isBefore(from) && s.timestamp.isBefore(to))
-        .map((s) => '${s.timestamp.year}-${s.timestamp.month}-${s.timestamp.day}')
+        .where((s) => !s.timestamp.isBefore(from) && !s.timestamp.isAfter(to))
+        .map(
+          (s) => '${s.timestamp.year}-${s.timestamp.month}-${s.timestamp.day}',
+        )
         .toSet()
         .length;
     lines.add(
@@ -657,11 +659,14 @@ class ZaraAssistant {
                 s.symptom == name &&
                 s.severity > 0 &&
                 !s.timestamp.isBefore(from) &&
-                s.timestamp.isBefore(to),
+                !s.timestamp.isAfter(to),
           )
           .toList();
       final cur = inWindow(curStart, now);
-      final prev = inWindow(prevStart, curStart);
+      final prev = inWindow(
+        prevStart,
+        curStart.subtract(const Duration(microseconds: 1)),
+      );
       if (cur.isEmpty && prev.isEmpty) continue;
       double avg(List<SymptomEntry> l) =>
           l.isEmpty ? 0 : l.fold(0, (a, s) => a + s.severity) / l.length;
@@ -689,8 +694,11 @@ class ZaraAssistant {
     required DateTime now,
   }) {
     final q = question.toLowerCase();
-    if (q.contains('visit') || q.contains('doctor') || q.contains('visita') ||
-        q.contains('médico') || q.contains('medico')) {
+    if (q.contains('visit') ||
+        q.contains('doctor') ||
+        q.contains('visita') ||
+        q.contains('médico') ||
+        q.contains('medico')) {
       return visitPrep(
         symptoms: symptoms,
         sleep: sleep,
@@ -701,9 +709,14 @@ class ZaraAssistant {
     if (q.contains('changed') || q.contains('cambió') || q.contains('cambio')) {
       return whatChanged(symptoms: symptoms, now: now).join('\n');
     }
-    if (q.contains('pattern') || q.contains('sleep') || q.contains('patrón') ||
-        q.contains('patron') || q.contains('sueño') || q.contains('sueno') ||
-        q.contains('weather') || q.contains('clima')) {
+    if (q.contains('pattern') ||
+        q.contains('sleep') ||
+        q.contains('patrón') ||
+        q.contains('patron') ||
+        q.contains('sueño') ||
+        q.contains('sueno') ||
+        q.contains('weather') ||
+        q.contains('clima')) {
       return patternNotes(
         symptoms: symptoms,
         sleep: sleep,
@@ -792,3 +805,46 @@ class ZaraAssistant {
     return notes;
   }
 }
+
+/// Monetization-ready scaffolding (plan §11, 2026-12-16):
+/// free-core boundaries hard-coded, no public pricing copy.
+/// Edit/delete/export/history/report/CSV are NEVER paywalled.
+const List<String> kNeverPaywall = [
+  'edit',
+  'delete',
+  'export',
+  'history',
+  'doctor_report',
+  'csv',
+  'logging',
+  'voice',
+];
+
+/// Sponsored-access flag: dormant until a sponsor program
+/// exists. When on, entitlement grants without payment and
+/// the UI must say so plainly.
+const bool kSponsoredAccessEnabled = false;
+
+/// Privacy-safe funnel: aggregate local counters only, no
+/// tracking SDKs, no network, disclosed in Privacy. Keys are
+/// settings rows 'funnel_event'.
+const List<String> kFunnelEvents = [
+  'zara_ask',
+  'csv_export',
+  'caregiver_share',
+  'referral_share',
+  'sleep_log',
+  'flare_start',
+];
+
+/// Condition-pack custom-tracker presets: one tap seeds the
+/// trackers a pack commonly needs; user can delete any.
+const Map<String, List<(String, String)>> kPackTrackerPresets = {
+  'celiac': [('Gluten exposure', 'times'), ('Bloating', '/10')],
+  'pots': [('Standing heart rate', 'bpm'), ('Dizziness', '/10')],
+  'mcas': [('Reaction', '/10'), ('Histamine load', '/10')],
+  'heds': [('Joint pain', '/10'), ('Subluxations', 'times')],
+  'cvid': [('Infection symptoms', '/10'), ('Infusion day', 'yes/no')],
+  'long_covid': [('Brain fog', '/10'), ('PEM crash', '/10')],
+  'yao': [('Fever', 'C'), ('Rash', '/10')],
+};

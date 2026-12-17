@@ -130,7 +130,7 @@ void main() {
       final version = await db
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.data.values.first, 15);
+      expect(version.data.values.first, 16);
 
       final symptoms = await db.select(db.symptomLogs).get();
       expect(symptoms, hasLength(1));
@@ -235,7 +235,7 @@ void main() {
     }
   }
 
-  test('v12 store upgrades to v15 with its data intact', () async {
+  test('v12 store upgrades to v16 with its data intact', () async {
     await buildV12Store(file);
 
     // Open through the app: the migration chain must run.
@@ -244,7 +244,7 @@ void main() {
       final version = await db
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.data.values.first, 15);
+      expect(version.data.values.first, 16);
 
       final symptoms = await db.select(db.symptomLogs).get();
       expect(symptoms, hasLength(1));
@@ -317,7 +317,7 @@ void main() {
         final version = await db
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.data.values.first, 15);
+        expect(version.data.values.first, 16);
 
         final symptoms = await db.select(db.symptomLogs).get();
         expect(symptoms, hasLength(1));

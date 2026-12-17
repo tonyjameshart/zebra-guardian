@@ -6,7 +6,7 @@ library;
 
 import 'package:drift/drift.dart';
 
-import '../../core/database/app_database.dart';
+import '../../core/database/app_database.dart' hide CustomTrackerLog;
 import '../../core/ids.dart';
 import 'companion_models.dart';
 
@@ -106,9 +106,8 @@ class CompanionRepository {
 
   /// Deleting a tracker keeps its logs (name snapshot on each
   /// row) so exports/history never lose the user's data.
-  Future<void> deleteTracker(String id) => (_db.delete(
-    _db.customTrackerRows,
-  )..where((t) => t.id.equals(id))).go();
+  Future<void> deleteTracker(String id) =>
+      (_db.delete(_db.customTrackerRows)..where((t) => t.id.equals(id))).go();
 
   Future<CustomTrackerLog> logCustom({
     required CustomTracker tracker,

@@ -6,6 +6,8 @@ import 'package:drift/drift.dart';
 import '../../features/billing/entitlement.dart';
 import '../../features/care/appointment.dart';
 import '../../features/care/care_team.dart';
+import '../../features/companion/companion_models.dart';
+import '../../features/companion/companion_repository.dart';
 import '../../features/medications/medication_schedule.dart';
 import '../../features/pantry/pantry.dart';
 import '../../features/recipes/recipe.dart';
@@ -20,9 +22,7 @@ import '../patterns/digest.dart';
 import '../patterns/pattern_detector.dart';
 import '../patterns/streak.dart';
 import '../time_utils.dart';
-import 'app_database.dart';
-import '../../features/companion/companion_models.dart';
-import '../../features/companion/companion_repository.dart';
+import 'app_database.dart' hide CustomTrackerLog;
 import 'document_repository.dart';
 import 'episode_repository.dart';
 import 'watch_combiner.dart';
@@ -185,11 +185,7 @@ class LogRepository {
     if (changes.isEmpty && note.trim().isEmpty) return existing;
     return [
       ...existing,
-      LogCorrection(
-        at: DateTime.now(),
-        changes: changes,
-        note: note.trim(),
-      ),
+      LogCorrection(at: DateTime.now(), changes: changes, note: note.trim()),
     ];
   }
 
@@ -282,19 +278,20 @@ class LogRepository {
             ]),
       correctionNote,
     );
-    await (_db.update(_db.symptomLogs)..where((t) => t.id.equals(entry.id)))
-        .write(
-          SymptomLogsCompanion(
-            symptom: Value(entry.symptom),
-            severity: Value(entry.severity),
-            notes: Value(entry.notes),
-            corrections: Value(encodeCorrections(corrections)),
-            bodySite: Value(entry.bodySite),
-            startedAt: Value(entry.startedAt),
-            endedAt: Value(entry.endedAt),
-            timestamp: Value(entry.timestamp),
-          ),
-        );
+    await (_db.update(
+      _db.symptomLogs,
+    )..where((t) => t.id.equals(entry.id))).write(
+      SymptomLogsCompanion(
+        symptom: Value(entry.symptom),
+        severity: Value(entry.severity),
+        notes: Value(entry.notes),
+        corrections: Value(encodeCorrections(corrections)),
+        bodySite: Value(entry.bodySite),
+        startedAt: Value(entry.startedAt),
+        endedAt: Value(entry.endedAt),
+        timestamp: Value(entry.timestamp),
+      ),
+    );
     return SymptomEntry(
       id: entry.id,
       timestamp: entry.timestamp,
@@ -398,17 +395,16 @@ class LogRepository {
             ]),
       correctionNote,
     );
-    await (_db.update(_db.mealLogs)..where((t) => t.id.equals(entry.id)))
-        .write(
-          MealLogsCompanion(
-            mealType: Value(entry.mealType),
-            foods: Value(jsonEncode(entry.foods)),
-            glutenFree: Value(entry.glutenFree),
-            ateOut: Value(entry.ateOut),
-            notes: Value(entry.notes),
-            corrections: Value(encodeCorrections(corrections)),
-          ),
-        );
+    await (_db.update(_db.mealLogs)..where((t) => t.id.equals(entry.id))).write(
+      MealLogsCompanion(
+        mealType: Value(entry.mealType),
+        foods: Value(jsonEncode(entry.foods)),
+        glutenFree: Value(entry.glutenFree),
+        ateOut: Value(entry.ateOut),
+        notes: Value(entry.notes),
+        corrections: Value(encodeCorrections(corrections)),
+      ),
+    );
     return MealEntry(
       id: entry.id,
       timestamp: entry.timestamp,
@@ -555,16 +551,17 @@ class LogRepository {
             ]),
       correctionNote,
     );
-    await (_db.update(_db.medicationLogs)..where((t) => t.id.equals(entry.id)))
-        .write(
-          MedicationLogsCompanion(
-            name: Value(entry.name),
-            dose: Value(entry.dose),
-            status: Value(entry.status),
-            notes: Value(entry.notes),
-            corrections: Value(encodeCorrections(corrections)),
-          ),
-        );
+    await (_db.update(
+      _db.medicationLogs,
+    )..where((t) => t.id.equals(entry.id))).write(
+      MedicationLogsCompanion(
+        name: Value(entry.name),
+        dose: Value(entry.dose),
+        status: Value(entry.status),
+        notes: Value(entry.notes),
+        corrections: Value(encodeCorrections(corrections)),
+      ),
+    );
     return MedicationEntry(
       id: entry.id,
       timestamp: entry.timestamp,
@@ -650,17 +647,18 @@ class LogRepository {
             ]),
       correctionNote,
     );
-    await (_db.update(_db.vitalLogs)..where((t) => t.id.equals(entry.id)))
-        .write(
-          VitalLogsCompanion(
-            position: Value(entry.position),
-            heartRate: Value(entry.heartRate),
-            systolic: Value(entry.systolic),
-            diastolic: Value(entry.diastolic),
-            notes: Value(entry.notes),
-            corrections: Value(encodeCorrections(corrections)),
-          ),
-        );
+    await (_db.update(
+      _db.vitalLogs,
+    )..where((t) => t.id.equals(entry.id))).write(
+      VitalLogsCompanion(
+        position: Value(entry.position),
+        heartRate: Value(entry.heartRate),
+        systolic: Value(entry.systolic),
+        diastolic: Value(entry.diastolic),
+        notes: Value(entry.notes),
+        corrections: Value(encodeCorrections(corrections)),
+      ),
+    );
     return VitalsEntry(
       id: entry.id,
       timestamp: entry.timestamp,
@@ -755,13 +753,12 @@ class LogRepository {
           : _diff([('level', '${old.level}', '${entry.level}')]),
       correctionNote,
     );
-    await (_db.update(_db.painLogs)..where((t) => t.id.equals(entry.id)))
-        .write(
-          PainLogsCompanion(
-            level: Value(entry.level),
-            corrections: Value(encodeCorrections(corrections)),
-          ),
-        );
+    await (_db.update(_db.painLogs)..where((t) => t.id.equals(entry.id))).write(
+      PainLogsCompanion(
+        level: Value(entry.level),
+        corrections: Value(encodeCorrections(corrections)),
+      ),
+    );
     return PainEntry(
       id: entry.id,
       timestamp: entry.timestamp,
@@ -777,11 +774,11 @@ class LogRepository {
       (rows) => rows
           .map(
             (r) => PainEntry(
-            id: r.id,
-            timestamp: r.timestamp,
-            level: r.level,
-            corrections: decodeCorrections(r.corrections),
-          ),
+              id: r.id,
+              timestamp: r.timestamp,
+              level: r.level,
+              corrections: decodeCorrections(r.corrections),
+            ),
           )
           .toList(),
     );
@@ -860,14 +857,15 @@ class LogRepository {
             ]),
       correctionNote,
     );
-    await (_db.update(_db.bristolLogs)..where((t) => t.id.equals(entry.id)))
-        .write(
-          BristolLogsCompanion(
-            type: Value(entry.type),
-            color: Value(entry.color),
-            corrections: Value(encodeCorrections(corrections)),
-          ),
-        );
+    await (_db.update(
+      _db.bristolLogs,
+    )..where((t) => t.id.equals(entry.id))).write(
+      BristolLogsCompanion(
+        type: Value(entry.type),
+        color: Value(entry.color),
+        corrections: Value(encodeCorrections(corrections)),
+      ),
+    );
     return BristolEntry(
       id: entry.id,
       timestamp: entry.timestamp,
@@ -1662,8 +1660,7 @@ class LogRepository {
         for (final e in await companionRepository.energyEntries()) e.toJson(),
       ],
       'weather': [
-        for (final e in await companionRepository.weatherEntries())
-          e.toJson(),
+        for (final e in await companionRepository.weatherEntries()) e.toJson(),
       ],
     };
   }

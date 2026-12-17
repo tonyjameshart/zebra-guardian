@@ -138,6 +138,7 @@ class _CompanionPageState extends State<CompanionPage> {
   }
 
   Future<void> _askZara(String q) async {
+    await _funnel('zara_ask');
     final symptoms = await _repo.symptoms();
     if (!mounted) return;
     setState(() {
@@ -207,8 +208,7 @@ class _CompanionPageState extends State<CompanionPage> {
         glanceSleep == null
             ? _t('Not logged', 'Sin registrar')
             : '${glanceSleep.hours.toStringAsFixed(1)} h · ${_ago(glanceSleep.endedAt)}',
-        glanceSleep != null &&
-            now.difference(glanceSleep.endedAt).inHours < 24,
+        glanceSleep != null && now.difference(glanceSleep.endedAt).inHours < 24,
       ),
       (
         Icons.battery_charging_full,
@@ -320,7 +320,14 @@ class _CompanionPageState extends State<CompanionPage> {
     }
   }
 
+  Future<void> _funnel(String event) async {
+    final key = 'funnel_$event';
+    final current = int.tryParse(await _repo.getSetting(key) ?? '') ?? 0;
+    await _repo.setSetting(key, '${current + 1}');
+  }
+
   Future<void> _shareCsv() async {
+    await _funnel('csv_export');
     final csv = buildLogsCsv(
       symptoms: await _repo.symptoms(),
       sleep: _sleep,
@@ -338,6 +345,29 @@ class _CompanionPageState extends State<CompanionPage> {
         subject: _t('Zebra Guardian logs (CSV)', 'Registros Zebra Guardian'),
       ),
     );
+    // Review prompt after the report payoff, once, dismissible.
+    if (!mounted) return;
+    if (await _repo.getSetting('review_prompt_shown') == 'true') return;
+    await _repo.setSetting('review_prompt_shown', 'true');
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_t('Did that help?', '¿Te ayudó?')),
+        content: Text(
+          _t(
+            'A store review helps other zebras find Zebra Guardian.',
+            'Una reseña ayuda a otras cebras a encontrar Zebra Guardian.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(_t('Not now', 'Ahora no')),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _importHealth() async {
@@ -349,7 +379,8 @@ class _CompanionPageState extends State<CompanionPage> {
     var imported = 0;
     for (final r in rows) {
       if (r.kind == 'sleep') {
-        final end = r.end ?? r.start.add(Duration(minutes: (r.value * 60).round()));
+        final end =
+            r.end ?? r.start.add(Duration(minutes: (r.value * 60).round()));
         await _repo.companionRepository.logSleep(
           startedAt: r.start,
           endedAt: end,
@@ -409,7 +440,10 @@ class _CompanionPageState extends State<CompanionPage> {
                         _t('What changed?', '¿Qué cambió?'),
                         _t('Any patterns?', '¿Algún patrón?'),
                       ])
-                        ActionChip(label: Text(q), onPressed: () => _askZara(q)),
+                        ActionChip(
+                          label: Text(q),
+                          onPressed: () => _askZara(q),
+                        ),
                     ],
                   ),
                   VoiceTextField(
@@ -457,8 +491,7 @@ class _CompanionPageState extends State<CompanionPage> {
                         ChoiceChip(
                           label: Text('$i'),
                           selected: _sleepQuality == i,
-                          onSelected: (_) =>
-                              setState(() => _sleepQuality = i),
+                          onSelected: (_) => setState(() => _sleepQuality = i),
                         ),
                     ],
                   ),
@@ -495,65 +528,68 @@ class _CompanionPageState extends State<CompanionPage> {
                     ),
                 ]),
                 const SizedBox(height: 12),
-                _section(_t('Spoon budget', 'Presupuesto de cucharas'),
-                    Icons.battery_charging_full, [
-                  Text(
-                    '${_t('Daily budget', 'Presupuesto diario')}: '
-                    '${_spoonBudget.toStringAsFixed(0)}',
-                  ),
-                  Slider(
-                    value: _spoonBudget,
-                    min: 4,
-                    max: 24,
-                    divisions: 20,
-                    onChanged: (v) async {
-                      setState(() => _spoonBudget = v);
-                      await _repo.setSetting('spoon_budget', '$v');
-                    },
-                  ),
-                  TextField(
-                    controller: _activity,
-                    decoration: InputDecoration(
-                      labelText: _t('Activity', 'Actividad'),
+                _section(
+                  _t('Spoon budget', 'Presupuesto de cucharas'),
+                  Icons.battery_charging_full,
+                  [
+                    Text(
+                      '${_t('Daily budget', 'Presupuesto diario')}: '
+                      '${_spoonBudget.toStringAsFixed(0)}',
                     ),
-                  ),
-                  Text(
-                    '${_t('Spoons', 'Cucharas')}: ${_spoons.toStringAsFixed(1)}',
-                  ),
-                  Slider(
-                    value: _spoons,
-                    min: 0.5,
-                    max: 8,
-                    divisions: 15,
-                    onChanged: (v) => setState(() => _spoons = v),
-                  ),
-                  FilledButton(
-                    onPressed: () async {
-                      if (_activity.text.trim().isEmpty) return;
-                      await _repo.companionRepository.logEnergy(
-                        activity: _activity.text,
-                        spoons: _spoons,
-                      );
-                      _activity.clear();
-                      await _load();
-                    },
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 56),
+                    Slider(
+                      value: _spoonBudget,
+                      min: 4,
+                      max: 24,
+                      divisions: 20,
+                      onChanged: (v) async {
+                        setState(() => _spoonBudget = v);
+                        await _repo.setSetting('spoon_budget', '$v');
+                      },
                     ),
-                    child: Text(_t('Spend spoons', 'Gastar cucharas')),
-                  ),
-                  for (final e in _energy.take(5))
-                    ListTile(
-                      title: Text('${e.activity} · ${e.spoons}'),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () async {
-                          await _repo.companionRepository.deleteEnergy(e.id);
-                          await _load();
-                        },
+                    TextField(
+                      controller: _activity,
+                      decoration: InputDecoration(
+                        labelText: _t('Activity', 'Actividad'),
                       ),
                     ),
-                ]),
+                    Text(
+                      '${_t('Spoons', 'Cucharas')}: ${_spoons.toStringAsFixed(1)}',
+                    ),
+                    Slider(
+                      value: _spoons,
+                      min: 0.5,
+                      max: 8,
+                      divisions: 15,
+                      onChanged: (v) => setState(() => _spoons = v),
+                    ),
+                    FilledButton(
+                      onPressed: () async {
+                        if (_activity.text.trim().isEmpty) return;
+                        await _repo.companionRepository.logEnergy(
+                          activity: _activity.text,
+                          spoons: _spoons,
+                        );
+                        _activity.clear();
+                        await _load();
+                      },
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 56),
+                      ),
+                      child: Text(_t('Spend spoons', 'Gastar cucharas')),
+                    ),
+                    for (final e in _energy.take(5))
+                      ListTile(
+                        title: Text('${e.activity} · ${e.spoons}'),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () async {
+                            await _repo.companionRepository.deleteEnergy(e.id);
+                            await _load();
+                          },
+                        ),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 _section(_t('Flare', 'Brote'), Icons.local_fire_department, [
                   if (openFlare != null)
@@ -659,203 +695,237 @@ class _CompanionPageState extends State<CompanionPage> {
                     ),
                 ]),
                 const SizedBox(height: 12),
-                _section(_t('Custom trackers', 'Registros personalizados'),
-                    Icons.tune, [
-                  TextField(
-                    controller: _trackerName,
-                    decoration: InputDecoration(
-                      labelText: _t('Name', 'Nombre'),
-                    ),
-                  ),
-                  TextField(
-                    controller: _trackerUnit,
-                    decoration: InputDecoration(
-                      labelText: _t('Unit (optional)', 'Unidad (opcional)'),
-                    ),
-                  ),
-                  FilledButton(
-                    onPressed: () async {
-                      if (_trackerName.text.trim().isEmpty) return;
-                      await _repo.companionRepository.addTracker(
-                        name: _trackerName.text,
-                        unit: _trackerUnit.text,
-                      );
-                      _trackerName.clear();
-                      _trackerUnit.clear();
-                      await _load();
-                    },
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 56),
-                    ),
-                    child: Text(_t('Add tracker', 'Añadir registro')),
-                  ),
-                  for (final tracker in _trackers)
-                    ListTile(
-                      title: Text(
-                        '${tracker.name}${tracker.unit.isEmpty ? '' : ' (${tracker.unit})'}',
-                      ),
-                      subtitle: Text(
-                        _customLogs
-                                    .where((l) => l.trackerId == tracker.id)
-                                    .isEmpty
-                                ? _t('No entries', 'Sin entradas')
-                                : '${_customLogs.where((l) => l.trackerId == tracker.id).first.value}',
-                      ),
-                      trailing: Wrap(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.add),
-                            onPressed: () async {
-                              await _repo.companionRepository.logCustom(
-                                tracker: tracker,
-                                value: 1,
-                              );
-                              await _load();
-                            },
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () async {
-                              await _repo.companionRepository.deleteTracker(
-                                tracker.id,
-                              );
-                              await _load();
-                            },
-                          ),
-                        ],
+                _section(
+                  _t('Custom trackers', 'Registros personalizados'),
+                  Icons.tune,
+                  [
+                    TextField(
+                      controller: _trackerName,
+                      decoration: InputDecoration(
+                        labelText: _t('Name', 'Nombre'),
                       ),
                     ),
-                ]),
-                const SizedBox(height: 12),
-                _section(_t('Medication reminders', 'Recordatorios'),
-                    Icons.medication, [
-                  if (_due.isEmpty)
-                    Text(_t('No doses scheduled today.', 'Sin dosis hoy.')),
-                  for (final d in _due)
-                    ListTile(
-                      title: Text(d.label),
-                      subtitle: Text(
-                        '${d.scheduledAt.hour}:${d.scheduledAt.minute.toString().padLeft(2, '0')}'
-                        '${_snoozes.containsKey(_snoozeKey(d)) ? ' · ${_t('snoozed until', 'pospuesto hasta')} ${_snoozes[_snoozeKey(d)]}' : ''}',
+                    TextField(
+                      controller: _trackerUnit,
+                      decoration: InputDecoration(
+                        labelText: _t('Unit (optional)', 'Unidad (opcional)'),
                       ),
-                      trailing: d.state == DoseState.due
-                          ? TextButton(
-                              onPressed: () async {
-                                final until = DateTime.now().add(
-                                  const Duration(minutes: 30),
-                                );
-                                await _repo.setSetting(
-                                  _snoozeKey(d),
-                                  '${until.hour}:${until.minute.toString().padLeft(2, '0')}',
-                                );
-                                await _load();
-                              },
-                              child: Text(_t('Snooze 30m', 'Posponer 30m')),
-                            )
-                          : null,
                     ),
-                ]),
-                const SizedBox(height: 12),
-                _section(_t('Share & export', 'Compartir y exportar'),
-                    Icons.share, [
-                  Text(
-                    _t(
-                      'Your data is never hostage: export, edit, and '
-                          'delete are always available.',
-                      'Tus datos nunca son rehenes: exportar, editar y '
-                          'borrar siempre están disponibles.',
+                    FilledButton(
+                      onPressed: () async {
+                        if (_trackerName.text.trim().isEmpty) return;
+                        await _repo.companionRepository.addTracker(
+                          name: _trackerName.text,
+                          unit: _trackerUnit.text,
+                        );
+                        _trackerName.clear();
+                        _trackerUnit.clear();
+                        await _load();
+                      },
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 56),
+                      ),
+                      child: Text(_t('Add tracker', 'Añadir registro')),
                     ),
-                  ),
-                  FilledButton(
-                    onPressed: _shareCsv,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 56),
-                    ),
-                    child: Text(_t('Export CSV', 'Exportar CSV')),
-                  ),
-                  SwitchListTile(
-                    title: Text(_t('Symptoms', 'Síntomas')),
-                    value: _shareSymptoms,
-                    onChanged: (v) => setState(() => _shareSymptoms = v),
-                  ),
-                  SwitchListTile(
-                    title: Text(_t('Sleep', 'Sueño')),
-                    value: _shareSleep,
-                    onChanged: (v) => setState(() => _shareSleep = v),
-                  ),
-                  SwitchListTile(
-                    title: Text(_t('Spoons', 'Cucharas')),
-                    value: _shareEnergy,
-                    onChanged: (v) => setState(() => _shareEnergy = v),
-                  ),
-                  SwitchListTile(
-                    title: Text(_t('Flares', 'Brotes')),
-                    value: _shareFlares,
-                    onChanged: (v) => setState(() => _shareFlares = v),
-                  ),
-                  FilledButton(
-                    onPressed: () async {
-                      final text = buildCaregiverSummary(
-                        spanish: _es,
-                        includeSymptoms: _shareSymptoms,
-                        includeSleep: _shareSleep,
-                        includeEnergy: _shareEnergy,
-                        includeFlares: _shareFlares,
-                        symptoms: await _repo.symptoms(),
-                        sleep: _sleep,
-                        energy: _energy,
-                        flares: _flares,
-                        now: DateTime.now(),
-                      );
-                      await SharePlus.instance.share(ShareParams(text: text));
-                    },
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 56),
-                    ),
-                    child: Text(
-                      _t('Share caregiver summary', 'Compartir resumen'),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => SharePlus.instance.share(
-                      ShareParams(
-                        text: _t(
-                          'Zebra Guardian helps me track chronic illness '
-                              'by voice, on my phone: https://zebraguardian.app',
-                          'Zebra Guardian me ayuda a registrar mi enfermedad '
-                              'crónica por voz, en mi teléfono: https://zebraguardian.app',
+                    TextButton(
+                      onPressed: () async {
+                        final presets =
+                            kPackTrackerPresets[_packId] ??
+                            kPackTrackerPresets['celiac']!;
+                        for (final (name, unit) in presets) {
+                          if (_trackers.any((t) => t.name == name)) continue;
+                          await _repo.companionRepository.addTracker(
+                            name: name,
+                            unit: unit,
+                          );
+                        }
+                        await _load();
+                      },
+                      child: Text(
+                        _t(
+                          'Add my condition presets',
+                          'Añadir preajustes de mi condición',
                         ),
                       ),
                     ),
-                    child: Text(_t('Invite someone', 'Invitar a alguien')),
-                  ),
-                ]),
+                    for (final tracker in _trackers)
+                      ListTile(
+                        title: Text(
+                          '${tracker.name}${tracker.unit.isEmpty ? '' : ' (${tracker.unit})'}',
+                        ),
+                        subtitle: Text(
+                          _customLogs
+                                  .where((l) => l.trackerId == tracker.id)
+                                  .isEmpty
+                              ? _t('No entries', 'Sin entradas')
+                              : '${_customLogs.where((l) => l.trackerId == tracker.id).first.value}',
+                        ),
+                        trailing: Wrap(
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.add),
+                              onPressed: () async {
+                                await _repo.companionRepository.logCustom(
+                                  tracker: tracker,
+                                  value: 1,
+                                );
+                                await _load();
+                              },
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () async {
+                                await _repo.companionRepository.deleteTracker(
+                                  tracker.id,
+                                );
+                                await _load();
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 12),
-                _section(_t('Health Connect import', 'Importar Health Connect'),
-                    Icons.watch, [
-                  Text(
-                    _t(
-                      'Paste a Health Connect / wearable export '
-                          '(JSON or CSV). Rows import only when you tap.',
-                      'Pega una exportación de Health Connect '
-                          '(JSON o CSV). Solo se importa al tocar.',
+                _section(
+                  _t('Medication reminders', 'Recordatorios'),
+                  Icons.medication,
+                  [
+                    if (_due.isEmpty)
+                      Text(_t('No doses scheduled today.', 'Sin dosis hoy.')),
+                    for (final d in _due)
+                      ListTile(
+                        title: Text(d.label),
+                        subtitle: Text(
+                          '${d.scheduledAt.hour}:${d.scheduledAt.minute.toString().padLeft(2, '0')}'
+                          '${_snoozes.containsKey(_snoozeKey(d)) ? ' · ${_t('snoozed until', 'pospuesto hasta')} ${_snoozes[_snoozeKey(d)]}' : ''}',
+                        ),
+                        trailing: d.state == DoseState.due
+                            ? TextButton(
+                                onPressed: () async {
+                                  final until = DateTime.now().add(
+                                    const Duration(minutes: 30),
+                                  );
+                                  await _repo.setSetting(
+                                    _snoozeKey(d),
+                                    '${until.hour}:${until.minute.toString().padLeft(2, '0')}',
+                                  );
+                                  await _load();
+                                },
+                                child: Text(_t('Snooze 30m', 'Posponer 30m')),
+                              )
+                            : null,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _section(
+                  _t('Share & export', 'Compartir y exportar'),
+                  Icons.share,
+                  [
+                    Text(
+                      _t(
+                        'Your data is never hostage: export, edit, and '
+                            'delete are always available.',
+                        'Tus datos nunca son rehenes: exportar, editar y '
+                            'borrar siempre están disponibles.',
+                      ),
                     ),
-                  ),
-                  TextField(
-                    controller: _importText,
-                    maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: '[{"kind":"sleep","start":"...","end":"..."}]',
+                    FilledButton(
+                      onPressed: _shareCsv,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 56),
+                      ),
+                      child: Text(_t('Export CSV', 'Exportar CSV')),
                     ),
-                  ),
-                  FilledButton(
-                    onPressed: _importHealth,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 56),
+                    SwitchListTile(
+                      title: Text(_t('Symptoms', 'Síntomas')),
+                      value: _shareSymptoms,
+                      onChanged: (v) => setState(() => _shareSymptoms = v),
                     ),
-                    child: Text(_t('Import', 'Importar')),
-                  ),
-                ]),
+                    SwitchListTile(
+                      title: Text(_t('Sleep', 'Sueño')),
+                      value: _shareSleep,
+                      onChanged: (v) => setState(() => _shareSleep = v),
+                    ),
+                    SwitchListTile(
+                      title: Text(_t('Spoons', 'Cucharas')),
+                      value: _shareEnergy,
+                      onChanged: (v) => setState(() => _shareEnergy = v),
+                    ),
+                    SwitchListTile(
+                      title: Text(_t('Flares', 'Brotes')),
+                      value: _shareFlares,
+                      onChanged: (v) => setState(() => _shareFlares = v),
+                    ),
+                    FilledButton(
+                      onPressed: () async {
+                        final text = buildCaregiverSummary(
+                          spanish: _es,
+                          includeSymptoms: _shareSymptoms,
+                          includeSleep: _shareSleep,
+                          includeEnergy: _shareEnergy,
+                          includeFlares: _shareFlares,
+                          symptoms: await _repo.symptoms(),
+                          sleep: _sleep,
+                          energy: _energy,
+                          flares: _flares,
+                          now: DateTime.now(),
+                        );
+                        await SharePlus.instance.share(ShareParams(text: text));
+                      },
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 56),
+                      ),
+                      child: Text(
+                        _t('Share caregiver summary', 'Compartir resumen'),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => SharePlus.instance.share(
+                        ShareParams(
+                          text: _t(
+                            'Zebra Guardian helps me track chronic illness '
+                                'by voice, on my phone: https://zebraguardian.app',
+                            'Zebra Guardian me ayuda a registrar mi enfermedad '
+                                'crónica por voz, en mi teléfono: https://zebraguardian.app',
+                          ),
+                        ),
+                      ),
+                      child: Text(_t('Invite someone', 'Invitar a alguien')),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _section(
+                  _t('Health Connect import', 'Importar Health Connect'),
+                  Icons.watch,
+                  [
+                    Text(
+                      _t(
+                        'Paste a Health Connect / wearable export '
+                            '(JSON or CSV). Rows import only when you tap.',
+                        'Pega una exportación de Health Connect '
+                            '(JSON o CSV). Solo se importa al tocar.',
+                      ),
+                    ),
+                    TextField(
+                      controller: _importText,
+                      maxLines: 4,
+                      decoration: const InputDecoration(
+                        hintText:
+                            '[{"kind":"sleep","start":"...","end":"..."}]',
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: _importHealth,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 56),
+                      ),
+                      child: Text(_t('Import', 'Importar')),
+                    ),
+                  ],
+                ),
               ],
             ),
     );

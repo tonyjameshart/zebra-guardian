@@ -11,8 +11,8 @@ import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zara_alive.dart';
 import '../care/appointment.dart';
-import '../companion/companion_page.dart';
 import '../care/care_sections.dart';
+import '../companion/companion_page.dart';
 import '../demo/demo_config.dart';
 import '../medications/meds_log_page.dart';
 

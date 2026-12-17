@@ -123,10 +123,7 @@ void main() {
   });
 
   test('weather correlation needs paired days', () {
-    expect(
-      weatherCorrelation(weather: const [], symptoms: const []),
-      isNull,
-    );
+    expect(weatherCorrelation(weather: const [], symptoms: const []), isNull);
   });
 
   test('voice body site extraction EN/ES', () {

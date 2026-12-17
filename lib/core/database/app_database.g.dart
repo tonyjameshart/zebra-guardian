@@ -84,6 +84,40 @@ class $SymptomLogsTable extends SymptomLogs
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
+  static const VerificationMeta _bodySiteMeta = const VerificationMeta(
+    'bodySite',
+  );
+  @override
+  late final GeneratedColumn<String> bodySite = GeneratedColumn<String>(
+    'body_site',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -93,6 +127,9 @@ class $SymptomLogsTable extends SymptomLogs
     notes,
     photoId,
     corrections,
+    bodySite,
+    startedAt,
+    endedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -156,6 +193,24 @@ class $SymptomLogsTable extends SymptomLogs
         ),
       );
     }
+    if (data.containsKey('body_site')) {
+      context.handle(
+        _bodySiteMeta,
+        bodySite.isAcceptableOrUnknown(data['body_site']!, _bodySiteMeta),
+      );
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -193,6 +248,18 @@ class $SymptomLogsTable extends SymptomLogs
         DriftSqlType.string,
         data['${effectivePrefix}corrections'],
       )!,
+      bodySite: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body_site'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      ),
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      ),
     );
   }
 
@@ -217,6 +284,17 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
   /// LogCorrection, oldest first. The row itself always holds
   /// the corrected values; this is the visible what-changed note.
   final String corrections;
+
+  /// Body site (schema v16, v34): canonical key like 'head',
+  /// 'abdomen', 'joints'; empty when not recorded.
+  final String bodySite;
+
+  /// Symptom start/end (schema v16, v34): when the symptom
+  /// itself began/ended, distinct from [timestamp] (when it
+  /// was logged — backdating moves the log time, these carry
+  /// the episode span). Null when not recorded.
+  final DateTime? startedAt;
+  final DateTime? endedAt;
   const SymptomLog({
     required this.id,
     required this.timestamp,
@@ -225,6 +303,9 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
     required this.notes,
     this.photoId,
     required this.corrections,
+    required this.bodySite,
+    this.startedAt,
+    this.endedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -238,6 +319,13 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
       map['photo_id'] = Variable<String>(photoId);
     }
     map['corrections'] = Variable<String>(corrections);
+    map['body_site'] = Variable<String>(bodySite);
+    if (!nullToAbsent || startedAt != null) {
+      map['started_at'] = Variable<DateTime>(startedAt);
+    }
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<DateTime>(endedAt);
+    }
     return map;
   }
 
@@ -252,6 +340,13 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
           ? const Value.absent()
           : Value(photoId),
       corrections: Value(corrections),
+      bodySite: Value(bodySite),
+      startedAt: startedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startedAt),
+      endedAt: endedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedAt),
     );
   }
 
@@ -268,6 +363,9 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
       notes: serializer.fromJson<String>(json['notes']),
       photoId: serializer.fromJson<String?>(json['photoId']),
       corrections: serializer.fromJson<String>(json['corrections']),
+      bodySite: serializer.fromJson<String>(json['bodySite']),
+      startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
     );
   }
   @override
@@ -281,6 +379,9 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
       'notes': serializer.toJson<String>(notes),
       'photoId': serializer.toJson<String?>(photoId),
       'corrections': serializer.toJson<String>(corrections),
+      'bodySite': serializer.toJson<String>(bodySite),
+      'startedAt': serializer.toJson<DateTime?>(startedAt),
+      'endedAt': serializer.toJson<DateTime?>(endedAt),
     };
   }
 
@@ -292,6 +393,9 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
     String? notes,
     Value<String?> photoId = const Value.absent(),
     String? corrections,
+    String? bodySite,
+    Value<DateTime?> startedAt = const Value.absent(),
+    Value<DateTime?> endedAt = const Value.absent(),
   }) => SymptomLog(
     id: id ?? this.id,
     timestamp: timestamp ?? this.timestamp,
@@ -300,6 +404,9 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
     notes: notes ?? this.notes,
     photoId: photoId.present ? photoId.value : this.photoId,
     corrections: corrections ?? this.corrections,
+    bodySite: bodySite ?? this.bodySite,
+    startedAt: startedAt.present ? startedAt.value : this.startedAt,
+    endedAt: endedAt.present ? endedAt.value : this.endedAt,
   );
   SymptomLog copyWithCompanion(SymptomLogsCompanion data) {
     return SymptomLog(
@@ -312,6 +419,9 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
       corrections: data.corrections.present
           ? data.corrections.value
           : this.corrections,
+      bodySite: data.bodySite.present ? data.bodySite.value : this.bodySite,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
     );
   }
 
@@ -324,7 +434,10 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
           ..write('severity: $severity, ')
           ..write('notes: $notes, ')
           ..write('photoId: $photoId, ')
-          ..write('corrections: $corrections')
+          ..write('corrections: $corrections, ')
+          ..write('bodySite: $bodySite, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt')
           ..write(')'))
         .toString();
   }
@@ -338,6 +451,9 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
     notes,
     photoId,
     corrections,
+    bodySite,
+    startedAt,
+    endedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -349,7 +465,10 @@ class SymptomLog extends DataClass implements Insertable<SymptomLog> {
           other.severity == this.severity &&
           other.notes == this.notes &&
           other.photoId == this.photoId &&
-          other.corrections == this.corrections);
+          other.corrections == this.corrections &&
+          other.bodySite == this.bodySite &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt);
 }
 
 class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
@@ -360,6 +479,9 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
   final Value<String> notes;
   final Value<String?> photoId;
   final Value<String> corrections;
+  final Value<String> bodySite;
+  final Value<DateTime?> startedAt;
+  final Value<DateTime?> endedAt;
   final Value<int> rowid;
   const SymptomLogsCompanion({
     this.id = const Value.absent(),
@@ -369,6 +491,9 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     this.notes = const Value.absent(),
     this.photoId = const Value.absent(),
     this.corrections = const Value.absent(),
+    this.bodySite = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SymptomLogsCompanion.insert({
@@ -379,6 +504,9 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     this.notes = const Value.absent(),
     this.photoId = const Value.absent(),
     this.corrections = const Value.absent(),
+    this.bodySite = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        timestamp = Value(timestamp),
@@ -392,6 +520,9 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     Expression<String>? notes,
     Expression<String>? photoId,
     Expression<String>? corrections,
+    Expression<String>? bodySite,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -402,6 +533,9 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
       if (notes != null) 'notes': notes,
       if (photoId != null) 'photo_id': photoId,
       if (corrections != null) 'corrections': corrections,
+      if (bodySite != null) 'body_site': bodySite,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -414,6 +548,9 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     Value<String>? notes,
     Value<String?>? photoId,
     Value<String>? corrections,
+    Value<String>? bodySite,
+    Value<DateTime?>? startedAt,
+    Value<DateTime?>? endedAt,
     Value<int>? rowid,
   }) {
     return SymptomLogsCompanion(
@@ -424,6 +561,9 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
       notes: notes ?? this.notes,
       photoId: photoId ?? this.photoId,
       corrections: corrections ?? this.corrections,
+      bodySite: bodySite ?? this.bodySite,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -452,6 +592,15 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
     if (corrections.present) {
       map['corrections'] = Variable<String>(corrections.value);
     }
+    if (bodySite.present) {
+      map['body_site'] = Variable<String>(bodySite.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -468,6 +617,9 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLog> {
           ..write('notes: $notes, ')
           ..write('photoId: $photoId, ')
           ..write('corrections: $corrections, ')
+          ..write('bodySite: $bodySite, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6847,6 +6999,41 @@ class $FlareEpisodeRowsTable extends FlareEpisodeRows
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _severityMeta = const VerificationMeta(
+    'severity',
+  );
+  @override
+  late final GeneratedColumn<int> severity = GeneratedColumn<int>(
+    'severity',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _triggersMeta = const VerificationMeta(
+    'triggers',
+  );
+  @override
+  late final GeneratedColumn<String> triggers = GeneratedColumn<String>(
+    'triggers',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _whatHelpedMeta = const VerificationMeta(
+    'whatHelped',
+  );
+  @override
+  late final GeneratedColumn<String> whatHelped = GeneratedColumn<String>(
+    'what_helped',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -6858,6 +7045,9 @@ class $FlareEpisodeRowsTable extends FlareEpisodeRows
     notes,
     createdAt,
     updatedAt,
+    severity,
+    triggers,
+    whatHelped,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6930,6 +7120,24 @@ class $FlareEpisodeRowsTable extends FlareEpisodeRows
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('severity')) {
+      context.handle(
+        _severityMeta,
+        severity.isAcceptableOrUnknown(data['severity']!, _severityMeta),
+      );
+    }
+    if (data.containsKey('triggers')) {
+      context.handle(
+        _triggersMeta,
+        triggers.isAcceptableOrUnknown(data['triggers']!, _triggersMeta),
+      );
+    }
+    if (data.containsKey('what_helped')) {
+      context.handle(
+        _whatHelpedMeta,
+        whatHelped.isAcceptableOrUnknown(data['what_helped']!, _whatHelpedMeta),
+      );
+    }
     return context;
   }
 
@@ -6975,6 +7183,18 @@ class $FlareEpisodeRowsTable extends FlareEpisodeRows
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      severity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}severity'],
+      ),
+      triggers: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}triggers'],
+      )!,
+      whatHelped: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}what_helped'],
+      )!,
     );
   }
 
@@ -6994,6 +7214,13 @@ class FlareEpisodeRow extends DataClass implements Insertable<FlareEpisodeRow> {
   final String notes;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Flare detail (schema v16, v34): peak severity 0-5
+  /// (null when not recorded), suspected triggers and what
+  /// helped, in the user's own words. Never dosing advice.
+  final int? severity;
+  final String triggers;
+  final String whatHelped;
   const FlareEpisodeRow({
     required this.id,
     required this.packId,
@@ -7004,6 +7231,9 @@ class FlareEpisodeRow extends DataClass implements Insertable<FlareEpisodeRow> {
     required this.notes,
     required this.createdAt,
     required this.updatedAt,
+    this.severity,
+    required this.triggers,
+    required this.whatHelped,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7019,6 +7249,11 @@ class FlareEpisodeRow extends DataClass implements Insertable<FlareEpisodeRow> {
     map['notes'] = Variable<String>(notes);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || severity != null) {
+      map['severity'] = Variable<int>(severity);
+    }
+    map['triggers'] = Variable<String>(triggers);
+    map['what_helped'] = Variable<String>(whatHelped);
     return map;
   }
 
@@ -7035,6 +7270,11 @@ class FlareEpisodeRow extends DataClass implements Insertable<FlareEpisodeRow> {
       notes: Value(notes),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      severity: severity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(severity),
+      triggers: Value(triggers),
+      whatHelped: Value(whatHelped),
     );
   }
 
@@ -7053,6 +7293,9 @@ class FlareEpisodeRow extends DataClass implements Insertable<FlareEpisodeRow> {
       notes: serializer.fromJson<String>(json['notes']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      severity: serializer.fromJson<int?>(json['severity']),
+      triggers: serializer.fromJson<String>(json['triggers']),
+      whatHelped: serializer.fromJson<String>(json['whatHelped']),
     );
   }
   @override
@@ -7068,6 +7311,9 @@ class FlareEpisodeRow extends DataClass implements Insertable<FlareEpisodeRow> {
       'notes': serializer.toJson<String>(notes),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'severity': serializer.toJson<int?>(severity),
+      'triggers': serializer.toJson<String>(triggers),
+      'whatHelped': serializer.toJson<String>(whatHelped),
     };
   }
 
@@ -7081,6 +7327,9 @@ class FlareEpisodeRow extends DataClass implements Insertable<FlareEpisodeRow> {
     String? notes,
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<int?> severity = const Value.absent(),
+    String? triggers,
+    String? whatHelped,
   }) => FlareEpisodeRow(
     id: id ?? this.id,
     packId: packId ?? this.packId,
@@ -7091,6 +7340,9 @@ class FlareEpisodeRow extends DataClass implements Insertable<FlareEpisodeRow> {
     notes: notes ?? this.notes,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    severity: severity.present ? severity.value : this.severity,
+    triggers: triggers ?? this.triggers,
+    whatHelped: whatHelped ?? this.whatHelped,
   );
   FlareEpisodeRow copyWithCompanion(FlareEpisodeRowsCompanion data) {
     return FlareEpisodeRow(
@@ -7103,6 +7355,11 @@ class FlareEpisodeRow extends DataClass implements Insertable<FlareEpisodeRow> {
       notes: data.notes.present ? data.notes.value : this.notes,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      severity: data.severity.present ? data.severity.value : this.severity,
+      triggers: data.triggers.present ? data.triggers.value : this.triggers,
+      whatHelped: data.whatHelped.present
+          ? data.whatHelped.value
+          : this.whatHelped,
     );
   }
 
@@ -7117,7 +7374,10 @@ class FlareEpisodeRow extends DataClass implements Insertable<FlareEpisodeRow> {
           ..write('origin: $origin, ')
           ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('severity: $severity, ')
+          ..write('triggers: $triggers, ')
+          ..write('whatHelped: $whatHelped')
           ..write(')'))
         .toString();
   }
@@ -7133,6 +7393,9 @@ class FlareEpisodeRow extends DataClass implements Insertable<FlareEpisodeRow> {
     notes,
     createdAt,
     updatedAt,
+    severity,
+    triggers,
+    whatHelped,
   );
   @override
   bool operator ==(Object other) =>
@@ -7146,7 +7409,10 @@ class FlareEpisodeRow extends DataClass implements Insertable<FlareEpisodeRow> {
           other.origin == this.origin &&
           other.notes == this.notes &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.severity == this.severity &&
+          other.triggers == this.triggers &&
+          other.whatHelped == this.whatHelped);
 }
 
 class FlareEpisodeRowsCompanion extends UpdateCompanion<FlareEpisodeRow> {
@@ -7159,6 +7425,9 @@ class FlareEpisodeRowsCompanion extends UpdateCompanion<FlareEpisodeRow> {
   final Value<String> notes;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<int?> severity;
+  final Value<String> triggers;
+  final Value<String> whatHelped;
   final Value<int> rowid;
   const FlareEpisodeRowsCompanion({
     this.id = const Value.absent(),
@@ -7170,6 +7439,9 @@ class FlareEpisodeRowsCompanion extends UpdateCompanion<FlareEpisodeRow> {
     this.notes = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.severity = const Value.absent(),
+    this.triggers = const Value.absent(),
+    this.whatHelped = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FlareEpisodeRowsCompanion.insert({
@@ -7182,6 +7454,9 @@ class FlareEpisodeRowsCompanion extends UpdateCompanion<FlareEpisodeRow> {
     this.notes = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.severity = const Value.absent(),
+    this.triggers = const Value.absent(),
+    this.whatHelped = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        startedAt = Value(startedAt),
@@ -7197,6 +7472,9 @@ class FlareEpisodeRowsCompanion extends UpdateCompanion<FlareEpisodeRow> {
     Expression<String>? notes,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<int>? severity,
+    Expression<String>? triggers,
+    Expression<String>? whatHelped,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -7209,6 +7487,9 @@ class FlareEpisodeRowsCompanion extends UpdateCompanion<FlareEpisodeRow> {
       if (notes != null) 'notes': notes,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (severity != null) 'severity': severity,
+      if (triggers != null) 'triggers': triggers,
+      if (whatHelped != null) 'what_helped': whatHelped,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -7223,6 +7504,9 @@ class FlareEpisodeRowsCompanion extends UpdateCompanion<FlareEpisodeRow> {
     Value<String>? notes,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<int?>? severity,
+    Value<String>? triggers,
+    Value<String>? whatHelped,
     Value<int>? rowid,
   }) {
     return FlareEpisodeRowsCompanion(
@@ -7235,6 +7519,9 @@ class FlareEpisodeRowsCompanion extends UpdateCompanion<FlareEpisodeRow> {
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      severity: severity ?? this.severity,
+      triggers: triggers ?? this.triggers,
+      whatHelped: whatHelped ?? this.whatHelped,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -7269,6 +7556,15 @@ class FlareEpisodeRowsCompanion extends UpdateCompanion<FlareEpisodeRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (severity.present) {
+      map['severity'] = Variable<int>(severity.value);
+    }
+    if (triggers.present) {
+      map['triggers'] = Variable<String>(triggers.value);
+    }
+    if (whatHelped.present) {
+      map['what_helped'] = Variable<String>(whatHelped.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -7287,6 +7583,9 @@ class FlareEpisodeRowsCompanion extends UpdateCompanion<FlareEpisodeRow> {
           ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('severity: $severity, ')
+          ..write('triggers: $triggers, ')
+          ..write('whatHelped: $whatHelped, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10328,6 +10627,2002 @@ class AppointmentRowsCompanion extends UpdateCompanion<AppointmentRow> {
   }
 }
 
+class $SleepLogsTable extends SleepLogs
+    with TableInfo<$SleepLogsTable, SleepLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SleepLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _qualityMeta = const VerificationMeta(
+    'quality',
+  );
+  @override
+  late final GeneratedColumn<int> quality = GeneratedColumn<int>(
+    'quality',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(3),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _correctionsMeta = const VerificationMeta(
+    'corrections',
+  );
+  @override
+  late final GeneratedColumn<String> corrections = GeneratedColumn<String>(
+    'corrections',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    startedAt,
+    endedAt,
+    quality,
+    notes,
+    corrections,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sleep_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SleepLog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endedAtMeta);
+    }
+    if (data.containsKey('quality')) {
+      context.handle(
+        _qualityMeta,
+        quality.isAcceptableOrUnknown(data['quality']!, _qualityMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('corrections')) {
+      context.handle(
+        _correctionsMeta,
+        corrections.isAcceptableOrUnknown(
+          data['corrections']!,
+          _correctionsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SleepLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SleepLog(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      )!,
+      quality: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quality'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      corrections: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}corrections'],
+      )!,
+    );
+  }
+
+  @override
+  $SleepLogsTable createAlias(String alias) {
+    return $SleepLogsTable(attachedDatabase, alias);
+  }
+}
+
+class SleepLog extends DataClass implements Insertable<SleepLog> {
+  final String id;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final int quality;
+  final String notes;
+  final String corrections;
+  const SleepLog({
+    required this.id,
+    required this.startedAt,
+    required this.endedAt,
+    required this.quality,
+    required this.notes,
+    required this.corrections,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    map['ended_at'] = Variable<DateTime>(endedAt);
+    map['quality'] = Variable<int>(quality);
+    map['notes'] = Variable<String>(notes);
+    map['corrections'] = Variable<String>(corrections);
+    return map;
+  }
+
+  SleepLogsCompanion toCompanion(bool nullToAbsent) {
+    return SleepLogsCompanion(
+      id: Value(id),
+      startedAt: Value(startedAt),
+      endedAt: Value(endedAt),
+      quality: Value(quality),
+      notes: Value(notes),
+      corrections: Value(corrections),
+    );
+  }
+
+  factory SleepLog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SleepLog(
+      id: serializer.fromJson<String>(json['id']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime>(json['endedAt']),
+      quality: serializer.fromJson<int>(json['quality']),
+      notes: serializer.fromJson<String>(json['notes']),
+      corrections: serializer.fromJson<String>(json['corrections']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'endedAt': serializer.toJson<DateTime>(endedAt),
+      'quality': serializer.toJson<int>(quality),
+      'notes': serializer.toJson<String>(notes),
+      'corrections': serializer.toJson<String>(corrections),
+    };
+  }
+
+  SleepLog copyWith({
+    String? id,
+    DateTime? startedAt,
+    DateTime? endedAt,
+    int? quality,
+    String? notes,
+    String? corrections,
+  }) => SleepLog(
+    id: id ?? this.id,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt ?? this.endedAt,
+    quality: quality ?? this.quality,
+    notes: notes ?? this.notes,
+    corrections: corrections ?? this.corrections,
+  );
+  SleepLog copyWithCompanion(SleepLogsCompanion data) {
+    return SleepLog(
+      id: data.id.present ? data.id.value : this.id,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      quality: data.quality.present ? data.quality.value : this.quality,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      corrections: data.corrections.present
+          ? data.corrections.value
+          : this.corrections,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SleepLog(')
+          ..write('id: $id, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('quality: $quality, ')
+          ..write('notes: $notes, ')
+          ..write('corrections: $corrections')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, startedAt, endedAt, quality, notes, corrections);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SleepLog &&
+          other.id == this.id &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.quality == this.quality &&
+          other.notes == this.notes &&
+          other.corrections == this.corrections);
+}
+
+class SleepLogsCompanion extends UpdateCompanion<SleepLog> {
+  final Value<String> id;
+  final Value<DateTime> startedAt;
+  final Value<DateTime> endedAt;
+  final Value<int> quality;
+  final Value<String> notes;
+  final Value<String> corrections;
+  final Value<int> rowid;
+  const SleepLogsCompanion({
+    this.id = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.quality = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.corrections = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SleepLogsCompanion.insert({
+    required String id,
+    required DateTime startedAt,
+    required DateTime endedAt,
+    this.quality = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.corrections = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       startedAt = Value(startedAt),
+       endedAt = Value(endedAt);
+  static Insertable<SleepLog> custom({
+    Expression<String>? id,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<int>? quality,
+    Expression<String>? notes,
+    Expression<String>? corrections,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (quality != null) 'quality': quality,
+      if (notes != null) 'notes': notes,
+      if (corrections != null) 'corrections': corrections,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SleepLogsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? startedAt,
+    Value<DateTime>? endedAt,
+    Value<int>? quality,
+    Value<String>? notes,
+    Value<String>? corrections,
+    Value<int>? rowid,
+  }) {
+    return SleepLogsCompanion(
+      id: id ?? this.id,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      quality: quality ?? this.quality,
+      notes: notes ?? this.notes,
+      corrections: corrections ?? this.corrections,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (quality.present) {
+      map['quality'] = Variable<int>(quality.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (corrections.present) {
+      map['corrections'] = Variable<String>(corrections.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SleepLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('quality: $quality, ')
+          ..write('notes: $notes, ')
+          ..write('corrections: $corrections, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CustomTrackerRowsTable extends CustomTrackerRows
+    with TableInfo<$CustomTrackerRowsTable, CustomTrackerRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CustomTrackerRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _maxValueMeta = const VerificationMeta(
+    'maxValue',
+  );
+  @override
+  late final GeneratedColumn<double> maxValue = GeneratedColumn<double>(
+    'max_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(10),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, unit, maxValue, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'custom_tracker_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CustomTrackerRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    }
+    if (data.containsKey('max_value')) {
+      context.handle(
+        _maxValueMeta,
+        maxValue.isAcceptableOrUnknown(data['max_value']!, _maxValueMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CustomTrackerRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CustomTrackerRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      maxValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}max_value'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CustomTrackerRowsTable createAlias(String alias) {
+    return $CustomTrackerRowsTable(attachedDatabase, alias);
+  }
+}
+
+class CustomTrackerRow extends DataClass
+    implements Insertable<CustomTrackerRow> {
+  final String id;
+  final String name;
+  final String unit;
+  final double maxValue;
+  final DateTime createdAt;
+  const CustomTrackerRow({
+    required this.id,
+    required this.name,
+    required this.unit,
+    required this.maxValue,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['unit'] = Variable<String>(unit);
+    map['max_value'] = Variable<double>(maxValue);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  CustomTrackerRowsCompanion toCompanion(bool nullToAbsent) {
+    return CustomTrackerRowsCompanion(
+      id: Value(id),
+      name: Value(name),
+      unit: Value(unit),
+      maxValue: Value(maxValue),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory CustomTrackerRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CustomTrackerRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      unit: serializer.fromJson<String>(json['unit']),
+      maxValue: serializer.fromJson<double>(json['maxValue']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'unit': serializer.toJson<String>(unit),
+      'maxValue': serializer.toJson<double>(maxValue),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  CustomTrackerRow copyWith({
+    String? id,
+    String? name,
+    String? unit,
+    double? maxValue,
+    DateTime? createdAt,
+  }) => CustomTrackerRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    unit: unit ?? this.unit,
+    maxValue: maxValue ?? this.maxValue,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  CustomTrackerRow copyWithCompanion(CustomTrackerRowsCompanion data) {
+    return CustomTrackerRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      maxValue: data.maxValue.present ? data.maxValue.value : this.maxValue,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomTrackerRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('unit: $unit, ')
+          ..write('maxValue: $maxValue, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, unit, maxValue, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CustomTrackerRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.unit == this.unit &&
+          other.maxValue == this.maxValue &&
+          other.createdAt == this.createdAt);
+}
+
+class CustomTrackerRowsCompanion extends UpdateCompanion<CustomTrackerRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> unit;
+  final Value<double> maxValue;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const CustomTrackerRowsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.maxValue = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CustomTrackerRowsCompanion.insert({
+    required String id,
+    required String name,
+    this.unit = const Value.absent(),
+    this.maxValue = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<CustomTrackerRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? unit,
+    Expression<double>? maxValue,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (unit != null) 'unit': unit,
+      if (maxValue != null) 'max_value': maxValue,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CustomTrackerRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? unit,
+    Value<double>? maxValue,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return CustomTrackerRowsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      unit: unit ?? this.unit,
+      maxValue: maxValue ?? this.maxValue,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (maxValue.present) {
+      map['max_value'] = Variable<double>(maxValue.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomTrackerRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('unit: $unit, ')
+          ..write('maxValue: $maxValue, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CustomTrackerLogsTable extends CustomTrackerLogs
+    with TableInfo<$CustomTrackerLogsTable, CustomTrackerLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CustomTrackerLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _trackerIdMeta = const VerificationMeta(
+    'trackerId',
+  );
+  @override
+  late final GeneratedColumn<String> trackerId = GeneratedColumn<String>(
+    'tracker_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _trackerNameMeta = const VerificationMeta(
+    'trackerName',
+  );
+  @override
+  late final GeneratedColumn<String> trackerName = GeneratedColumn<String>(
+    'tracker_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _timestampMeta = const VerificationMeta(
+    'timestamp',
+  );
+  @override
+  late final GeneratedColumn<DateTime> timestamp = GeneratedColumn<DateTime>(
+    'timestamp',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<double> value = GeneratedColumn<double>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    trackerId,
+    trackerName,
+    timestamp,
+    value,
+    notes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'custom_tracker_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CustomTrackerLog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('tracker_id')) {
+      context.handle(
+        _trackerIdMeta,
+        trackerId.isAcceptableOrUnknown(data['tracker_id']!, _trackerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_trackerIdMeta);
+    }
+    if (data.containsKey('tracker_name')) {
+      context.handle(
+        _trackerNameMeta,
+        trackerName.isAcceptableOrUnknown(
+          data['tracker_name']!,
+          _trackerNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('timestamp')) {
+      context.handle(
+        _timestampMeta,
+        timestamp.isAcceptableOrUnknown(data['timestamp']!, _timestampMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timestampMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CustomTrackerLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CustomTrackerLog(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      trackerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tracker_id'],
+      )!,
+      trackerName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tracker_name'],
+      )!,
+      timestamp: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}timestamp'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}value'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+    );
+  }
+
+  @override
+  $CustomTrackerLogsTable createAlias(String alias) {
+    return $CustomTrackerLogsTable(attachedDatabase, alias);
+  }
+}
+
+class CustomTrackerLog extends DataClass
+    implements Insertable<CustomTrackerLog> {
+  final String id;
+  final String trackerId;
+  final String trackerName;
+  final DateTime timestamp;
+  final double value;
+  final String notes;
+  const CustomTrackerLog({
+    required this.id,
+    required this.trackerId,
+    required this.trackerName,
+    required this.timestamp,
+    required this.value,
+    required this.notes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['tracker_id'] = Variable<String>(trackerId);
+    map['tracker_name'] = Variable<String>(trackerName);
+    map['timestamp'] = Variable<DateTime>(timestamp);
+    map['value'] = Variable<double>(value);
+    map['notes'] = Variable<String>(notes);
+    return map;
+  }
+
+  CustomTrackerLogsCompanion toCompanion(bool nullToAbsent) {
+    return CustomTrackerLogsCompanion(
+      id: Value(id),
+      trackerId: Value(trackerId),
+      trackerName: Value(trackerName),
+      timestamp: Value(timestamp),
+      value: Value(value),
+      notes: Value(notes),
+    );
+  }
+
+  factory CustomTrackerLog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CustomTrackerLog(
+      id: serializer.fromJson<String>(json['id']),
+      trackerId: serializer.fromJson<String>(json['trackerId']),
+      trackerName: serializer.fromJson<String>(json['trackerName']),
+      timestamp: serializer.fromJson<DateTime>(json['timestamp']),
+      value: serializer.fromJson<double>(json['value']),
+      notes: serializer.fromJson<String>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'trackerId': serializer.toJson<String>(trackerId),
+      'trackerName': serializer.toJson<String>(trackerName),
+      'timestamp': serializer.toJson<DateTime>(timestamp),
+      'value': serializer.toJson<double>(value),
+      'notes': serializer.toJson<String>(notes),
+    };
+  }
+
+  CustomTrackerLog copyWith({
+    String? id,
+    String? trackerId,
+    String? trackerName,
+    DateTime? timestamp,
+    double? value,
+    String? notes,
+  }) => CustomTrackerLog(
+    id: id ?? this.id,
+    trackerId: trackerId ?? this.trackerId,
+    trackerName: trackerName ?? this.trackerName,
+    timestamp: timestamp ?? this.timestamp,
+    value: value ?? this.value,
+    notes: notes ?? this.notes,
+  );
+  CustomTrackerLog copyWithCompanion(CustomTrackerLogsCompanion data) {
+    return CustomTrackerLog(
+      id: data.id.present ? data.id.value : this.id,
+      trackerId: data.trackerId.present ? data.trackerId.value : this.trackerId,
+      trackerName: data.trackerName.present
+          ? data.trackerName.value
+          : this.trackerName,
+      timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
+      value: data.value.present ? data.value.value : this.value,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomTrackerLog(')
+          ..write('id: $id, ')
+          ..write('trackerId: $trackerId, ')
+          ..write('trackerName: $trackerName, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('value: $value, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, trackerId, trackerName, timestamp, value, notes);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CustomTrackerLog &&
+          other.id == this.id &&
+          other.trackerId == this.trackerId &&
+          other.trackerName == this.trackerName &&
+          other.timestamp == this.timestamp &&
+          other.value == this.value &&
+          other.notes == this.notes);
+}
+
+class CustomTrackerLogsCompanion extends UpdateCompanion<CustomTrackerLog> {
+  final Value<String> id;
+  final Value<String> trackerId;
+  final Value<String> trackerName;
+  final Value<DateTime> timestamp;
+  final Value<double> value;
+  final Value<String> notes;
+  final Value<int> rowid;
+  const CustomTrackerLogsCompanion({
+    this.id = const Value.absent(),
+    this.trackerId = const Value.absent(),
+    this.trackerName = const Value.absent(),
+    this.timestamp = const Value.absent(),
+    this.value = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CustomTrackerLogsCompanion.insert({
+    required String id,
+    required String trackerId,
+    this.trackerName = const Value.absent(),
+    required DateTime timestamp,
+    required double value,
+    this.notes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       trackerId = Value(trackerId),
+       timestamp = Value(timestamp),
+       value = Value(value);
+  static Insertable<CustomTrackerLog> custom({
+    Expression<String>? id,
+    Expression<String>? trackerId,
+    Expression<String>? trackerName,
+    Expression<DateTime>? timestamp,
+    Expression<double>? value,
+    Expression<String>? notes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (trackerId != null) 'tracker_id': trackerId,
+      if (trackerName != null) 'tracker_name': trackerName,
+      if (timestamp != null) 'timestamp': timestamp,
+      if (value != null) 'value': value,
+      if (notes != null) 'notes': notes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CustomTrackerLogsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? trackerId,
+    Value<String>? trackerName,
+    Value<DateTime>? timestamp,
+    Value<double>? value,
+    Value<String>? notes,
+    Value<int>? rowid,
+  }) {
+    return CustomTrackerLogsCompanion(
+      id: id ?? this.id,
+      trackerId: trackerId ?? this.trackerId,
+      trackerName: trackerName ?? this.trackerName,
+      timestamp: timestamp ?? this.timestamp,
+      value: value ?? this.value,
+      notes: notes ?? this.notes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (trackerId.present) {
+      map['tracker_id'] = Variable<String>(trackerId.value);
+    }
+    if (trackerName.present) {
+      map['tracker_name'] = Variable<String>(trackerName.value);
+    }
+    if (timestamp.present) {
+      map['timestamp'] = Variable<DateTime>(timestamp.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<double>(value.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomTrackerLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('trackerId: $trackerId, ')
+          ..write('trackerName: $trackerName, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('value: $value, ')
+          ..write('notes: $notes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EnergyLogsTable extends EnergyLogs
+    with TableInfo<$EnergyLogsTable, EnergyLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EnergyLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _timestampMeta = const VerificationMeta(
+    'timestamp',
+  );
+  @override
+  late final GeneratedColumn<DateTime> timestamp = GeneratedColumn<DateTime>(
+    'timestamp',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activityMeta = const VerificationMeta(
+    'activity',
+  );
+  @override
+  late final GeneratedColumn<String> activity = GeneratedColumn<String>(
+    'activity',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _spoonsMeta = const VerificationMeta('spoons');
+  @override
+  late final GeneratedColumn<double> spoons = GeneratedColumn<double>(
+    'spoons',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    timestamp,
+    activity,
+    spoons,
+    notes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'energy_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EnergyLog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('timestamp')) {
+      context.handle(
+        _timestampMeta,
+        timestamp.isAcceptableOrUnknown(data['timestamp']!, _timestampMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timestampMeta);
+    }
+    if (data.containsKey('activity')) {
+      context.handle(
+        _activityMeta,
+        activity.isAcceptableOrUnknown(data['activity']!, _activityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_activityMeta);
+    }
+    if (data.containsKey('spoons')) {
+      context.handle(
+        _spoonsMeta,
+        spoons.isAcceptableOrUnknown(data['spoons']!, _spoonsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_spoonsMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EnergyLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EnergyLog(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      timestamp: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}timestamp'],
+      )!,
+      activity: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activity'],
+      )!,
+      spoons: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}spoons'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+    );
+  }
+
+  @override
+  $EnergyLogsTable createAlias(String alias) {
+    return $EnergyLogsTable(attachedDatabase, alias);
+  }
+}
+
+class EnergyLog extends DataClass implements Insertable<EnergyLog> {
+  final String id;
+  final DateTime timestamp;
+  final String activity;
+  final double spoons;
+  final String notes;
+  const EnergyLog({
+    required this.id,
+    required this.timestamp,
+    required this.activity,
+    required this.spoons,
+    required this.notes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['timestamp'] = Variable<DateTime>(timestamp);
+    map['activity'] = Variable<String>(activity);
+    map['spoons'] = Variable<double>(spoons);
+    map['notes'] = Variable<String>(notes);
+    return map;
+  }
+
+  EnergyLogsCompanion toCompanion(bool nullToAbsent) {
+    return EnergyLogsCompanion(
+      id: Value(id),
+      timestamp: Value(timestamp),
+      activity: Value(activity),
+      spoons: Value(spoons),
+      notes: Value(notes),
+    );
+  }
+
+  factory EnergyLog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EnergyLog(
+      id: serializer.fromJson<String>(json['id']),
+      timestamp: serializer.fromJson<DateTime>(json['timestamp']),
+      activity: serializer.fromJson<String>(json['activity']),
+      spoons: serializer.fromJson<double>(json['spoons']),
+      notes: serializer.fromJson<String>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'timestamp': serializer.toJson<DateTime>(timestamp),
+      'activity': serializer.toJson<String>(activity),
+      'spoons': serializer.toJson<double>(spoons),
+      'notes': serializer.toJson<String>(notes),
+    };
+  }
+
+  EnergyLog copyWith({
+    String? id,
+    DateTime? timestamp,
+    String? activity,
+    double? spoons,
+    String? notes,
+  }) => EnergyLog(
+    id: id ?? this.id,
+    timestamp: timestamp ?? this.timestamp,
+    activity: activity ?? this.activity,
+    spoons: spoons ?? this.spoons,
+    notes: notes ?? this.notes,
+  );
+  EnergyLog copyWithCompanion(EnergyLogsCompanion data) {
+    return EnergyLog(
+      id: data.id.present ? data.id.value : this.id,
+      timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
+      activity: data.activity.present ? data.activity.value : this.activity,
+      spoons: data.spoons.present ? data.spoons.value : this.spoons,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EnergyLog(')
+          ..write('id: $id, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('activity: $activity, ')
+          ..write('spoons: $spoons, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, timestamp, activity, spoons, notes);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EnergyLog &&
+          other.id == this.id &&
+          other.timestamp == this.timestamp &&
+          other.activity == this.activity &&
+          other.spoons == this.spoons &&
+          other.notes == this.notes);
+}
+
+class EnergyLogsCompanion extends UpdateCompanion<EnergyLog> {
+  final Value<String> id;
+  final Value<DateTime> timestamp;
+  final Value<String> activity;
+  final Value<double> spoons;
+  final Value<String> notes;
+  final Value<int> rowid;
+  const EnergyLogsCompanion({
+    this.id = const Value.absent(),
+    this.timestamp = const Value.absent(),
+    this.activity = const Value.absent(),
+    this.spoons = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EnergyLogsCompanion.insert({
+    required String id,
+    required DateTime timestamp,
+    required String activity,
+    required double spoons,
+    this.notes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       timestamp = Value(timestamp),
+       activity = Value(activity),
+       spoons = Value(spoons);
+  static Insertable<EnergyLog> custom({
+    Expression<String>? id,
+    Expression<DateTime>? timestamp,
+    Expression<String>? activity,
+    Expression<double>? spoons,
+    Expression<String>? notes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (timestamp != null) 'timestamp': timestamp,
+      if (activity != null) 'activity': activity,
+      if (spoons != null) 'spoons': spoons,
+      if (notes != null) 'notes': notes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EnergyLogsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? timestamp,
+    Value<String>? activity,
+    Value<double>? spoons,
+    Value<String>? notes,
+    Value<int>? rowid,
+  }) {
+    return EnergyLogsCompanion(
+      id: id ?? this.id,
+      timestamp: timestamp ?? this.timestamp,
+      activity: activity ?? this.activity,
+      spoons: spoons ?? this.spoons,
+      notes: notes ?? this.notes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (timestamp.present) {
+      map['timestamp'] = Variable<DateTime>(timestamp.value);
+    }
+    if (activity.present) {
+      map['activity'] = Variable<String>(activity.value);
+    }
+    if (spoons.present) {
+      map['spoons'] = Variable<double>(spoons.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EnergyLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('activity: $activity, ')
+          ..write('spoons: $spoons, ')
+          ..write('notes: $notes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $WeatherLogsTable extends WeatherLogs
+    with TableInfo<$WeatherLogsTable, WeatherLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WeatherLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _timestampMeta = const VerificationMeta(
+    'timestamp',
+  );
+  @override
+  late final GeneratedColumn<DateTime> timestamp = GeneratedColumn<DateTime>(
+    'timestamp',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _temperatureCMeta = const VerificationMeta(
+    'temperatureC',
+  );
+  @override
+  late final GeneratedColumn<double> temperatureC = GeneratedColumn<double>(
+    'temperature_c',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pressureHpaMeta = const VerificationMeta(
+    'pressureHpa',
+  );
+  @override
+  late final GeneratedColumn<double> pressureHpa = GeneratedColumn<double>(
+    'pressure_hpa',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _humidityPctMeta = const VerificationMeta(
+    'humidityPct',
+  );
+  @override
+  late final GeneratedColumn<double> humidityPct = GeneratedColumn<double>(
+    'humidity_pct',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _conditionMeta = const VerificationMeta(
+    'condition',
+  );
+  @override
+  late final GeneratedColumn<String> condition = GeneratedColumn<String>(
+    'condition',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('manual'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    timestamp,
+    temperatureC,
+    pressureHpa,
+    humidityPct,
+    condition,
+    source,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'weather_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WeatherLog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('timestamp')) {
+      context.handle(
+        _timestampMeta,
+        timestamp.isAcceptableOrUnknown(data['timestamp']!, _timestampMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timestampMeta);
+    }
+    if (data.containsKey('temperature_c')) {
+      context.handle(
+        _temperatureCMeta,
+        temperatureC.isAcceptableOrUnknown(
+          data['temperature_c']!,
+          _temperatureCMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pressure_hpa')) {
+      context.handle(
+        _pressureHpaMeta,
+        pressureHpa.isAcceptableOrUnknown(
+          data['pressure_hpa']!,
+          _pressureHpaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('humidity_pct')) {
+      context.handle(
+        _humidityPctMeta,
+        humidityPct.isAcceptableOrUnknown(
+          data['humidity_pct']!,
+          _humidityPctMeta,
+        ),
+      );
+    }
+    if (data.containsKey('condition')) {
+      context.handle(
+        _conditionMeta,
+        condition.isAcceptableOrUnknown(data['condition']!, _conditionMeta),
+      );
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WeatherLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WeatherLog(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      timestamp: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}timestamp'],
+      )!,
+      temperatureC: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}temperature_c'],
+      ),
+      pressureHpa: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}pressure_hpa'],
+      ),
+      humidityPct: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}humidity_pct'],
+      ),
+      condition: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}condition'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+    );
+  }
+
+  @override
+  $WeatherLogsTable createAlias(String alias) {
+    return $WeatherLogsTable(attachedDatabase, alias);
+  }
+}
+
+class WeatherLog extends DataClass implements Insertable<WeatherLog> {
+  final String id;
+  final DateTime timestamp;
+  final double? temperatureC;
+  final double? pressureHpa;
+  final double? humidityPct;
+  final String condition;
+  final String source;
+  const WeatherLog({
+    required this.id,
+    required this.timestamp,
+    this.temperatureC,
+    this.pressureHpa,
+    this.humidityPct,
+    required this.condition,
+    required this.source,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['timestamp'] = Variable<DateTime>(timestamp);
+    if (!nullToAbsent || temperatureC != null) {
+      map['temperature_c'] = Variable<double>(temperatureC);
+    }
+    if (!nullToAbsent || pressureHpa != null) {
+      map['pressure_hpa'] = Variable<double>(pressureHpa);
+    }
+    if (!nullToAbsent || humidityPct != null) {
+      map['humidity_pct'] = Variable<double>(humidityPct);
+    }
+    map['condition'] = Variable<String>(condition);
+    map['source'] = Variable<String>(source);
+    return map;
+  }
+
+  WeatherLogsCompanion toCompanion(bool nullToAbsent) {
+    return WeatherLogsCompanion(
+      id: Value(id),
+      timestamp: Value(timestamp),
+      temperatureC: temperatureC == null && nullToAbsent
+          ? const Value.absent()
+          : Value(temperatureC),
+      pressureHpa: pressureHpa == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pressureHpa),
+      humidityPct: humidityPct == null && nullToAbsent
+          ? const Value.absent()
+          : Value(humidityPct),
+      condition: Value(condition),
+      source: Value(source),
+    );
+  }
+
+  factory WeatherLog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WeatherLog(
+      id: serializer.fromJson<String>(json['id']),
+      timestamp: serializer.fromJson<DateTime>(json['timestamp']),
+      temperatureC: serializer.fromJson<double?>(json['temperatureC']),
+      pressureHpa: serializer.fromJson<double?>(json['pressureHpa']),
+      humidityPct: serializer.fromJson<double?>(json['humidityPct']),
+      condition: serializer.fromJson<String>(json['condition']),
+      source: serializer.fromJson<String>(json['source']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'timestamp': serializer.toJson<DateTime>(timestamp),
+      'temperatureC': serializer.toJson<double?>(temperatureC),
+      'pressureHpa': serializer.toJson<double?>(pressureHpa),
+      'humidityPct': serializer.toJson<double?>(humidityPct),
+      'condition': serializer.toJson<String>(condition),
+      'source': serializer.toJson<String>(source),
+    };
+  }
+
+  WeatherLog copyWith({
+    String? id,
+    DateTime? timestamp,
+    Value<double?> temperatureC = const Value.absent(),
+    Value<double?> pressureHpa = const Value.absent(),
+    Value<double?> humidityPct = const Value.absent(),
+    String? condition,
+    String? source,
+  }) => WeatherLog(
+    id: id ?? this.id,
+    timestamp: timestamp ?? this.timestamp,
+    temperatureC: temperatureC.present ? temperatureC.value : this.temperatureC,
+    pressureHpa: pressureHpa.present ? pressureHpa.value : this.pressureHpa,
+    humidityPct: humidityPct.present ? humidityPct.value : this.humidityPct,
+    condition: condition ?? this.condition,
+    source: source ?? this.source,
+  );
+  WeatherLog copyWithCompanion(WeatherLogsCompanion data) {
+    return WeatherLog(
+      id: data.id.present ? data.id.value : this.id,
+      timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
+      temperatureC: data.temperatureC.present
+          ? data.temperatureC.value
+          : this.temperatureC,
+      pressureHpa: data.pressureHpa.present
+          ? data.pressureHpa.value
+          : this.pressureHpa,
+      humidityPct: data.humidityPct.present
+          ? data.humidityPct.value
+          : this.humidityPct,
+      condition: data.condition.present ? data.condition.value : this.condition,
+      source: data.source.present ? data.source.value : this.source,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WeatherLog(')
+          ..write('id: $id, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('temperatureC: $temperatureC, ')
+          ..write('pressureHpa: $pressureHpa, ')
+          ..write('humidityPct: $humidityPct, ')
+          ..write('condition: $condition, ')
+          ..write('source: $source')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    timestamp,
+    temperatureC,
+    pressureHpa,
+    humidityPct,
+    condition,
+    source,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WeatherLog &&
+          other.id == this.id &&
+          other.timestamp == this.timestamp &&
+          other.temperatureC == this.temperatureC &&
+          other.pressureHpa == this.pressureHpa &&
+          other.humidityPct == this.humidityPct &&
+          other.condition == this.condition &&
+          other.source == this.source);
+}
+
+class WeatherLogsCompanion extends UpdateCompanion<WeatherLog> {
+  final Value<String> id;
+  final Value<DateTime> timestamp;
+  final Value<double?> temperatureC;
+  final Value<double?> pressureHpa;
+  final Value<double?> humidityPct;
+  final Value<String> condition;
+  final Value<String> source;
+  final Value<int> rowid;
+  const WeatherLogsCompanion({
+    this.id = const Value.absent(),
+    this.timestamp = const Value.absent(),
+    this.temperatureC = const Value.absent(),
+    this.pressureHpa = const Value.absent(),
+    this.humidityPct = const Value.absent(),
+    this.condition = const Value.absent(),
+    this.source = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WeatherLogsCompanion.insert({
+    required String id,
+    required DateTime timestamp,
+    this.temperatureC = const Value.absent(),
+    this.pressureHpa = const Value.absent(),
+    this.humidityPct = const Value.absent(),
+    this.condition = const Value.absent(),
+    this.source = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       timestamp = Value(timestamp);
+  static Insertable<WeatherLog> custom({
+    Expression<String>? id,
+    Expression<DateTime>? timestamp,
+    Expression<double>? temperatureC,
+    Expression<double>? pressureHpa,
+    Expression<double>? humidityPct,
+    Expression<String>? condition,
+    Expression<String>? source,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (timestamp != null) 'timestamp': timestamp,
+      if (temperatureC != null) 'temperature_c': temperatureC,
+      if (pressureHpa != null) 'pressure_hpa': pressureHpa,
+      if (humidityPct != null) 'humidity_pct': humidityPct,
+      if (condition != null) 'condition': condition,
+      if (source != null) 'source': source,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WeatherLogsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? timestamp,
+    Value<double?>? temperatureC,
+    Value<double?>? pressureHpa,
+    Value<double?>? humidityPct,
+    Value<String>? condition,
+    Value<String>? source,
+    Value<int>? rowid,
+  }) {
+    return WeatherLogsCompanion(
+      id: id ?? this.id,
+      timestamp: timestamp ?? this.timestamp,
+      temperatureC: temperatureC ?? this.temperatureC,
+      pressureHpa: pressureHpa ?? this.pressureHpa,
+      humidityPct: humidityPct ?? this.humidityPct,
+      condition: condition ?? this.condition,
+      source: source ?? this.source,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (timestamp.present) {
+      map['timestamp'] = Variable<DateTime>(timestamp.value);
+    }
+    if (temperatureC.present) {
+      map['temperature_c'] = Variable<double>(temperatureC.value);
+    }
+    if (pressureHpa.present) {
+      map['pressure_hpa'] = Variable<double>(pressureHpa.value);
+    }
+    if (humidityPct.present) {
+      map['humidity_pct'] = Variable<double>(humidityPct.value);
+    }
+    if (condition.present) {
+      map['condition'] = Variable<String>(condition.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WeatherLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('temperatureC: $temperatureC, ')
+          ..write('pressureHpa: $pressureHpa, ')
+          ..write('humidityPct: $humidityPct, ')
+          ..write('condition: $condition, ')
+          ..write('source: $source, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -10371,6 +12666,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AppointmentRowsTable appointmentRows = $AppointmentRowsTable(
     this,
   );
+  late final $SleepLogsTable sleepLogs = $SleepLogsTable(this);
+  late final $CustomTrackerRowsTable customTrackerRows =
+      $CustomTrackerRowsTable(this);
+  late final $CustomTrackerLogsTable customTrackerLogs =
+      $CustomTrackerLogsTable(this);
+  late final $EnergyLogsTable energyLogs = $EnergyLogsTable(this);
+  late final $WeatherLogsTable weatherLogs = $WeatherLogsTable(this);
   late final Index idxSymptomLogsTimestamp = Index(
     'idx_symptom_logs_timestamp',
     'CREATE INDEX idx_symptom_logs_timestamp ON symptom_logs (timestamp)',
@@ -10407,6 +12709,22 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_bristol_logs_timestamp',
     'CREATE INDEX idx_bristol_logs_timestamp ON bristol_logs (timestamp)',
   );
+  late final Index idxSleepLogsStartedAt = Index(
+    'idx_sleep_logs_started_at',
+    'CREATE INDEX idx_sleep_logs_started_at ON sleep_logs (started_at)',
+  );
+  late final Index idxCustomTrackerLogsTimestamp = Index(
+    'idx_custom_tracker_logs_timestamp',
+    'CREATE INDEX idx_custom_tracker_logs_timestamp ON custom_tracker_logs (timestamp)',
+  );
+  late final Index idxEnergyLogsTimestamp = Index(
+    'idx_energy_logs_timestamp',
+    'CREATE INDEX idx_energy_logs_timestamp ON energy_logs (timestamp)',
+  );
+  late final Index idxWeatherLogsTimestamp = Index(
+    'idx_weather_logs_timestamp',
+    'CREATE INDEX idx_weather_logs_timestamp ON weather_logs (timestamp)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -10435,6 +12753,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     painLogs,
     bristolLogs,
     appointmentRows,
+    sleepLogs,
+    customTrackerRows,
+    customTrackerLogs,
+    energyLogs,
+    weatherLogs,
     idxSymptomLogsTimestamp,
     idxMealLogsTimestamp,
     idxMedicationLogsTimestamp,
@@ -10444,6 +12767,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxEpisodeFlagOverridesRecord,
     idxPainLogsTimestamp,
     idxBristolLogsTimestamp,
+    idxSleepLogsStartedAt,
+    idxCustomTrackerLogsTimestamp,
+    idxEnergyLogsTimestamp,
+    idxWeatherLogsTimestamp,
   ];
 }
 
@@ -10456,6 +12783,9 @@ typedef $$SymptomLogsTableCreateCompanionBuilder =
       Value<String> notes,
       Value<String?> photoId,
       Value<String> corrections,
+      Value<String> bodySite,
+      Value<DateTime?> startedAt,
+      Value<DateTime?> endedAt,
       Value<int> rowid,
     });
 typedef $$SymptomLogsTableUpdateCompanionBuilder =
@@ -10467,6 +12797,9 @@ typedef $$SymptomLogsTableUpdateCompanionBuilder =
       Value<String> notes,
       Value<String?> photoId,
       Value<String> corrections,
+      Value<String> bodySite,
+      Value<DateTime?> startedAt,
+      Value<DateTime?> endedAt,
       Value<int> rowid,
     });
 
@@ -10511,6 +12844,21 @@ class $$SymptomLogsTableFilterComposer
 
   ColumnFilters<String> get corrections => $composableBuilder(
     column: $table.corrections,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bodySite => $composableBuilder(
+    column: $table.bodySite,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10558,6 +12906,21 @@ class $$SymptomLogsTableOrderingComposer
     column: $table.corrections,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get bodySite => $composableBuilder(
+    column: $table.bodySite,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SymptomLogsTableAnnotationComposer
@@ -10591,6 +12954,15 @@ class $$SymptomLogsTableAnnotationComposer
     column: $table.corrections,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get bodySite =>
+      $composableBuilder(column: $table.bodySite, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
 }
 
 class $$SymptomLogsTableTableManager
@@ -10631,6 +13003,9 @@ class $$SymptomLogsTableTableManager
                 Value<String> notes = const Value.absent(),
                 Value<String?> photoId = const Value.absent(),
                 Value<String> corrections = const Value.absent(),
+                Value<String> bodySite = const Value.absent(),
+                Value<DateTime?> startedAt = const Value.absent(),
+                Value<DateTime?> endedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SymptomLogsCompanion(
                 id: id,
@@ -10640,6 +13015,9 @@ class $$SymptomLogsTableTableManager
                 notes: notes,
                 photoId: photoId,
                 corrections: corrections,
+                bodySite: bodySite,
+                startedAt: startedAt,
+                endedAt: endedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10651,6 +13029,9 @@ class $$SymptomLogsTableTableManager
                 Value<String> notes = const Value.absent(),
                 Value<String?> photoId = const Value.absent(),
                 Value<String> corrections = const Value.absent(),
+                Value<String> bodySite = const Value.absent(),
+                Value<DateTime?> startedAt = const Value.absent(),
+                Value<DateTime?> endedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SymptomLogsCompanion.insert(
                 id: id,
@@ -10660,6 +13041,9 @@ class $$SymptomLogsTableTableManager
                 notes: notes,
                 photoId: photoId,
                 corrections: corrections,
+                bodySite: bodySite,
+                startedAt: startedAt,
+                endedAt: endedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -14106,6 +16490,9 @@ typedef $$FlareEpisodeRowsTableCreateCompanionBuilder =
       Value<String> notes,
       required DateTime createdAt,
       required DateTime updatedAt,
+      Value<int?> severity,
+      Value<String> triggers,
+      Value<String> whatHelped,
       Value<int> rowid,
     });
 typedef $$FlareEpisodeRowsTableUpdateCompanionBuilder =
@@ -14119,6 +16506,9 @@ typedef $$FlareEpisodeRowsTableUpdateCompanionBuilder =
       Value<String> notes,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<int?> severity,
+      Value<String> triggers,
+      Value<String> whatHelped,
       Value<int> rowid,
     });
 
@@ -14173,6 +16563,21 @@ class $$FlareEpisodeRowsTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get severity => $composableBuilder(
+    column: $table.severity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get triggers => $composableBuilder(
+    column: $table.triggers,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get whatHelped => $composableBuilder(
+    column: $table.whatHelped,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -14230,6 +16635,21 @@ class $$FlareEpisodeRowsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get severity => $composableBuilder(
+    column: $table.severity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get triggers => $composableBuilder(
+    column: $table.triggers,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get whatHelped => $composableBuilder(
+    column: $table.whatHelped,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FlareEpisodeRowsTableAnnotationComposer
@@ -14267,6 +16687,17 @@ class $$FlareEpisodeRowsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get severity =>
+      $composableBuilder(column: $table.severity, builder: (column) => column);
+
+  GeneratedColumn<String> get triggers =>
+      $composableBuilder(column: $table.triggers, builder: (column) => column);
+
+  GeneratedColumn<String> get whatHelped => $composableBuilder(
+    column: $table.whatHelped,
+    builder: (column) => column,
+  );
 }
 
 class $$FlareEpisodeRowsTableTableManager
@@ -14315,6 +16746,9 @@ class $$FlareEpisodeRowsTableTableManager
                 Value<String> notes = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<int?> severity = const Value.absent(),
+                Value<String> triggers = const Value.absent(),
+                Value<String> whatHelped = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FlareEpisodeRowsCompanion(
                 id: id,
@@ -14326,6 +16760,9 @@ class $$FlareEpisodeRowsTableTableManager
                 notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                severity: severity,
+                triggers: triggers,
+                whatHelped: whatHelped,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -14339,6 +16776,9 @@ class $$FlareEpisodeRowsTableTableManager
                 Value<String> notes = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<int?> severity = const Value.absent(),
+                Value<String> triggers = const Value.absent(),
+                Value<String> whatHelped = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FlareEpisodeRowsCompanion.insert(
                 id: id,
@@ -14350,6 +16790,9 @@ class $$FlareEpisodeRowsTableTableManager
                 notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                severity: severity,
+                triggers: triggers,
+                whatHelped: whatHelped,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -15964,6 +18407,1109 @@ typedef $$AppointmentRowsTableProcessedTableManager =
       AppointmentRow,
       PrefetchHooks Function()
     >;
+typedef $$SleepLogsTableCreateCompanionBuilder =
+    SleepLogsCompanion Function({
+      required String id,
+      required DateTime startedAt,
+      required DateTime endedAt,
+      Value<int> quality,
+      Value<String> notes,
+      Value<String> corrections,
+      Value<int> rowid,
+    });
+typedef $$SleepLogsTableUpdateCompanionBuilder =
+    SleepLogsCompanion Function({
+      Value<String> id,
+      Value<DateTime> startedAt,
+      Value<DateTime> endedAt,
+      Value<int> quality,
+      Value<String> notes,
+      Value<String> corrections,
+      Value<int> rowid,
+    });
+
+class $$SleepLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $SleepLogsTable> {
+  $$SleepLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quality => $composableBuilder(
+    column: $table.quality,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SleepLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SleepLogsTable> {
+  $$SleepLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quality => $composableBuilder(
+    column: $table.quality,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SleepLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SleepLogsTable> {
+  $$SleepLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get quality =>
+      $composableBuilder(column: $table.quality, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get corrections => $composableBuilder(
+    column: $table.corrections,
+    builder: (column) => column,
+  );
+}
+
+class $$SleepLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SleepLogsTable,
+          SleepLog,
+          $$SleepLogsTableFilterComposer,
+          $$SleepLogsTableOrderingComposer,
+          $$SleepLogsTableAnnotationComposer,
+          $$SleepLogsTableCreateCompanionBuilder,
+          $$SleepLogsTableUpdateCompanionBuilder,
+          (SleepLog, BaseReferences<_$AppDatabase, $SleepLogsTable, SleepLog>),
+          SleepLog,
+          PrefetchHooks Function()
+        > {
+  $$SleepLogsTableTableManager(_$AppDatabase db, $SleepLogsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SleepLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SleepLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SleepLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<DateTime> endedAt = const Value.absent(),
+                Value<int> quality = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String> corrections = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SleepLogsCompanion(
+                id: id,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                quality: quality,
+                notes: notes,
+                corrections: corrections,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime startedAt,
+                required DateTime endedAt,
+                Value<int> quality = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String> corrections = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SleepLogsCompanion.insert(
+                id: id,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                quality: quality,
+                notes: notes,
+                corrections: corrections,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SleepLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SleepLogsTable,
+      SleepLog,
+      $$SleepLogsTableFilterComposer,
+      $$SleepLogsTableOrderingComposer,
+      $$SleepLogsTableAnnotationComposer,
+      $$SleepLogsTableCreateCompanionBuilder,
+      $$SleepLogsTableUpdateCompanionBuilder,
+      (SleepLog, BaseReferences<_$AppDatabase, $SleepLogsTable, SleepLog>),
+      SleepLog,
+      PrefetchHooks Function()
+    >;
+typedef $$CustomTrackerRowsTableCreateCompanionBuilder =
+    CustomTrackerRowsCompanion Function({
+      required String id,
+      required String name,
+      Value<String> unit,
+      Value<double> maxValue,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$CustomTrackerRowsTableUpdateCompanionBuilder =
+    CustomTrackerRowsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> unit,
+      Value<double> maxValue,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$CustomTrackerRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $CustomTrackerRowsTable> {
+  $$CustomTrackerRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get maxValue => $composableBuilder(
+    column: $table.maxValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CustomTrackerRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CustomTrackerRowsTable> {
+  $$CustomTrackerRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get maxValue => $composableBuilder(
+    column: $table.maxValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CustomTrackerRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CustomTrackerRowsTable> {
+  $$CustomTrackerRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<double> get maxValue =>
+      $composableBuilder(column: $table.maxValue, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$CustomTrackerRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CustomTrackerRowsTable,
+          CustomTrackerRow,
+          $$CustomTrackerRowsTableFilterComposer,
+          $$CustomTrackerRowsTableOrderingComposer,
+          $$CustomTrackerRowsTableAnnotationComposer,
+          $$CustomTrackerRowsTableCreateCompanionBuilder,
+          $$CustomTrackerRowsTableUpdateCompanionBuilder,
+          (
+            CustomTrackerRow,
+            BaseReferences<
+              _$AppDatabase,
+              $CustomTrackerRowsTable,
+              CustomTrackerRow
+            >,
+          ),
+          CustomTrackerRow,
+          PrefetchHooks Function()
+        > {
+  $$CustomTrackerRowsTableTableManager(
+    _$AppDatabase db,
+    $CustomTrackerRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CustomTrackerRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CustomTrackerRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CustomTrackerRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<double> maxValue = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CustomTrackerRowsCompanion(
+                id: id,
+                name: name,
+                unit: unit,
+                maxValue: maxValue,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> unit = const Value.absent(),
+                Value<double> maxValue = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CustomTrackerRowsCompanion.insert(
+                id: id,
+                name: name,
+                unit: unit,
+                maxValue: maxValue,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CustomTrackerRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CustomTrackerRowsTable,
+      CustomTrackerRow,
+      $$CustomTrackerRowsTableFilterComposer,
+      $$CustomTrackerRowsTableOrderingComposer,
+      $$CustomTrackerRowsTableAnnotationComposer,
+      $$CustomTrackerRowsTableCreateCompanionBuilder,
+      $$CustomTrackerRowsTableUpdateCompanionBuilder,
+      (
+        CustomTrackerRow,
+        BaseReferences<
+          _$AppDatabase,
+          $CustomTrackerRowsTable,
+          CustomTrackerRow
+        >,
+      ),
+      CustomTrackerRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CustomTrackerLogsTableCreateCompanionBuilder =
+    CustomTrackerLogsCompanion Function({
+      required String id,
+      required String trackerId,
+      Value<String> trackerName,
+      required DateTime timestamp,
+      required double value,
+      Value<String> notes,
+      Value<int> rowid,
+    });
+typedef $$CustomTrackerLogsTableUpdateCompanionBuilder =
+    CustomTrackerLogsCompanion Function({
+      Value<String> id,
+      Value<String> trackerId,
+      Value<String> trackerName,
+      Value<DateTime> timestamp,
+      Value<double> value,
+      Value<String> notes,
+      Value<int> rowid,
+    });
+
+class $$CustomTrackerLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $CustomTrackerLogsTable> {
+  $$CustomTrackerLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trackerId => $composableBuilder(
+    column: $table.trackerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trackerName => $composableBuilder(
+    column: $table.trackerName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CustomTrackerLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CustomTrackerLogsTable> {
+  $$CustomTrackerLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trackerId => $composableBuilder(
+    column: $table.trackerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trackerName => $composableBuilder(
+    column: $table.trackerName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CustomTrackerLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CustomTrackerLogsTable> {
+  $$CustomTrackerLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get trackerId =>
+      $composableBuilder(column: $table.trackerId, builder: (column) => column);
+
+  GeneratedColumn<String> get trackerName => $composableBuilder(
+    column: $table.trackerName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get timestamp =>
+      $composableBuilder(column: $table.timestamp, builder: (column) => column);
+
+  GeneratedColumn<double> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+}
+
+class $$CustomTrackerLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CustomTrackerLogsTable,
+          CustomTrackerLog,
+          $$CustomTrackerLogsTableFilterComposer,
+          $$CustomTrackerLogsTableOrderingComposer,
+          $$CustomTrackerLogsTableAnnotationComposer,
+          $$CustomTrackerLogsTableCreateCompanionBuilder,
+          $$CustomTrackerLogsTableUpdateCompanionBuilder,
+          (
+            CustomTrackerLog,
+            BaseReferences<
+              _$AppDatabase,
+              $CustomTrackerLogsTable,
+              CustomTrackerLog
+            >,
+          ),
+          CustomTrackerLog,
+          PrefetchHooks Function()
+        > {
+  $$CustomTrackerLogsTableTableManager(
+    _$AppDatabase db,
+    $CustomTrackerLogsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CustomTrackerLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CustomTrackerLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CustomTrackerLogsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> trackerId = const Value.absent(),
+                Value<String> trackerName = const Value.absent(),
+                Value<DateTime> timestamp = const Value.absent(),
+                Value<double> value = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CustomTrackerLogsCompanion(
+                id: id,
+                trackerId: trackerId,
+                trackerName: trackerName,
+                timestamp: timestamp,
+                value: value,
+                notes: notes,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String trackerId,
+                Value<String> trackerName = const Value.absent(),
+                required DateTime timestamp,
+                required double value,
+                Value<String> notes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CustomTrackerLogsCompanion.insert(
+                id: id,
+                trackerId: trackerId,
+                trackerName: trackerName,
+                timestamp: timestamp,
+                value: value,
+                notes: notes,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CustomTrackerLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CustomTrackerLogsTable,
+      CustomTrackerLog,
+      $$CustomTrackerLogsTableFilterComposer,
+      $$CustomTrackerLogsTableOrderingComposer,
+      $$CustomTrackerLogsTableAnnotationComposer,
+      $$CustomTrackerLogsTableCreateCompanionBuilder,
+      $$CustomTrackerLogsTableUpdateCompanionBuilder,
+      (
+        CustomTrackerLog,
+        BaseReferences<
+          _$AppDatabase,
+          $CustomTrackerLogsTable,
+          CustomTrackerLog
+        >,
+      ),
+      CustomTrackerLog,
+      PrefetchHooks Function()
+    >;
+typedef $$EnergyLogsTableCreateCompanionBuilder =
+    EnergyLogsCompanion Function({
+      required String id,
+      required DateTime timestamp,
+      required String activity,
+      required double spoons,
+      Value<String> notes,
+      Value<int> rowid,
+    });
+typedef $$EnergyLogsTableUpdateCompanionBuilder =
+    EnergyLogsCompanion Function({
+      Value<String> id,
+      Value<DateTime> timestamp,
+      Value<String> activity,
+      Value<double> spoons,
+      Value<String> notes,
+      Value<int> rowid,
+    });
+
+class $$EnergyLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $EnergyLogsTable> {
+  $$EnergyLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activity => $composableBuilder(
+    column: $table.activity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get spoons => $composableBuilder(
+    column: $table.spoons,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EnergyLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $EnergyLogsTable> {
+  $$EnergyLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activity => $composableBuilder(
+    column: $table.activity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get spoons => $composableBuilder(
+    column: $table.spoons,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EnergyLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EnergyLogsTable> {
+  $$EnergyLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get timestamp =>
+      $composableBuilder(column: $table.timestamp, builder: (column) => column);
+
+  GeneratedColumn<String> get activity =>
+      $composableBuilder(column: $table.activity, builder: (column) => column);
+
+  GeneratedColumn<double> get spoons =>
+      $composableBuilder(column: $table.spoons, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+}
+
+class $$EnergyLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EnergyLogsTable,
+          EnergyLog,
+          $$EnergyLogsTableFilterComposer,
+          $$EnergyLogsTableOrderingComposer,
+          $$EnergyLogsTableAnnotationComposer,
+          $$EnergyLogsTableCreateCompanionBuilder,
+          $$EnergyLogsTableUpdateCompanionBuilder,
+          (
+            EnergyLog,
+            BaseReferences<_$AppDatabase, $EnergyLogsTable, EnergyLog>,
+          ),
+          EnergyLog,
+          PrefetchHooks Function()
+        > {
+  $$EnergyLogsTableTableManager(_$AppDatabase db, $EnergyLogsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EnergyLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EnergyLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EnergyLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> timestamp = const Value.absent(),
+                Value<String> activity = const Value.absent(),
+                Value<double> spoons = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EnergyLogsCompanion(
+                id: id,
+                timestamp: timestamp,
+                activity: activity,
+                spoons: spoons,
+                notes: notes,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime timestamp,
+                required String activity,
+                required double spoons,
+                Value<String> notes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EnergyLogsCompanion.insert(
+                id: id,
+                timestamp: timestamp,
+                activity: activity,
+                spoons: spoons,
+                notes: notes,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EnergyLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EnergyLogsTable,
+      EnergyLog,
+      $$EnergyLogsTableFilterComposer,
+      $$EnergyLogsTableOrderingComposer,
+      $$EnergyLogsTableAnnotationComposer,
+      $$EnergyLogsTableCreateCompanionBuilder,
+      $$EnergyLogsTableUpdateCompanionBuilder,
+      (EnergyLog, BaseReferences<_$AppDatabase, $EnergyLogsTable, EnergyLog>),
+      EnergyLog,
+      PrefetchHooks Function()
+    >;
+typedef $$WeatherLogsTableCreateCompanionBuilder =
+    WeatherLogsCompanion Function({
+      required String id,
+      required DateTime timestamp,
+      Value<double?> temperatureC,
+      Value<double?> pressureHpa,
+      Value<double?> humidityPct,
+      Value<String> condition,
+      Value<String> source,
+      Value<int> rowid,
+    });
+typedef $$WeatherLogsTableUpdateCompanionBuilder =
+    WeatherLogsCompanion Function({
+      Value<String> id,
+      Value<DateTime> timestamp,
+      Value<double?> temperatureC,
+      Value<double?> pressureHpa,
+      Value<double?> humidityPct,
+      Value<String> condition,
+      Value<String> source,
+      Value<int> rowid,
+    });
+
+class $$WeatherLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $WeatherLogsTable> {
+  $$WeatherLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get temperatureC => $composableBuilder(
+    column: $table.temperatureC,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get pressureHpa => $composableBuilder(
+    column: $table.pressureHpa,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get humidityPct => $composableBuilder(
+    column: $table.humidityPct,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get condition => $composableBuilder(
+    column: $table.condition,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$WeatherLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $WeatherLogsTable> {
+  $$WeatherLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get temperatureC => $composableBuilder(
+    column: $table.temperatureC,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get pressureHpa => $composableBuilder(
+    column: $table.pressureHpa,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get humidityPct => $composableBuilder(
+    column: $table.humidityPct,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get condition => $composableBuilder(
+    column: $table.condition,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WeatherLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WeatherLogsTable> {
+  $$WeatherLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get timestamp =>
+      $composableBuilder(column: $table.timestamp, builder: (column) => column);
+
+  GeneratedColumn<double> get temperatureC => $composableBuilder(
+    column: $table.temperatureC,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get pressureHpa => $composableBuilder(
+    column: $table.pressureHpa,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get humidityPct => $composableBuilder(
+    column: $table.humidityPct,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get condition =>
+      $composableBuilder(column: $table.condition, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+}
+
+class $$WeatherLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WeatherLogsTable,
+          WeatherLog,
+          $$WeatherLogsTableFilterComposer,
+          $$WeatherLogsTableOrderingComposer,
+          $$WeatherLogsTableAnnotationComposer,
+          $$WeatherLogsTableCreateCompanionBuilder,
+          $$WeatherLogsTableUpdateCompanionBuilder,
+          (
+            WeatherLog,
+            BaseReferences<_$AppDatabase, $WeatherLogsTable, WeatherLog>,
+          ),
+          WeatherLog,
+          PrefetchHooks Function()
+        > {
+  $$WeatherLogsTableTableManager(_$AppDatabase db, $WeatherLogsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WeatherLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WeatherLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WeatherLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> timestamp = const Value.absent(),
+                Value<double?> temperatureC = const Value.absent(),
+                Value<double?> pressureHpa = const Value.absent(),
+                Value<double?> humidityPct = const Value.absent(),
+                Value<String> condition = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WeatherLogsCompanion(
+                id: id,
+                timestamp: timestamp,
+                temperatureC: temperatureC,
+                pressureHpa: pressureHpa,
+                humidityPct: humidityPct,
+                condition: condition,
+                source: source,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime timestamp,
+                Value<double?> temperatureC = const Value.absent(),
+                Value<double?> pressureHpa = const Value.absent(),
+                Value<double?> humidityPct = const Value.absent(),
+                Value<String> condition = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WeatherLogsCompanion.insert(
+                id: id,
+                timestamp: timestamp,
+                temperatureC: temperatureC,
+                pressureHpa: pressureHpa,
+                humidityPct: humidityPct,
+                condition: condition,
+                source: source,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WeatherLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WeatherLogsTable,
+      WeatherLog,
+      $$WeatherLogsTableFilterComposer,
+      $$WeatherLogsTableOrderingComposer,
+      $$WeatherLogsTableAnnotationComposer,
+      $$WeatherLogsTableCreateCompanionBuilder,
+      $$WeatherLogsTableUpdateCompanionBuilder,
+      (
+        WeatherLog,
+        BaseReferences<_$AppDatabase, $WeatherLogsTable, WeatherLog>,
+      ),
+      WeatherLog,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -16023,4 +19569,14 @@ class $AppDatabaseManager {
       $$BristolLogsTableTableManager(_db, _db.bristolLogs);
   $$AppointmentRowsTableTableManager get appointmentRows =>
       $$AppointmentRowsTableTableManager(_db, _db.appointmentRows);
+  $$SleepLogsTableTableManager get sleepLogs =>
+      $$SleepLogsTableTableManager(_db, _db.sleepLogs);
+  $$CustomTrackerRowsTableTableManager get customTrackerRows =>
+      $$CustomTrackerRowsTableTableManager(_db, _db.customTrackerRows);
+  $$CustomTrackerLogsTableTableManager get customTrackerLogs =>
+      $$CustomTrackerLogsTableTableManager(_db, _db.customTrackerLogs);
+  $$EnergyLogsTableTableManager get energyLogs =>
+      $$EnergyLogsTableTableManager(_db, _db.energyLogs);
+  $$WeatherLogsTableTableManager get weatherLogs =>
+      $$WeatherLogsTableTableManager(_db, _db.weatherLogs);
 }
