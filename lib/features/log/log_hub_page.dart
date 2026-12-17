@@ -6,6 +6,8 @@ import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
 import '../companion/companion_page.dart';
 import '../packs/condition_pack.dart';
+import '../v37/medication_hub_page.dart';
+import '../v37/symptom_groups_page.dart';
 import 'daily_report_page.dart';
 import 'episodes_page.dart';
 import 'history_page.dart';
@@ -172,6 +174,51 @@ class _LogHubPageState extends State<LogHubPage> {
                 showBristolScaleSheet(context, repository: widget.repository),
           ),
         ),
+        // v37 Tony UI picks: symptom groups + medication hub.
+        Card(
+          child: ListTile(
+            minTileHeight: 64,
+            leading: const Icon(Icons.group_work_outlined),
+            title: Text(
+              s.isSpanish
+                  ? 'Registrar síntomas por grupo'
+                  : 'Log symptoms by group',
+            ),
+            subtitle: Text(
+              s.isSpanish
+                  ? 'Grupos listos, fijar, copiar de otro día'
+                  : 'Ready-made groups, pin, copy from another day',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    SymptomGroupsPage(repository: widget.repository),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            minTileHeight: 64,
+            leading: const Icon(Icons.medication_outlined),
+            title: Text(s.isSpanish ? 'Medicación' : 'Medication'),
+            subtitle: Text(
+              s.isSpanish
+                  ? 'Tomadas hoy, constancia, añadir'
+                  : 'Taken today, consistency, add',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    MedicationHubPage(repository: widget.repository),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         // Episodes (Yao Stripe, Q12.3): not a log type, so like
         // Quick Note it sits outside the guided order — below the
         // type entries, and only while the Yao Stripe is active.

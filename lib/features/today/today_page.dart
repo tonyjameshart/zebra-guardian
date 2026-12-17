@@ -15,6 +15,7 @@ import '../care/care_sections.dart';
 import '../companion/companion_page.dart';
 import '../demo/demo_config.dart';
 import '../medications/meds_log_page.dart';
+import '../v37/community_lessons_tasks.dart';
 import 'today_picks.dart';
 
 /// Today: the dashboard. A greeting, the streak, today's counts, one
@@ -231,6 +232,8 @@ class _TodayPageState extends State<TodayPage> {
             ),
             const SizedBox(height: AppSpacing.md),
             _todayTasks(context, data),
+            const SizedBox(height: AppSpacing.md),
+            AddedTasksCard(repository: widget.repository),
             const SizedBox(height: AppSpacing.md),
             QuestionOfDayCard(
               alreadyAnswered: data.todaySymptoms.any(

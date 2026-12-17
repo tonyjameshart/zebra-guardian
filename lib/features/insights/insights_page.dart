@@ -9,6 +9,9 @@ import '../../core/patterns/insights_engine.dart';
 import '../../core/patterns/pattern_detector.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
+import '../v37/assessments_page.dart';
+import '../v37/community_lessons_tasks.dart';
+import '../v37/insights_widgets.dart';
 
 /// Insights: the on-device pattern detector run over everything in the
 /// local store. Findings are candidate patterns for discussion with the
@@ -27,8 +30,10 @@ class InsightsPage extends StatefulWidget {
 /// medication before/after averages. All candidate patterns, in the
 /// same careful language as the rest of Insights.
 Widget _evidenceSection(BuildContext context, InsightsData data) {
-  final correlations = const TriggerCorrelationEngine()
-      .correlate(symptoms: data.symptoms, meals: data.meals);
+  final correlations = const TriggerCorrelationEngine().correlate(
+    symptoms: data.symptoms,
+    meals: data.meals,
+  );
   final clusters = const SymptomClusterDetector().detect(data.symptoms);
   final exposure = const ExposureConfidenceScorer().latestEpisodeScore(
     symptoms: data.symptoms,
@@ -36,7 +41,10 @@ Widget _evidenceSection(BuildContext context, InsightsData data) {
     historyMatched: data.findings.isNotEmpty,
   );
   final effectiveness = const TreatmentEffectivenessAnalyzer()
-      .analyzeMedications(symptoms: data.symptoms, medications: data.medications);
+      .analyzeMedications(
+        symptoms: data.symptoms,
+        medications: data.medications,
+      );
 
   if (correlations.isEmpty &&
       clusters.isEmpty &&
@@ -46,21 +54,18 @@ Widget _evidenceSection(BuildContext context, InsightsData data) {
   }
 
   Widget line(IconData icon, String title, String body) => Card(
-        child: ListTile(
-          leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-          title: Text(title),
-          subtitle: Text(body),
-        ),
-      );
+    child: ListTile(
+      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+      title: Text(title),
+      subtitle: Text(body),
+    ),
+  );
 
   final s = context.strings;
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        s.evidencePackTitle,
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
+      Text(s.evidencePackTitle, style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: AppSpacing.sm),
       for (final c in correlations.take(5))
         Padding(
@@ -156,9 +161,17 @@ class _InsightsPageState extends State<InsightsPage> {
           return const Center(child: CircularProgressIndicator());
         }
         return ListView(
-          padding: EdgeInsets.fromLTRB(24, 24, 24, pageBottomInset(context, 24)),
+          padding: EdgeInsets.fromLTRB(
+            24,
+            24,
+            24,
+            pageBottomInset(context, 24),
+          ),
           children: [
-            Text(s.navInsights, style: Theme.of(context).textTheme.headlineSmall),
+            Text(
+              s.navInsights,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
             const SizedBox(height: 8),
             Text(s.insightsBasedOn(data.symptomCount, data.mealCount)),
             const SizedBox(height: 16),
@@ -217,9 +230,7 @@ class _InsightsPageState extends State<InsightsPage> {
                                     FindingConfidence.moderate => s.confidenceModerate,
                                     FindingConfidence.early => s.confidenceEarly,
                                   }}.',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall,
+                                  style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               ],
                             ),
@@ -247,6 +258,44 @@ class _InsightsPageState extends State<InsightsPage> {
                 ),
               ),
             ],
+            // v37 Tony UI picks: customizable widgets, assessments,
+            // lesson path, community rules.
+            InsightsWidgetsSection(repository: widget.repository),
+            for (final entry in <(IconData, String, String, Widget)>[
+              (
+                Icons.assignment_outlined,
+                s.isSpanish ? 'Evaluaciones' : 'Assessments',
+                s.isSpanish
+                    ? 'WHO-5, PHQ-9, GAD-7 y más'
+                    : 'WHO-5, PHQ-9, GAD-7 and more',
+                AssessmentsPage(repository: widget.repository),
+              ),
+              (
+                Icons.cloud_outlined,
+                s.isSpanish ? 'Camino de lecciones' : 'Lesson path',
+                s.isSpanish ? '7 lecciones de ritmo' : '7 pacing lessons',
+                LessonPathPage(repository: widget.repository),
+              ),
+              (
+                Icons.people_outline,
+                s.isSpanish ? 'Comunidad' : 'Community',
+                s.isSpanish ? 'Reglas de bienvenida' : 'Welcome rules',
+                CommunityRulesPage(repository: widget.repository),
+              ),
+            ])
+              Card(
+                child: ListTile(
+                  minTileHeight: 64,
+                  leading: Icon(entry.$1),
+                  title: Text(entry.$2),
+                  subtitle: Text(entry.$3),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute<void>(builder: (_) => entry.$4)),
+                ),
+              ),
+            const SizedBox(height: 16),
             const SizedBox(height: 16),
             Text(s.patternsFooter),
           ],
@@ -286,7 +335,9 @@ class _InsightsPageState extends State<InsightsPage> {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(s.episodesInsightsCount(summary.episodeCount, summary.openCount)),
+            Text(
+              s.episodesInsightsCount(summary.episodeCount, summary.openCount),
+            ),
             if (summary.meanDurationDays != null)
               Text(s.episodesInsightsMean(fmtDays(summary.meanDurationDays!))),
             if (summary.episodesPrecededByNonGf > 0)
