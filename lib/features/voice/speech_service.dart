@@ -19,6 +19,151 @@ typedef SpeechResultCallback = void Function(String words, bool isFinal);
 /// stopped it, the recognizer timed out on a pause, or it errored.
 typedef SpeechSessionEndCallback = void Function();
 
+/// Accumulates recognized words across partial results and
+/// recognizer restarts without ever dropping a word.
+///
+/// Recognizers do not all report partials the same way: some send
+/// the cumulative hypothesis ("pain" -> "pain in" -> "pain in
+/// knee"), some send only the newest word ("pain" -> "in" ->
+/// "knee"), and a restarted recognizer may repeat the last word of
+/// the previous segment. Overwriting the segment with each partial
+/// (the pre-v39 behaviour) logged only the last word on the second
+/// kind of recognizer (owner report, 2026-12-17). This accumulator
+/// merges instead: extensions replace, duplicates and shrinking
+/// hypotheses keep the longer text, overlaps dedupe, and anything
+/// else appends. The transcript only ever grows.
+class SpeechTranscriptAccumulator {
+  List<String> _committed = const [];
+  List<String> _segment = const [];
+
+  /// The full transcript so far: banked segments plus the current
+  /// segment.
+  String get text => [..._committed, ..._segment].join(' ');
+
+  /// Merges one recognizer result and returns the cumulative
+  /// transcript. A final result banks its segment so the next
+  /// recognizer restart appends after it.
+  String add(String words, {bool isFinal = false}) {
+    final incoming = _words(words);
+    if (incoming.isEmpty) {
+      if (isFinal) bankSegment();
+      return text;
+    }
+    final full = [..._committed, ..._segment];
+    if (_same(incoming, full) ||
+        _isPrefix(incoming, full) ||
+        _isSuffix(incoming, full)) {
+      // Duplicate, shrinking, or already-banked hypothesis: keep
+      // the longer text already held.
+    } else if (_isPrefix(full, incoming)) {
+      _segment = incoming.sublist(_committed.length);
+    } else if (_committed.isNotEmpty && _isPrefix(_committed, incoming)) {
+      _mergeSegment(incoming.sublist(_committed.length));
+    } else {
+      _mergeSegment(incoming);
+    }
+    if (isFinal) bankSegment();
+    return text;
+  }
+
+  /// Banks the current segment (recognizer restart or session end)
+  /// so its words survive even without a final result.
+  String bankSegment() {
+    if (_segment.isNotEmpty) {
+      _committed = [..._committed, ..._segment];
+      _segment = const [];
+    }
+    return text;
+  }
+
+  void reset() {
+    _committed = const [];
+    _segment = const [];
+  }
+
+  void _mergeSegment(List<String> incoming) {
+    if (incoming.isEmpty) return;
+    if (_segment.isEmpty) {
+      final overlap = _overlap(_committed, incoming);
+      _segment = incoming.sublist(overlap);
+      return;
+    }
+    if (_same(incoming, _segment) ||
+        _isPrefix(incoming, _segment) ||
+        _isSuffix(incoming, _segment)) {
+      return;
+    }
+    if (_isPrefix(_segment, incoming)) {
+      _segment = incoming;
+      return;
+    }
+    final common = _commonPrefix(_segment, incoming);
+    if (common > 0 &&
+        common >= _segment.length - 1 &&
+        incoming.length >= _segment.length - 1) {
+      // Hypothesis correction ("pain in nee" -> "pain in knee"):
+      // same sentence, tail revised.
+      _segment = incoming;
+      return;
+    }
+    final overlap = _overlap(_segment, incoming);
+    _segment = [..._segment, ...incoming.sublist(overlap)];
+  }
+
+  static List<String> _words(String text) =>
+      text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+
+  static String _norm(String word) =>
+      word.toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u00e0-\u00ff]'), '');
+
+  static bool _same(List<String> a, List<String> b) =>
+      a.length == b.length && _isPrefix(a, b);
+
+  static bool _isPrefix(List<String> prefix, List<String> words) {
+    if (prefix.length > words.length) return false;
+    for (var i = 0; i < prefix.length; i++) {
+      if (_norm(prefix[i]) != _norm(words[i])) return false;
+    }
+    return true;
+  }
+
+  static bool _isSuffix(List<String> suffix, List<String> words) {
+    if (suffix.isEmpty || suffix.length > words.length) return false;
+    final offset = words.length - suffix.length;
+    for (var i = 0; i < suffix.length; i++) {
+      if (_norm(suffix[i]) != _norm(words[offset + i])) return false;
+    }
+    return true;
+  }
+
+  static int _commonPrefix(List<String> a, List<String> b) {
+    var i = 0;
+    while (i < a.length && i < b.length && _norm(a[i]) == _norm(b[i])) {
+      i++;
+    }
+    return i;
+  }
+
+  /// Largest k < incoming.length where the last k words of [held]
+  /// equal the first k words of [incoming] (restart overlap).
+  static int _overlap(List<String> held, List<String> incoming) {
+    final maxK = held.length < incoming.length - 1
+        ? held.length
+        : incoming.length - 1;
+    for (var k = maxK; k > 0; k--) {
+      var matches = true;
+      for (var i = 0; i < k; i++) {
+        if (_norm(held[held.length - k + i]) != _norm(incoming[i])) {
+          matches = false;
+          break;
+        }
+      }
+      if (matches) return k;
+    }
+    return 0;
+  }
+}
+
 /// The speech input contract the voice text field depends on.
 abstract class SpeechInputService {
   /// True while a dictation session is running.
@@ -103,14 +248,22 @@ class PluginSpeechInputService implements SpeechInputService {
   bool _continuous = false;
   bool _userStopped = false;
   bool _onDeviceUsed = true;
-  String _committedText = '';
 
-  /// Latest words of the current segment, final or not. If the
-  /// recognizer ends a segment without a final result, these
-  /// words are banked instead of lost — every recognized word
-  /// reaches the transcript (owner direction, 2026-12-09).
-  String _segmentText = '';
+  /// Every recognized word of the session, merged across partials
+  /// and restarts so nothing is overwritten (owner report,
+  /// 2026-12-17: only the last word was logged).
+  final SpeechTranscriptAccumulator _transcript = SpeechTranscriptAccumulator();
   int _wordlessFailures = 0;
+
+  /// True while a continuous restart is in flight, so the done
+  /// status / error from stopping the old recognizer cannot queue
+  /// a second restart that chops the new segment.
+  bool _restarting = false;
+
+  /// Completed when the final result lands after [stop], so stop
+  /// waits for the full transcript instead of clearing the
+  /// callback before it arrives.
+  Completer<void>? _stopWaiter;
 
   /// Recognition locale from the app language; null uses the
   /// device's default locale.
@@ -175,9 +328,10 @@ class PluginSpeechInputService implements SpeechInputService {
     _sessionGotWords = false;
     _continuous = continuous;
     _userStopped = false;
-    _committedText = '';
-    _segmentText = '';
+    _transcript.reset();
     _wordlessFailures = 0;
+    _restarting = false;
+    _stopWaiter = null;
     _maxSession?.cancel();
     _maxSession = Timer(const Duration(minutes: 5), () {
       stop().ignore();
@@ -188,31 +342,31 @@ class PluginSpeechInputService implements SpeechInputService {
   Future<bool> _listen({required bool onDevice}) async {
     _onDeviceUsed = onDevice;
     try {
+      _listening = true;
       await _plugin.listen(
         onResult: (result) {
           if (result.recognizedWords.isNotEmpty) {
             _sessionGotWords = true;
             _wordlessFailures = 0;
           }
-          final segment = result.recognizedWords.trim();
-          if (segment.isNotEmpty) _segmentText = segment;
-          final cumulative = [
-            if (_committedText.isNotEmpty) _committedText,
-            if (segment.isNotEmpty) segment,
-          ].join(' ');
+          final cumulative = _transcript.add(
+            result.recognizedWords,
+            isFinal: result.finalResult,
+          );
           _onResult?.call(cumulative, result.finalResult);
           if (result.finalResult) {
-            if (_continuous && !_userStopped) {
-              // Bank the finished segment; the done status that
-              // follows restarts the recognizer for the next one.
-              _committedText = cumulative;
-              _segmentText = '';
-            } else {
+            final waiter = _stopWaiter;
+            if (waiter != null && !waiter.isCompleted) waiter.complete();
+            if (!_continuous || _userStopped) {
               // The words are in; no need to wait out the grace.
               _endGrace?.cancel();
               _endGrace = null;
-              if (!_listening) _endSession(notify: true);
+              if (!_listening && _stopWaiter == null) {
+                _endSession(notify: true);
+              }
             }
+            // Continuous: the segment is banked by the accumulator;
+            // the done status that follows restarts the recognizer.
           }
         },
         listenOptions: SpeechListenOptions(
@@ -232,9 +386,9 @@ class PluginSpeechInputService implements SpeechInputService {
               : const Duration(seconds: 3),
         ),
       );
-      _listening = true;
       return true;
     } catch (_) {
+      _listening = false;
       await _endSession(notify: true);
       return false;
     }
@@ -244,35 +398,35 @@ class PluginSpeechInputService implements SpeechInputService {
   /// session. Gives up after repeated wordless failures so a
   /// broken recognizer cannot loop forever draining battery.
   Future<void> _restartContinuous() async {
-    // Bank any unfinalized words before restarting so nothing
-    // recognized is dropped between segments.
-    if (_segmentText.isNotEmpty) {
-      _committedText = [
-        if (_committedText.isNotEmpty) _committedText,
-        _segmentText,
-      ].join(' ');
-      _segmentText = '';
-      _onResult?.call(_committedText, false);
-    }
-    if (!_continuous || _userStopped) {
-      await _endSession(notify: true);
-      return;
-    }
-    if (!_sessionGotWords) {
-      _wordlessFailures++;
-      if (_wordlessFailures > 8) {
+    if (_restarting) return;
+    _restarting = true;
+    try {
+      // Bank any unfinalized words before restarting so nothing
+      // recognized is dropped between segments.
+      final banked = _transcript.bankSegment();
+      if (banked.isNotEmpty) _onResult?.call(banked, false);
+      if (!_continuous || _userStopped) {
         await _endSession(notify: true);
         return;
       }
+      if (!_sessionGotWords) {
+        _wordlessFailures++;
+        if (_wordlessFailures > 8) {
+          await _endSession(notify: true);
+          return;
+        }
+      }
+      try {
+        await _plugin.stop();
+      } catch (_) {}
+      if (_userStopped) {
+        await _endSession(notify: true);
+        return;
+      }
+      await _listen(onDevice: _onDeviceUsed);
+    } finally {
+      _restarting = false;
     }
-    try {
-      await _plugin.stop();
-    } catch (_) {}
-    if (_userStopped) {
-      await _endSession(notify: true);
-      return;
-    }
-    await _listen(onDevice: _onDeviceUsed);
   }
 
   @override
@@ -281,17 +435,28 @@ class PluginSpeechInputService implements SpeechInputService {
     _maxSession = null;
     _userStopped = true;
     if (!_listening && _onSessionEnd == null) return;
+    // Pressing Stop makes the recognizer deliver its final result;
+    // wait for it (bounded) instead of clearing the callback first,
+    // which left only the last partial word in the field.
+    final waiter = Completer<void>();
+    _stopWaiter = waiter;
     try {
       await _plugin.stop();
     } catch (_) {
       // A failed stop still ends the session from the user's view.
     }
+    await waiter.future.timeout(
+      const Duration(milliseconds: 1600),
+      onTimeout: () {},
+    );
+    _stopWaiter = null;
     await _endSession(notify: true);
   }
 
   void _handleStatus(String status) {
     if (status == 'done' || status == 'notListening') {
       _listening = false;
+      if (_restarting) return;
       // Hold the callbacks a moment: the final result may still
       // be in flight behind this status (see _endGrace).
       _endGrace?.cancel();
@@ -300,6 +465,8 @@ class PluginSpeechInputService implements SpeechInputService {
         if (_continuous && !_userStopped) {
           _restartContinuous().ignore();
         } else {
+          final waiter = _stopWaiter;
+          if (waiter != null && !waiter.isCompleted) waiter.complete();
           _endSession(notify: true);
         }
       });
@@ -307,6 +474,7 @@ class PluginSpeechInputService implements SpeechInputService {
   }
 
   void _handleError(Object error) {
+    if (_restarting) return;
     // Foxysteve H7: never silently fall back to a network recognizer.
     // On-device failure ends the session; typing remains available.
     if (!_sessionGotWords && _listening) {
@@ -329,9 +497,16 @@ class PluginSpeechInputService implements SpeechInputService {
     _maxSession = null;
     _listening = false;
     _continuous = false;
+    // Flush the full transcript before clearing callbacks so the
+    // field always ends holding every recognized word.
+    final result = _onResult;
+    final transcript = _transcript.bankSegment();
+    if (transcript.isNotEmpty) result?.call(transcript, true);
     final end = _onSessionEnd;
     _onResult = null;
     _onSessionEnd = null;
+    final waiter = _stopWaiter;
+    if (waiter != null && !waiter.isCompleted) waiter.complete();
     if (notify) end?.call();
   }
 }

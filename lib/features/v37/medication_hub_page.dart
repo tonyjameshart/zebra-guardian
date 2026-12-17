@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/database/log_repository.dart';
 import '../../theme.dart';
+import '../companion/zara_bubble.dart';
 import '../medications/medication_schedule.dart';
 import '../medications/meds_log_page.dart';
 import 'v37_core.dart';
@@ -22,11 +23,21 @@ class _MedicationHubPageState extends State<MedicationHubPage> {
   List<MedicationSchedule> _schedules = const [];
   List<DueDose> _doses = const [];
   List<double?> _consistency = const [];
+  Object? _zaraContextToken;
 
   @override
   void initState() {
     super.initState();
+    _zaraContextToken = registerZaraContext(ZaraContextId.medication);
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    if (_zaraContextToken != null) {
+      unregisterZaraContext(_zaraContextToken!);
+    }
+    super.dispose();
   }
 
   Future<void> _load() async {

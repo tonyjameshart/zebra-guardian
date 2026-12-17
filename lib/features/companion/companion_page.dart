@@ -24,6 +24,7 @@ import '../../theme/zebra_mascot.dart';
 import '../medications/medication_schedule.dart';
 import '../voice/voice_text_field.dart';
 import 'companion_models.dart';
+import 'zara_bubble.dart';
 
 class CompanionPage extends StatefulWidget {
   const CompanionPage({super.key, required this.repository});
@@ -71,17 +72,22 @@ class _CompanionPageState extends State<CompanionPage> {
   bool _shareFlares = true;
   List<DueDose> _due = const [];
   Map<String, String> _snoozes = const {};
+  Object? _zaraContextToken;
 
   LogRepository get _repo => widget.repository;
 
   @override
   void initState() {
     super.initState();
+    _zaraContextToken = registerZaraContext(ZaraContextId.connections);
     _load();
   }
 
   @override
   void dispose() {
+    if (_zaraContextToken != null) {
+      unregisterZaraContext(_zaraContextToken!);
+    }
     for (final c in [
       _question,
       _activity,

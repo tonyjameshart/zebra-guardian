@@ -84,6 +84,10 @@ class _VoiceTextFieldState extends State<VoiceTextField> {
     final started = await service.start(
       onResult: _applyResult,
       onSessionEnd: _sessionEnded,
+      // Keep listening across pauses until Stop is tapped (5-minute
+      // cap in the service), same as Quick Note, so no words are
+      // lost to a recognizer pause (owner report, 2026-12-17).
+      continuous: true,
     );
     if (!mounted) return;
     if (started) {
@@ -122,9 +126,9 @@ class _VoiceTextFieldState extends State<VoiceTextField> {
         content: Text(
           spanish
               ? 'La entrada por voz no está disponible ahora. '
-                  'Escribir funciona como siempre.'
+                    'Escribir funciona como siempre.'
               : 'Voice input is not available right now. '
-                  'Typing works as usual.',
+                    'Typing works as usual.',
         ),
       ),
     );
@@ -149,11 +153,11 @@ class _VoiceTextFieldState extends State<VoiceTextField> {
           color: _listening ? tokens.terracotta : null,
           tooltip: _listening
               ? (context.appLanguage == AppLanguage.spanish
-                  ? 'Detener dictado'
-                  : 'Stop dictation')
+                    ? 'Detener dictado'
+                    : 'Stop dictation')
               : (context.appLanguage == AppLanguage.spanish
-                  ? 'Dictar'
-                  : 'Dictate'),
+                    ? 'Dictar'
+                    : 'Dictate'),
           onPressed: _toggleDictation,
         ),
       ),

@@ -9,6 +9,7 @@ import 'core/database/app_database.dart';
 import 'core/database/log_repository.dart';
 import 'features/billing/entitlement.dart';
 import 'features/care/care_page.dart';
+import 'features/companion/zara_bubble.dart';
 import 'features/demo/demo_config.dart';
 import 'features/demo/demo_seeder.dart';
 import 'features/demo/pack_demo_data.dart';
@@ -93,6 +94,7 @@ class ZebraGuardianApp extends StatefulWidget {
 }
 
 class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
   AppThemeId _themeId = AppThemeId.cuteSoft;
   AppLanguage _language = AppLanguage.english;
   bool _loaded = false;
@@ -228,6 +230,7 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'Zebra Guardian',
       theme: AppTheme.data(_themeId, Brightness.light),
       darkTheme: AppTheme.data(_themeId, Brightness.dark),
@@ -242,8 +245,17 @@ class _ZebraGuardianAppState extends State<ZebraGuardianApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      builder: (context, child) =>
-          AppStringsScope(language: _language, child: child!),
+      builder: (context, child) => AppStringsScope(
+        language: _language,
+        // Floating Zara bubble overlays every main page (tabs and
+        // pushed routes); hidden during splash/onboarding.
+        child: ZaraBubbleHost(
+          repository: _activeRepository,
+          navigatorKey: _navigatorKey,
+          visible: _loaded && _onboarded,
+          child: child!,
+        ),
+      ),
       // Widget deep links are routed by the home_widget stream in
       // HomeShell. The engine would ALSO push a route for the
       // intent data on every warm widget tap (pushRouteInformation
@@ -396,22 +408,38 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // Build the page list once. Navigation callbacks reference `this`
     // and remain valid for the lifetime of the state.
     _pages = [
-      TodayPage(
-        repository: widget.repository,
-        onQuickLog: _goToLog,
-        onScan: () => _openScan(),
-        onShowInsights: _goToInsights,
-        onOpenFavoriteProduct: (barcode) => _openScan(initialBarcode: barcode),
-        onFeelCheckIn: _openFlare,
-        onVoiceLog: _openVoiceLog,
+      ZaraContextReporter(
+        id: ZaraContextId.todayTasks,
+        child: TodayPage(
+          repository: widget.repository,
+          onQuickLog: _goToLog,
+          onScan: () => _openScan(),
+          onShowInsights: _goToInsights,
+          onOpenFavoriteProduct: (barcode) =>
+              _openScan(initialBarcode: barcode),
+          onFeelCheckIn: _openFlare,
+          onVoiceLog: _openVoiceLog,
+        ),
       ),
-      LogHubPage(repository: widget.repository),
-      PantryPage(repository: widget.repository),
-      InsightsPage(repository: widget.repository),
-      CarePage(
-        repository: widget.repository,
-        settingsRepository: widget.settingsRepository,
-        demoDataActive: widget.demoDataActive,
+      ZaraContextReporter(
+        id: ZaraContextId.logSymptom,
+        child: LogHubPage(repository: widget.repository),
+      ),
+      ZaraContextReporter(
+        id: ZaraContextId.pantryScan,
+        child: PantryPage(repository: widget.repository),
+      ),
+      ZaraContextReporter(
+        id: ZaraContextId.insightsWidgets,
+        child: InsightsPage(repository: widget.repository),
+      ),
+      ZaraContextReporter(
+        id: ZaraContextId.careReport,
+        child: CarePage(
+          repository: widget.repository,
+          settingsRepository: widget.settingsRepository,
+          demoDataActive: widget.demoDataActive,
+        ),
       ),
     ];
     // Widget taps (home screen and watch surfaces) route into the
@@ -516,15 +544,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   /// Pushes [page] and refreshes the shell when it pops: the page may
   /// have logged, scanned, or changed a setting the shell displays.
-  Future<void> _pushPage(Widget page) async {
+  Future<void> _pushPage(Widget page, {ZaraContextId? zaraContext}) async {
+    final wrapped = zaraContext == null
+        ? page
+        : ZaraContextReporter(id: zaraContext, child: page);
     await Navigator.of(
       context,
-    ).push(MaterialPageRoute<void>(builder: (_) => page));
+    ).push(MaterialPageRoute<void>(builder: (_) => wrapped));
     if (mounted) setState(() {});
   }
 
   Future<void> _openScan({String? initialBarcode}) async => _pushPage(
     ScanPage(repository: widget.repository, initialBarcode: initialBarcode),
+    zaraContext: ZaraContextId.pantryScan,
   );
 
   Future<void> _openProfile() async => _pushPage(
@@ -539,13 +571,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     ),
   );
 
-  Future<void> _openFlare() async =>
-      _pushPage(FlareLogPage(repository: widget.repository));
+  Future<void> _openFlare() async => _pushPage(
+    FlareLogPage(repository: widget.repository),
+    zaraContext: ZaraContextId.logSymptom,
+  );
 
   /// Today's direct voice entry (product/UX audit, 2026-12-04):
   /// straight to the voice log page, bypassing the Log hub.
   Future<void> _openVoiceLog() async => _pushPage(
     QuickNotePage(repository: widget.repository, autoStartVoice: true),
+    zaraContext: ZaraContextId.logSymptom,
   );
 
   /// The widget one-tap symptom entry (Novellia borrow,
@@ -554,7 +589,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// of the symptom page lands on the hub for the next log.
   Future<void> _openSymptomLog() async {
     setState(() => _index = _logTab);
-    await _pushPage(SymptomLogPage(repository: widget.repository));
+    await _pushPage(
+      SymptomLogPage(repository: widget.repository),
+      zaraContext: ZaraContextId.logSymptom,
+    );
   }
 
   @override

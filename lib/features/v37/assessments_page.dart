@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
 import '../../theme.dart';
+import '../companion/zara_bubble.dart';
 import 'v37_core.dart';
 import 'v37_ui.dart';
 
@@ -17,11 +18,21 @@ class _AssessmentsPageState extends State<AssessmentsPage> {
   String _category = 'foryou';
   String _query = '';
   List<dynamic> _results = const [];
+  Object? _zaraContextToken;
 
   @override
   void initState() {
     super.initState();
+    _zaraContextToken = registerZaraContext(ZaraContextId.insightsAssessments);
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    if (_zaraContextToken != null) {
+      unregisterZaraContext(_zaraContextToken!);
+    }
+    super.dispose();
   }
 
   Future<void> _load() async {
