@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/database/log_repository.dart';
 import '../../theme.dart';
+import '../shared/collapsible_section.dart';
 import 'v37_core.dart';
 import 'v37_ui.dart';
 
@@ -239,34 +240,43 @@ class _SymptomGroupsPageState extends State<SymptomGroupsPage> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  for (final g in groups)
-                    Card(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: ListTile(
-                        minTileHeight: 72,
-                        leading: const Icon(Icons.group_work_outlined),
-                        title: Text(g.name(es)),
-                        subtitle: Text(
-                          '${g.symptoms.take(3).map((s) => symptomDisplay(s, es)).join(', ')}'
-                          '${g.symptoms.length > 3 ? ' +${g.symptoms.length - 3} ${es ? 'más' : 'more'}' : ''}',
+                  CollapsibleSection(
+                    title: es ? 'Grupos listos' : 'Ready-made groups',
+                    storageKey: 'symptom-ready-groups',
+                    icon: Icons.group_work_outlined,
+                    count: groups.length,
+                    initiallyExpanded: query.isNotEmpty,
+                    children: [
+                      for (final g in groups)
+                        Card(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: ListTile(
+                            minTileHeight: 72,
+                            leading: const Icon(Icons.group_work_outlined),
+                            title: Text(g.name(es)),
+                            subtitle: Text(
+                              '${g.symptoms.take(3).map((s) => symptomDisplay(s, es)).join(', ')}'
+                              '${g.symptoms.length > 3 ? ' +${g.symptoms.length - 3} ${es ? 'más' : 'more'}' : ''}',
+                            ),
+                            trailing: _addedGroups.contains(g.id)
+                                ? const Icon(Icons.check_circle)
+                                : FilledButton(
+                                    onPressed: () async {
+                                      setState(() {
+                                        _addedGroups.add(g.id);
+                                        _groupId = g.id;
+                                      });
+                                      await _persist();
+                                      if (ctx.mounted) Navigator.pop(ctx);
+                                    },
+                                    child: Text(es ? 'Añadir' : 'Add'),
+                                  ),
+                          ),
                         ),
-                        trailing: _addedGroups.contains(g.id)
-                            ? const Icon(Icons.check_circle)
-                            : FilledButton(
-                                onPressed: () async {
-                                  setState(() {
-                                    _addedGroups.add(g.id);
-                                    _groupId = g.id;
-                                  });
-                                  await _persist();
-                                  if (ctx.mounted) Navigator.pop(ctx);
-                                },
-                                child: Text(es ? 'Añadir' : 'Add'),
-                              ),
-                      ),
-                    ),
+                    ],
+                  ),
                 ],
               ),
             ),

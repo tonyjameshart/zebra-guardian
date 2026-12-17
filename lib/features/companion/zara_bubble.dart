@@ -41,6 +41,10 @@ import '../../core/models/log_entries.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../help/help.dart';
+import '../voice/speech_service.dart';
+import '../voice/tts_service.dart';
+import '../voice/voice_text_field.dart';
+import '../voice/zara_speak_button.dart';
 import 'companion_models.dart';
 
 /// Which platform's labelled differences a help answer should
@@ -89,6 +93,7 @@ class ZaraBubbleStrings {
     required this.notMedicalAdvice,
     required this.readError,
     required this.coverSubtitle,
+    required this.voiceHint,
   });
 
   final String askZara;
@@ -107,6 +112,7 @@ class ZaraBubbleStrings {
   final String notMedicalAdvice;
   final String readError;
   final String coverSubtitle;
+  final String voiceHint;
 
   String bubbleLabel(String contextTitle) => '$bubbleLabelPrefix $contextTitle';
 
@@ -128,6 +134,7 @@ class ZaraBubbleStrings {
     notMedicalAdvice,
     readError,
     coverSubtitle,
+    voiceHint,
   ];
 
   static const ZaraBubbleStrings en = ZaraBubbleStrings(
@@ -149,6 +156,7 @@ class ZaraBubbleStrings {
         'Not medical advice. Zara summarizes your own log on this phone.',
     readError: 'I could not read your log just now. Please try again.',
     coverSubtitle: 'Your log stays private',
+    voiceHint: 'Tap the mic to ask by voice, tap again to stop, then Ask.',
   );
 
   static const ZaraBubbleStrings es = ZaraBubbleStrings(
@@ -170,6 +178,8 @@ class ZaraBubbleStrings {
         'No es consejo médico. Zara resume tu registro en este teléfono.',
     readError: 'No pude leer tu registro ahora. Inténtalo de nuevo.',
     coverSubtitle: 'Tu registro se mantiene privado',
+    voiceHint:
+        'Toca el micrófono para preguntar por voz, tócalo otra vez para detener y luego Preguntar.',
   );
 
   static ZaraBubbleStrings of(bool spanish) => spanish ? es : en;
@@ -629,6 +639,32 @@ String? zaraHelpAnswer(
     'how is my',
     'como va mi',
     'como estan mis',
+    'show my',
+    'list my',
+    'what is my',
+    'what are my',
+    'when is my',
+    'when was my',
+    'my reminders',
+    'my medication',
+    'my medicines',
+    'my sleep',
+    'my weather',
+    'my patterns',
+    'my report',
+    'my scans',
+    'my tasks',
+    'muestra mi',
+    'muestra mis',
+    'cual es mi',
+    'cuando es mi',
+    'mis recordatorios',
+    'mi medicamento',
+    'mis medicamentos',
+    'mi sueno',
+    'mis patrones',
+    'mi informe',
+    'mis tareas',
   ]);
   if (dataIntent && !howToFeature) return null;
 
@@ -1196,7 +1232,12 @@ class ZaraRouteObserver extends NavigatorObserver {
   NavigatorState? _navigator;
   VoidCallback? _onChanged;
 
-  bool get hasPopupRoute => _routes.any((route) => route is PopupRoute);
+  Route<dynamic>? get topRoute => _routes.isEmpty ? null : _routes.last;
+
+  /// Hide only while a popup is the top route. A page pushed
+  /// over a popup (e.g. Help) is a normal page: the bubble
+  /// rearranges above it instead of disappearing (Grok H1).
+  bool get hasPopupRoute => topRoute is PopupRoute;
 
   void _notify() => _onChanged?.call();
 
@@ -1269,7 +1310,7 @@ class ZaraBubbleHost extends StatefulWidget {
 class _ZaraBubbleHostState extends State<ZaraBubbleHost>
     with WidgetsBindingObserver {
   static const double _bubbleSize = 56;
-  static const double _tabWidth = 28;
+  static const double _tabWidth = 48; // 48dp minimum target
   static const double _margin = 16;
 
   /// Bottom reserve so the bubble never covers the bottom
@@ -1309,7 +1350,25 @@ class _ZaraBubbleHostState extends State<ZaraBubbleHost>
 
   void _handleRouteChange() {
     if (zaraRouteObserver.hasPopupRoute) _focusNode.unfocus();
-    _refreshEntry();
+    // Grok H1 regression: the entry was inserted once, below
+    // every route pushed later, so pushed pages covered the
+    // bubble. Rearrange it to the top on every route change;
+    // _buildBubbleOverlay still hides it while a popup is top.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final entry = _entry;
+      final overlay =
+          widget.navigatorKey?.currentState?.overlay ??
+          Navigator.maybeOf(context)?.overlay;
+      if (entry != null && overlay != null) {
+        try {
+          overlay.rearrange([entry], below: entry);
+        } catch (_) {
+          // Overlay teardown race; next route change retries.
+        }
+      }
+      _refreshEntry();
+    });
   }
 
   @override
@@ -1740,6 +1799,8 @@ class ZaraSheet extends StatefulWidget {
     required this.repository,
     required this.pageContext,
     this.platform,
+    this.speechService,
+    this.ttsService,
   });
 
   final LogRepository repository;
@@ -1747,6 +1808,10 @@ class ZaraSheet extends StatefulWidget {
 
   /// Test override; null follows the running platform.
   final ZaraPlatform? platform;
+
+  /// Test hooks for voice in/out; null uses the shared services.
+  final SpeechInputService? speechService;
+  final ZaraTtsService? ttsService;
 
   @override
   State<ZaraSheet> createState() => _ZaraSheetState();
@@ -1919,8 +1984,18 @@ class _ZaraSheetState extends State<ZaraSheet> {
                 // Spanish label is the long one). Same button,
                 // same place, Android and iOS.
                 child: OutlinedButton(
-                  onPressed: () =>
-                      openHelpCenter(context, zaraContext: pageContext.id.name),
+                  onPressed: () {
+                    // Help replaces the sheet, never stacks over it.
+                    final navigator = Navigator.of(context);
+                    final contextId = pageContext.id.name;
+                    navigator.pop();
+                    navigator.push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            HelpCenterPage(initialZaraContext: contextId),
+                      ),
+                    );
+                  },
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -1936,21 +2011,25 @@ class _ZaraSheetState extends State<ZaraSheet> {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
+              Text(
+                strings.voiceHint,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: AppSpacing.sm),
               // At large text scales the Ask button (longer in
               // Spanish) would squeeze the field into overflow:
               // stack field over button instead. Same order and
               // copy on Android and iOS; normal text keeps the
               // side-by-side row.
               if (MediaQuery.textScalerOf(context).scale(14) > 20) ...[
-                TextField(
+                VoiceTextField(
                   controller: _question,
                   minLines: 1,
                   maxLines: 3,
                   textInputAction: TextInputAction.send,
-                  decoration: InputDecoration(
-                    labelText: strings.yourQuestion,
-                    border: const OutlineInputBorder(),
-                  ),
+                  labelText: strings.yourQuestion,
+                  border: const OutlineInputBorder(),
+                  service: widget.speechService,
                   onSubmitted: _ask,
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -1966,15 +2045,14 @@ class _ZaraSheetState extends State<ZaraSheet> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
-                      child: TextField(
+                      child: VoiceTextField(
                         controller: _question,
                         minLines: 1,
                         maxLines: 3,
                         textInputAction: TextInputAction.send,
-                        decoration: InputDecoration(
-                          labelText: strings.yourQuestion,
-                          border: const OutlineInputBorder(),
-                        ),
+                        labelText: strings.yourQuestion,
+                        border: const OutlineInputBorder(),
+                        service: widget.speechService,
                         onSubmitted: _ask,
                       ),
                     ),
@@ -1988,7 +2066,6 @@ class _ZaraSheetState extends State<ZaraSheet> {
               if (_busy) ...[
                 const SizedBox(height: AppSpacing.md),
                 Semantics(
-                  liveRegion: true,
                   label: strings.loading,
                   child: const LinearProgressIndicator(),
                 ),
@@ -2005,10 +2082,20 @@ class _ZaraSheetState extends State<ZaraSheet> {
                     // exports/reports are the sharing path.
                     child: Semantics(
                       container: true,
-                      liveRegion: true,
+                      // No liveRegion: _ask announces explicitly
+                      // once; both together spoke the answer twice.
                       label: '${strings.answerLabel}: ${_answer!}',
                       child: ExcludeSemantics(child: Text(_answer!)),
                     ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ZaraSpeakButton(
+                    text: _answer!,
+                    spanish: es,
+                    service: widget.ttsService,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),

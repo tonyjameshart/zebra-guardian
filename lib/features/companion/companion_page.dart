@@ -19,10 +19,12 @@ import '../../core/database/log_repository.dart';
 import '../../core/ids.dart';
 import '../../core/models/episode.dart';
 import '../../l10n/app_language.dart';
-import '../../theme.dart';
 import '../../theme/zebra_mascot.dart';
 import '../medications/medication_schedule.dart';
+import '../shared/collapsible_section.dart';
+import '../voice/tts_service.dart';
 import '../voice/voice_text_field.dart';
+import '../voice/zara_speak_button.dart';
 import 'companion_models.dart';
 import 'zara_bubble.dart';
 
@@ -31,12 +33,16 @@ class CompanionPage extends StatefulWidget {
     super.key,
     required this.repository,
     this.focusConnections = false,
+    this.ttsService,
   });
   final LogRepository repository;
 
   /// v42: open scrolled to Connections (Care/Profile entry points,
   /// same page and stored state as Log > Zara & Companion).
   final bool focusConnections;
+
+  /// Test hook for Zara read-aloud; null uses the shared service.
+  final ZaraTtsService? ttsService;
 
   @override
   State<CompanionPage> createState() => _CompanionPageState();
@@ -224,30 +230,23 @@ class _CompanionPageState extends State<CompanionPage> {
     return '${d.inDays}d';
   }
 
-  Widget _section(String title, IconData icon, List<Widget> children) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            ...children,
-          ],
-        ),
-      ),
+  /// Every companion section is a long list/section: collapsed
+  /// by default (Tony), one tap expands. Ask Zara stays open
+  /// (the page's primary action); Connections opens when the
+  /// user deep-linked to it from Care/Profile.
+  Widget _section(
+    String title,
+    IconData icon,
+    List<Widget> children, {
+    bool expanded = false,
+  }) {
+    return CollapsibleSection(
+      title: title,
+      storageKey: 'companion-$title',
+      icon: icon,
+      initiallyExpanded:
+          expanded || (widget.focusConnections && icon == Icons.devices),
+      children: children,
     );
   }
 
@@ -733,6 +732,14 @@ class _CompanionPageState extends State<CompanionPage> {
                   if (_zaraAnswer != null) ...[
                     const SizedBox(height: 8),
                     SelectableText(_zaraAnswer!),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: ZaraSpeakButton(
+                        text: _zaraAnswer!,
+                        spanish: _es,
+                        service: widget.ttsService,
+                      ),
+                    ),
                     TextButton(
                       onPressed: () => setState(() => _zaraAnswer = null),
                       child: Text(_t('Clear answer', 'Borrar respuesta')),
@@ -744,7 +751,7 @@ class _CompanionPageState extends State<CompanionPage> {
                       'Solo pistas de patrones — no es consejo médico.',
                     ),
                   ),
-                ]),
+                ], expanded: true),
                 const SizedBox(height: 12),
                 _section(_t('Sleep', 'Sueño'), Icons.bedtime, [
                   Text(

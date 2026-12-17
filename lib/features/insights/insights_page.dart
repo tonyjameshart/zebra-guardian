@@ -9,6 +9,7 @@ import '../../core/patterns/insights_engine.dart';
 import '../../core/patterns/pattern_detector.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
+import '../shared/collapsible_section.dart';
 import '../v37/assessments_page.dart';
 import '../v37/community_lessons_tasks.dart';
 import '../v37/insights_widgets.dart';
@@ -62,11 +63,15 @@ Widget _evidenceSection(BuildContext context, InsightsData data) {
   );
 
   final s = context.strings;
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+  return CollapsibleSection(
+    title: s.evidencePackTitle,
+    storageKey: 'insights-evidence-pack',
+    icon: Icons.folder_outlined,
+    count: correlations.take(5).length +
+        (clusters.isNotEmpty ? 1 : 0) +
+        (exposure != null ? 1 : 0) +
+        effectiveness.length,
     children: [
-      Text(s.evidencePackTitle, style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: AppSpacing.sm),
       for (final c in correlations.take(5))
         Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -192,7 +197,13 @@ class _InsightsPageState extends State<InsightsPage> {
                 ),
               )
             else
-              for (final finding in data.findings)
+              CollapsibleSection(
+                title: s.isSpanish ? 'Patrones detectados' : 'Pattern findings',
+                storageKey: 'insights-findings',
+                icon: Icons.insights,
+                count: data.findings.length,
+                children: [
+                  for (final finding in data.findings)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                   child: Card(
@@ -245,6 +256,8 @@ class _InsightsPageState extends State<InsightsPage> {
                     ),
                   ),
                 ),
+                ],
+              ),
             const SizedBox(height: 16),
             _evidenceSection(context, data),
             if (_yaoActive) ...[

@@ -26,6 +26,9 @@ class VoiceTextField extends StatefulWidget {
     this.onChanged,
     this.prefixIcon,
     this.maxLines = 1,
+    this.minLines,
+    this.textInputAction,
+    this.border,
     this.alignLabelWithHint = false,
     this.service,
   });
@@ -38,6 +41,9 @@ class VoiceTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final Widget? prefixIcon;
   final int maxLines;
+  final int? minLines;
+  final TextInputAction? textInputAction;
+  final InputBorder? border;
   final bool alignLabelWithHint;
 
   /// Test hook: the speech service to use. Defaults to the shared
@@ -163,13 +169,16 @@ class _VoiceTextFieldState extends State<VoiceTextField> {
     return TextField(
       controller: widget.controller,
       keyboardType: widget.keyboardType,
+      minLines: widget.minLines,
       maxLines: widget.maxLines,
+      textInputAction: widget.textInputAction,
       onSubmitted: widget.onSubmitted,
       onChanged: widget.onChanged,
       decoration: InputDecoration(
         labelText: widget.labelText,
         hintText: widget.hintText,
         alignLabelWithHint: widget.alignLabelWithHint,
+        border: widget.border,
         prefixIcon: widget.prefixIcon,
         suffixIcon: IconButton(
           icon: Icon(_listening ? Icons.mic : Icons.mic_none_outlined),

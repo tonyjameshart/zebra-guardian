@@ -160,7 +160,9 @@ abstract final class HelpRegistry {
         "Mira cómo esta página cambia de estilo.",
         "Cámbialo luego en Perfil si deja de gustarte.",
       ],
-      tipsEn: ["Cute Zara has light and dark variants: Profile > Appearance System/Light/Dark, same on Android/iOS."],
+      tipsEn: [
+        "Cute Zara has light and dark variants: Profile > Appearance System/Light/Dark, same on Android/iOS.",
+      ],
       tipsEs: [
         "El modo oscuro sigue el ajuste de tu teléfono en todos los aspectos.",
       ],
@@ -2480,12 +2482,12 @@ abstract final class HelpRegistry {
       bodyEs:
           "Síntomas que tienden a llegar juntos, agrupados con conteos, más un resumen de paquete de evidencia para llevar a una conversación de visita.",
       stepsEn: [
-        "Open the cluster section in Insights.",
+        "Open Insights and tap Evidence pack to expand it (long lists start collapsed).",
         "Read which symptoms travel together.",
         "Add your questions in Visit prep.",
       ],
       stepsEs: [
-        "Abre la sección de grupos en Datos.",
+        "Abre Datos y toca Paquete de evidencia para expandirlo (las listas largas empiezan cerradas).",
         "Lee qué síntomas viajan juntos.",
         "Añade tus preguntas en Preparar visita.",
       ],
@@ -4062,25 +4064,45 @@ abstract final class HelpRegistry {
       titleEn: "Ask Zara sheet",
       titleEs: "Hoja Pregunta a Zara",
       bodyEn:
-          "Context chip, suggested questions for this page, and a free-text box. Answers about app help and your own log are computed on the phone, deterministically, with no cloud and no credits.",
+          "Context chip, suggested questions for this page, and a question box with a microphone: tap the mic to ask by voice, tap again to stop, then Ask. Answers about app help and your own log are computed on the phone, deterministically, with no cloud and no credits. Read answer aloud uses the phone built-in voice; if no voice is available the answer stays on screen.",
       bodyEs:
-          "Etiqueta de contexto, preguntas sugeridas para esta página y caja de texto libre. Las respuestas sobre la app y tu registro se calculan en el teléfono, de forma determinista, sin nube ni créditos.",
+          "Etiqueta de contexto, preguntas sugeridas para esta página y caja de pregunta con micrófono: toca el micrófono para preguntar por voz, tócalo otra vez para detener y luego Preguntar. Las respuestas sobre la app y tu registro se calculan en el teléfono, de forma determinista, sin nube ni créditos. Leer respuesta en voz alta usa la voz integrada del teléfono; si no hay voz disponible, la respuesta sigue en pantalla.",
       stepsEn: [
-        "Tap a suggested question, or type your own.",
-        "Tap Ask and read the answer card.",
+        "Tap a suggested question, type your own, or tap the mic and speak.",
+        "Tap Ask, then read the answer card or tap Read answer aloud.",
         "Try What changed, Any patterns, or Prepare my visit.",
       ],
       stepsEs: [
-        "Toca una pregunta sugerida o escribe la tuya.",
-        "Toca Preguntar y lee la tarjeta de respuesta.",
+        "Toca una pregunta sugerida, escribe la tuya o toca el micrófono y habla.",
+        "Toca Preguntar y lee la tarjeta de respuesta o toca Leer respuesta en voz alta.",
         "Prueba Qué cambió, Algún patrón o Prepara mi visita.",
       ],
-      tipsEn: ["Suggested questions change with the page you opened her from."],
+      tipsEn: [
+        "Suggested questions change with the page you opened her from.",
+        "Long lists and sections across the app start collapsed; tap a heading to expand, tap again to collapse.",
+      ],
       tipsEs: [
         "Las preguntas sugeridas cambian según la página desde la que la abriste.",
+        "Las listas y secciones largas de la app empiezan cerradas; toca un encabezado para expandir y otra vez para cerrar.",
       ],
-      keywordsEn: ["ask zara", "questions", "suggested"],
-      keywordsEs: ["preguntar a zara", "preguntas", "sugeridas"],
+      keywordsEn: [
+        "ask zara",
+        "questions",
+        "suggested",
+        "voice",
+        "mic",
+        "speak",
+        "read aloud",
+      ],
+      keywordsEs: [
+        "preguntar a zara",
+        "preguntas",
+        "sugeridas",
+        "voz",
+        "micrófono",
+        "hablar",
+        "leer en voz alta",
+      ],
       platformNotesEn: ["Works the same on Android and iOS."],
       platformNotesEs: ["Funciona igual en Android e iOS."],
       relatedIds: ["zara-bubble", "zara-limits", "start-help-center"],

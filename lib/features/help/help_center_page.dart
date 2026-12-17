@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
+import '../shared/collapsible_section.dart';
 import 'help_entry.dart';
 import 'help_registry.dart';
 
@@ -261,21 +262,55 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                       ),
                     ),
                   ),
-                for (final entry in results)
-                  Card(
-                    child: ListTile(
-                      minTileHeight: 56,
-                      leading: const Icon(Icons.help_outline),
-                      title: Text(entry.title(es)),
-                      subtitle: Text(
-                        '${entry.category.title(es)} · '
-                        '${entry.platform.title(es)}\n${entry.body(es)}',
+                // Browsing: categories collapsed by default (long
+                // list). Searching/filtering: flat results.
+                if (_search.text.trim().isNotEmpty || _category != null) ...[
+                  for (final entry in results)
+                    Card(
+                      child: ListTile(
+                        minTileHeight: 56,
+                        leading: const Icon(Icons.help_outline),
+                        title: Text(entry.title(es)),
+                        subtitle: Text(
+                          '${entry.category.title(es)} · '
+                          '${entry.platform.title(es)}\n${entry.body(es)}',
+                        ),
+                        isThreeLine: true,
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _open(entry),
                       ),
-                      isThreeLine: true,
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _open(entry),
                     ),
-                  ),
+                ] else ...[
+                  for (final category in HelpCategory.values)
+                    if (results.any((e) => e.category == category))
+                      CollapsibleSection(
+                        title: category.title(es),
+                        storageKey: 'help-${category.name}',
+                        icon: Icons.help_outline,
+                        count: results
+                            .where((e) => e.category == category)
+                            .length,
+                        children: [
+                          for (final entry in results.where(
+                            (e) => e.category == category,
+                          ))
+                            Card(
+                              child: ListTile(
+                                minTileHeight: 56,
+                                leading: const Icon(Icons.help_outline),
+                                title: Text(entry.title(es)),
+                                subtitle: Text(
+                                  '${entry.category.title(es)} · '
+                                  '${entry.platform.title(es)}\n${entry.body(es)}',
+                                ),
+                                isThreeLine: true,
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => _open(entry),
+                              ),
+                            ),
+                        ],
+                      ),
+                ],
               ],
             ),
           ),

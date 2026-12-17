@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/database/log_repository.dart';
 import '../../theme.dart';
 import '../companion/zara_bubble.dart';
+import '../shared/collapsible_section.dart';
 import 'v37_core.dart';
 import 'v37_ui.dart';
 
@@ -115,25 +116,39 @@ class _AssessmentsPageState extends State<AssessmentsPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          for (final a in items) _card(context, a),
+          CollapsibleSection(
+            title: v37T(context, 'Assessments', 'Evaluaciones'),
+            storageKey: 'assessments-list',
+            icon: Icons.assignment_outlined,
+            count: items.length,
+            initiallyExpanded: _query.isNotEmpty,
+            children: [for (final a in items) _card(context, a)],
+          ),
           if (_results.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            Text(
-              v37T(context, 'Your results trend', 'Tendencia de resultados'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            for (final r in _results.reversed.take(10))
-              ListTile(
-                minTileHeight: 56,
-                leading: const Icon(Icons.show_chart),
-                title: Text('${(r as Map)['title']}'),
-                subtitle: Text('${r['at']}'),
-                trailing: Text(
-                  '${r['score']}${r['max'] != null ? '/${r['max']}' : ''}',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+            CollapsibleSection(
+              title: v37T(
+                context,
+                'Your results trend',
+                'Tendencia de resultados',
               ),
+              storageKey: 'assessments-results',
+              icon: Icons.show_chart,
+              count: _results.length,
+              children: [
+                for (final r in _results.reversed.take(10))
+                  ListTile(
+                    minTileHeight: 56,
+                    leading: const Icon(Icons.show_chart),
+                    title: Text('${(r as Map)['title']}'),
+                    subtitle: Text('${r['at']}'),
+                    trailing: Text(
+                      '${r['score']}${r['max'] != null ? '/${r['max']}' : ''}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+              ],
+            ),
           ],
         ],
       ),
