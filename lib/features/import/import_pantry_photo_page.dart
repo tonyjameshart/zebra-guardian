@@ -1,7 +1,6 @@
-import 'dart:typed_data';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/database/log_repository.dart';
 import '../../l10n/app_language.dart';
@@ -9,108 +8,85 @@ import '../../theme.dart';
 import 'pantry_photo.dart';
 import 'photo_capture.dart';
 import 'photo_text.dart';
+import 'receipt_text.dart';
 
-/// Import a pantry item from a photo of its packaging: the photo is
-/// read on the device, a name and use-by date are guessed from the
-/// packaging text, and the user confirms or fixes both before the
-/// item is saved. The packaging text lines stay visible as chips so
-/// the real product name is one tap away when the guess is wrong.
+/// Pantry capture (v46): photo/gallery/camera/video-frames of a
+/// shelf, labels, or receipt. OCR is on-device ML Kit; nothing is
+/// uploaded. Every extracted item is reviewed/edited/removed
+/// before Save all. Receipt lines keep UPC/qty/price and merge
+/// duplicates; payment lines are dropped by the parser.
 class ImportPantryPhotoPage extends StatefulWidget {
   const ImportPantryPhotoPage({super.key, required this.repository});
-
   final LogRepository repository;
-
   @override
   State<ImportPantryPhotoPage> createState() => _ImportPantryPhotoPageState();
 }
 
+class _Row {
+  _Row(this.item)
+    : name = TextEditingController(text: item.name),
+      qty = TextEditingController(
+        text: item.quantity % 1 == 0
+            ? item.quantity.toInt().toString()
+            : item.quantity.toString(),
+      );
+  final PantryCaptureItem item;
+  final TextEditingController name;
+  final TextEditingController qty;
+}
+
 class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
-  PantryGuess? _guess;
-  final _nameController = TextEditingController();
-  final _quantityController = TextEditingController(text: '1');
-  DateTime? _expiry;
+  List<_Row>? _rows;
+  ReceiptSummary? _summary;
   String? _error;
   bool _busy = false;
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _quantityController.dispose();
+    for (final r in _rows ?? const <_Row>[]) {
+      r.name.dispose();
+      r.qty.dispose();
+    }
     super.dispose();
   }
 
-  Future<void> _pick() async {
+  Future<void> _processImages(List<(Uint8List, String)> images) async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.image,
-        withData: true,
-      );
-      if (result == null || result.files.isEmpty) {
-        setState(() => _busy = false);
-        return;
+      final allLines = <String>[];
+      for (final (bytes, ext) in images) {
+        allLines.addAll(await recognizePhotoLinesTiled(bytes, extension: ext));
       }
-      final file = result.files.single;
-      final bytes = file.bytes;
-      if (bytes == null) {
-        setState(() {
-          _busy = false;
-          _error = context.strings.photoPackageUnreadable;
-        });
-        return;
-      }
-      await _process(bytes, file.extension ?? 'jpg');
-    } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = context.strings.photoReadError('$e');
-      });
-    }
-  }
-
-  /// The camera path into the same processing (v17).
-  Future<void> _pickCamera() async {
-    final photo = await takePhoto();
-    if (photo == null || !mounted) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await _process(photo.bytes, photo.extension);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = context.strings.photoReadError('$e');
-      });
-    }
-  }
-
-  Future<void> _process(Uint8List bytes, String extension) async {
-    try {
-      final lines = await recognizePhotoLines(
-        bytes,
-        extension: extension,
-      );
-      if (!mounted) return;
-      if (lines.isEmpty) {
+      if (allLines.isEmpty) {
         setState(() {
           _busy = false;
           _error = context.strings.photoNoTextFound;
         });
         return;
       }
-      final guess = guessPantryFromLines(lines);
+      // Receipt-shaped input: priced lines win, with UPC/dupes.
+      final receipt = parseReceiptLines(allLines);
+      final items = receipt.length >= 3
+          ? receipt
+                .map(
+                  (r) => PantryCaptureItem(
+                    name: r.name,
+                    quantity: r.quantity,
+                    upc: r.upc,
+                    allergenHints: r.allergenHints,
+                  ),
+                )
+                .toList()
+          : extractPantryItems(allLines);
       setState(() {
         _busy = false;
-        _guess = guess;
-        _nameController.text = guess.name ?? '';
-        _expiry = guess.expiryDate;
+        _summary = parseReceiptSummary(allLines);
+        _rows = items.map(_Row.new).toList();
+        if (_rows!.isEmpty) _error = context.strings.photoNoTextFound;
       });
     } catch (e) {
       if (!mounted) return;
@@ -121,116 +97,260 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
     }
   }
 
-  Future<void> _save() async {
-    final name = _nameController.text.trim();
-    if (name.isEmpty) return;
-    await widget.repository.addPantryItem(
-      name: name,
-      quantity: double.tryParse(_quantityController.text.trim()) ?? 1,
-      expiryDate: _expiry,
+  Future<void> _pickPhotos() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      allowMultiple: true,
+      withData: true,
     );
-    if (!mounted) return;
-    Navigator.of(context).pop(name);
+    if (result == null) return;
+    final images = <(Uint8List, String)>[
+      for (final f in result.files)
+        if (f.bytes != null) (f.bytes!, f.extension ?? 'jpg'),
+    ];
+    if (images.isNotEmpty) await _processImages(images);
   }
 
-  Future<void> _pickExpiry() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _expiry ?? DateTime.now().add(const Duration(days: 30)),
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now().add(const Duration(days: 3650)),
+  Future<void> _pickCamera() async {
+    final photo = await takePhoto();
+    if (photo == null) return;
+    await _processImages([(photo.bytes, photo.extension)]);
+  }
+
+  Future<void> _pickVideo() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.video,
+      withData: false,
     );
-    if (picked != null) setState(() => _expiry = picked);
+    final path = result?.files.single.path;
+    if (path == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      const channel = MethodChannel('zebraguardian/video_frames');
+      final frames = await channel.invokeListMethod<Uint8List>('frames', {
+        'path': path,
+      });
+      if (!mounted) return;
+      if (frames == null || frames.isEmpty) {
+        setState(() {
+          _busy = false;
+          _error = context.strings.pantryVideoUnavailable;
+        });
+        return;
+      }
+      await _processImages([for (final f in frames) (f, 'jpg')]);
+    } on MissingPluginException {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = context.strings.pantryVideoUnavailable;
+      });
+    }
+  }
+
+  Future<void> _saveAll() async {
+    var saved = 0;
+    for (final r in _rows ?? const <_Row>[]) {
+      final name = r.name.text.trim();
+      if (name.isEmpty) continue;
+      await widget.repository.addPantryItem(
+        name: name,
+        quantity: double.tryParse(r.qty.text.trim()) ?? 1,
+        expiryDate: r.item.expiryDate,
+      );
+      saved++;
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop(saved);
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = context.strings;
     return Scaffold(
-      appBar: AppBar(title: Text(context.strings.importPantryPhotoTitle)),
-      body: SafeArea(
-        child: _guess == null ? _startView(context) : _reviewView(context),
-      ),
+      appBar: AppBar(title: Text(s.importPantryPhotoTitle)),
+      body: SafeArea(child: _rows == null ? _start(s) : _review(s)),
     );
   }
 
-  Widget _startView(BuildContext context) {
-    return PhotoImportStartView(
-      body: context.strings.importPantryPhotoBody,
-      busy: _busy,
-      error: _error,
-      chooseLabel: context.strings.choosePackagingPhotoAction,
-      onTakePhoto: _pickCamera,
-      onChoosePhoto: _pick,
-    );
-  }
-
-  Widget _reviewView(BuildContext context) {
-    final guess = _guess!;
+  Widget _start(AppStrings s) {
     return ListView(
-      padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, pageBottomInset(context, AppSpacing.lg)),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        Text(context.strings.pantryPhotoReviewBody),
-        const SizedBox(height: AppSpacing.lg),
-        TextField(
-          controller: _nameController,
-          decoration: InputDecoration(
-            labelText: context.strings.productNameLabel,
-          ),
-          onChanged: (_) => setState(() {}),
-        ),
+        Text(s.importPantryPhotoBody),
         const SizedBox(height: AppSpacing.md),
         Row(
           children: [
-            Expanded(
-              child: TextField(
-                controller: _quantityController,
-                decoration: InputDecoration(
-                  labelText: context.strings.quantityLabel,
+            const Icon(Icons.lock_outline, size: 18),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: Text(s.pantryCapturePrivacy)),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        if (_busy)
+          const Center(child: CircularProgressIndicator())
+        else ...[
+          FilledButton.icon(
+            onPressed: _pickCamera,
+            icon: const Icon(Icons.photo_camera),
+            label: Text(s.takePhotoAction),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: _pickPhotos,
+            icon: const Icon(Icons.photo_library_outlined),
+            label: Text(s.pantryChoosePhotosAction),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: _pickVideo,
+            icon: const Icon(Icons.videocam_outlined),
+            label: Text(s.pantryChooseVideoAction),
+          ),
+        ],
+        if (_error != null) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            _error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _review(AppStrings s) {
+    final rows = _rows!;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            children: [
+              Text(s.pantryPhotoReviewBody),
+              if (_summary?.total != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Total \$${_summary!.total!.toStringAsFixed(2)}',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
                 ),
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _pickExpiry,
-                icon: const Icon(Icons.event),
-                label: Text(
-                  _expiry == null
-                      ? context.strings.setUseByDateAction
-                      : context.strings.useByLabel(
-                          '${_expiry!.month}/${_expiry!.day}/${_expiry!.year}',
+              const SizedBox(height: AppSpacing.md),
+              for (var i = 0; i < rows.length; i++)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: rows[i].name,
+                                maxLines: 2,
+                                decoration: InputDecoration(
+                                  labelText: s.productNameLabel,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close),
+                              tooltip: 'Remove',
+                              onPressed: () => setState(() => rows.removeAt(i)),
+                            ),
+                          ],
                         ),
+                        Row(
+                          children: [
+                            SizedBox(
+                              width: 110,
+                              child: TextField(
+                                controller: rows[i].qty,
+                                decoration: InputDecoration(
+                                  labelText: s.quantityLabel,
+                                ),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                              ),
+                            ),
+                            if (rows[i].item.upc != null)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: Text('UPC ${rows[i].item.upc}'),
+                              ),
+                            if (rows[i].item.expiryDate != null)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: Text(
+                                  s.useByLabel(
+                                    '${rows[i].item.expiryDate!.month}/${rows[i].item.expiryDate!.day}/${rows[i].item.expiryDate!.year}',
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          children: [
+                            if (rows[i].item.needsCheck)
+                              const Chip(
+                                avatar: Icon(Icons.help_outline, size: 16),
+                                label: Text('Check this'),
+                              ),
+                            if (rows[i].item.glutenFreeClaim)
+                              Chip(
+                                avatar: const Icon(
+                                  Icons.check_circle,
+                                  size: 16,
+                                ),
+                                label: Text(s.pantryGlutenFreeClaimLabel),
+                              ),
+                            if (rows[i].item.glutenRisk)
+                              Chip(
+                                avatar: const Icon(
+                                  Icons.warning_amber,
+                                  size: 16,
+                                ),
+                                label: Text(s.pantryGlutenRiskLabel),
+                              ),
+                            for (final hint in rows[i].item.allergenHints)
+                              Chip(
+                                avatar: const Icon(
+                                  Icons.warning_amber,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  '${s.pantryAllergenHintLabel}: $hint',
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        Text(
-          context.strings.linesFromPhotoTitle,
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            for (final line in guess.lines.take(24))
-              ActionChip(
-                label: Text(line),
-                onPressed: () =>
-                    setState(() => _nameController.text = line),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        FilledButton.icon(
-          onPressed: _nameController.text.trim().isEmpty ? null : _save,
-          icon: const Icon(Icons.download_done),
-          label: Text(context.strings.addToPantry),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+            pageBottomInset(context, AppSpacing.lg),
+          ),
+          child: FilledButton.icon(
+            onPressed: rows.isEmpty ? null : _saveAll,
+            icon: const Icon(Icons.download_done),
+            label: Text(s.pantrySaveAllAction(rows.length)),
+          ),
         ),
       ],
     );

@@ -2305,13 +2305,13 @@ abstract final class HelpRegistry {
       titleEn: "Import packaging photo",
       titleEs: "Importar foto de envase",
       bodyEn:
-          "Photograph packaging when there is no usable barcode: the app reads text lines, proposes a product name and use-by date, and you review before saving.",
+          "Photograph a shelf, labels, a receipt, or pick photos or a shelf video: on-device OCR extracts items, quantity, expiry, UPC and allergen/gluten hints, duplicates merge, payment lines on receipts are dropped, and you review, edit or remove each item before Save all. Nothing is uploaded.",
       bodyEs:
           "Fotografía el envase cuando no haya código útil: la app lee líneas de texto, propone nombre y fecha de consumo, y tú revisas antes de guardar.",
       stepsEn: [
         "Tap Import packaging photo in Pantry.",
         "Photograph the front and label text.",
-        "Review name and date, then save.",
+        "Review, edit or remove each item, then Save all.",
       ],
       stepsEs: [
         "Toca Importar foto de envase en Despensa.",

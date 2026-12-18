@@ -10,7 +10,10 @@ import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 
 class MainActivity : FlutterActivity() {
 
@@ -78,6 +81,45 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 else -> result.notImplemented()
+            }
+        }
+        // Pantry shelf video (v46): extract frames on-device for
+        // ML Kit OCR. Video never leaves the phone.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "zebraguardian/video_frames"
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "frames") {
+                result.notImplemented()
+            } else {
+                Thread {
+                    try {
+                        val path = call.argument<String>("path") ?: ""
+                        val retriever = MediaMetadataRetriever()
+                        retriever.setDataSource(path)
+                        val durationMs = retriever.extractMetadata(
+                            MediaMetadataRetriever.METADATA_KEY_DURATION
+                        )?.toLongOrNull() ?: 0L
+                        val frames = mutableListOf<ByteArray>()
+                        val count = 6
+                        for (i in 0 until count) {
+                            val atUs = if (durationMs > 0) {
+                                durationMs * 1000 * i / count
+                            } else 0L
+                            val bmp = retriever.getFrameAtTime(
+                                atUs,
+                                MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                            ) ?: continue
+                            val out = ByteArrayOutputStream()
+                            bmp.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                            frames.add(out.toByteArray())
+                        }
+                        retriever.release()
+                        runOnUiThread { result.success(frames) }
+                    } catch (e: Exception) {
+                        runOnUiThread { result.success(emptyList<ByteArray>()) }
+                    }
+                }.start()
             }
         }
     }

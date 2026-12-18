@@ -1957,6 +1957,30 @@ class AppStrings {
   String useByLabel(String date) =>
       isSpanish ? 'Usar antes del $date' : 'Use by $date';
 
+  String get pantryCapturePrivacy => isSpanish
+      ? 'Las fotos y el video se leen en este teléfono (ML Kit). '
+            'Nada se sube. Revisa cada artículo antes de guardar.'
+      : 'Photos and video are read on this phone (ML Kit). '
+            'Nothing is uploaded. Review each item before saving.';
+  String get pantryChoosePhotosAction => isSpanish
+      ? 'Elegir fotos (estante, etiquetas, recibo)'
+      : 'Choose photos (shelf, labels, receipt)';
+  String get pantryChooseVideoAction =>
+      isSpanish ? 'Elegir video del estante' : 'Choose a shelf video';
+  String pantrySaveAllAction(int n) =>
+      isSpanish ? 'Guardar todo ($n)' : 'Save all ($n)';
+  String get pantryVideoUnavailable => isSpanish
+      ? 'No se pudieron leer fotogramas de ese video en este '
+            'dispositivo. Prueba con fotos del estante.'
+      : 'Could not read frames from that video on this device. '
+            'Try shelf photos instead.';
+  String get pantryAllergenHintLabel =>
+      isSpanish ? 'Posible alérgeno' : 'Possible allergen';
+  String get pantryGlutenFreeClaimLabel =>
+      isSpanish ? 'Dice sin gluten' : 'Label says gluten-free';
+  String get pantryGlutenRiskLabel =>
+      isSpanish ? 'Posible gluten' : 'Possible gluten';
+
   String cameraProblem(String code) => isSpanish
       ? 'La cámara tuvo un problema ($code). Escribe el número del '
             'código de barras abajo, o sal y vuelve a abrir esta pestaña.'

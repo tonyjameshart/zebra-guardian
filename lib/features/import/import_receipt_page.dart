@@ -26,6 +26,7 @@ class _ImportReceiptPageState extends State<ImportReceiptPage> {
   bool _busy = false;
   String? _error;
   List<ReceiptLine>? _lines;
+  ReceiptSummary? _summary;
 
   Future<void> _pick() async {
     final result = await FilePicker.platform.pickFiles(
@@ -52,7 +53,7 @@ class _ImportReceiptPageState extends State<ImportReceiptPage> {
       _error = null;
     });
     try {
-      final lines = await recognizePhotoLines(bytes, extension: extension);
+      final lines = await recognizePhotoLinesTiled(bytes, extension: extension);
       if (lines.isEmpty) {
         setState(() {
           _busy = false;
@@ -70,6 +71,7 @@ class _ImportReceiptPageState extends State<ImportReceiptPage> {
       }
       setState(() {
         _lines = parsed;
+        _summary = parseReceiptSummary(lines);
         _busy = false;
       });
     } catch (_) {
@@ -85,10 +87,13 @@ class _ImportReceiptPageState extends State<ImportReceiptPage> {
     return Scaffold(
       appBar: AppBar(title: Text(context.strings.importReceiptTitle)),
       body: SafeArea(
-        child: _lines == null ? _startView : ReceiptReviewView(
-          lines: _lines!,
-          onConfirm: _saveConfirmed,
-        ),
+        child: _lines == null
+            ? _startView
+            : ReceiptReviewView(
+                lines: _lines!,
+                summary: _summary,
+                onConfirm: _saveConfirmed,
+              ),
       ),
     );
   }
@@ -137,8 +142,14 @@ class _ImportReceiptPageState extends State<ImportReceiptPage> {
 }
 
 class ReceiptReviewView extends StatefulWidget {
-  const ReceiptReviewView({super.key, required this.lines, required this.onConfirm});
+  const ReceiptReviewView({
+    super.key,
+    required this.lines,
+    required this.onConfirm,
+    this.summary,
+  });
   final List<ReceiptLine> lines;
+  final ReceiptSummary? summary;
   final Future<void> Function(List<ReceiptLine> confirmed) onConfirm;
 
   @override
@@ -192,37 +203,86 @@ class _ReceiptReviewViewState extends State<ReceiptReviewView> {
             padding: const EdgeInsets.all(AppSpacing.md),
             children: [
               Text(context.strings.receiptReviewBody),
+              if (widget.summary?.total != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Subtotal \$${widget.summary!.subtotal?.toStringAsFixed(2) ?? '-'}'
+                    ' · Tax \$${widget.summary!.tax?.toStringAsFixed(2) ?? '-'}'
+                    ' · Total \$${widget.summary!.total!.toStringAsFixed(2)}',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
               const SizedBox(height: 16),
               ...widget.lines.map((line) {
                 final idx = widget.lines.indexOf(line);
                 final r = _rows[idx];
                 return Card(
-                  child: Row(
-                    children: [
-                      Checkbox(
-                        value: r.include,
-                        onChanged: (v) => setState(() => r.include = v!),
-                      ),
-                      Expanded(
-                        child: TextField(
-                          controller: r.nameCtrl,
-                          decoration: InputDecoration(labelText: context.strings.nameLabel),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Checkbox(
+                              value: r.include,
+                              onChanged: (v) => setState(() => r.include = v!),
+                            ),
+                            Expanded(
+                              child: TextField(
+                                controller: r.nameCtrl,
+                                maxLines: 2,
+                                decoration: InputDecoration(
+                                  labelText: context.strings.nameLabel,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(width: 84),
-                      Flexible(
-                        child: TextField(
-                          controller: r.qtyCtrl,
-                          decoration: InputDecoration(labelText: context.strings.quantityLabel),
-                          keyboardType: TextInputType.numberWithOptions(decimal: true),
+                        Row(
+                          children: [
+                            SizedBox(
+                              width: 110,
+                              child: TextField(
+                                controller: r.qtyCtrl,
+                                decoration: InputDecoration(
+                                  labelText: context.strings.quantityLabel,
+                                ),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            if (line.price != null)
+                              Text('\$${line.price!.toStringAsFixed(2)}'),
+                            if (line.upc != null)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: Text('UPC ${line.upc}'),
+                              ),
+                          ],
                         ),
-                      ),
-                      if (line.price != null)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 8.0),
-                          child: Text('\$${line.price!.toStringAsFixed(2)}'),
-                        ),
-                    ],
+                        if (line.allergenHints.isNotEmpty)
+                          Wrap(
+                            spacing: AppSpacing.sm,
+                            children: [
+                              for (final hint in line.allergenHints)
+                                Chip(
+                                  avatar: const Icon(
+                                    Icons.warning_amber,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    '${context.strings.pantryAllergenHintLabel}: $hint',
+                                  ),
+                                ),
+                            ],
+                          ),
+                      ],
+                    ),
                   ),
                 );
               }),
@@ -230,7 +290,9 @@ class _ReceiptReviewViewState extends State<ReceiptReviewView> {
           ),
         ),
         Padding(
-          padding: EdgeInsets.only(bottom: pageBottomInset(context, AppSpacing.lg)),
+          padding: EdgeInsets.only(
+            bottom: pageBottomInset(context, AppSpacing.lg),
+          ),
           child: FilledButton.icon(
             icon: const Icon(Icons.download_done),
             label: Text(context.strings.receiptConfirmAction),
@@ -244,7 +306,9 @@ class _ReceiptReviewViewState extends State<ReceiptReviewView> {
                         confirmed.add(
                           ReceiptLine(
                             name: r.nameCtrl.text.trim(),
-                            quantity: double.tryParse(r.qtyCtrl.text) ?? line.quantity,
+                            quantity:
+                                double.tryParse(r.qtyCtrl.text) ??
+                                line.quantity,
                             price: line.price,
                             isFood: line.isFood,
                             raw: line.raw,
