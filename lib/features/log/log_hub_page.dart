@@ -7,7 +7,6 @@ import '../../theme/zebra_mascot.dart';
 import '../companion/companion_page.dart';
 import '../packs/condition_pack.dart';
 import '../v37/medication_hub_page.dart';
-import '../v37/symptom_groups_page.dart';
 import 'daily_report_page.dart';
 import 'episodes_page.dart';
 import 'history_page.dart';
@@ -174,30 +173,9 @@ class _LogHubPageState extends State<LogHubPage> {
                 showBristolScaleSheet(context, repository: widget.repository),
           ),
         ),
-        // v37 Tony UI picks: symptom groups + medication hub.
-        Card(
-          child: ListTile(
-            minTileHeight: 64,
-            leading: const Icon(Icons.group_work_outlined),
-            title: Text(
-              s.isSpanish
-                  ? 'Registrar síntomas por grupo'
-                  : 'Log symptoms by group',
-            ),
-            subtitle: Text(
-              s.isSpanish
-                  ? 'Grupos listos, fijar, copiar de otro día'
-                  : 'Ready-made groups, pin, copy from another day',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    SymptomGroupsPage(repository: widget.repository),
-              ),
-            ),
-          ),
-        ),
+        // v48: symptom groups merged into Stripe packs +
+        // body-system filter in the symptom picker; no separate
+        // groups surface. Medication hub remains.
         const SizedBox(height: 12),
         Card(
           child: ListTile(

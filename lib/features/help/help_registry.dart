@@ -918,24 +918,24 @@ abstract final class HelpRegistry {
       id: "log-symptom-groups",
       category: HelpCategory.log,
       zaraContext: "logSymptom",
-      source: "SymptomGroupsPage",
+      source: "SymptomLogPage body-system filter",
       platform: HelpPlatform.all,
       parity: HelpParity.identical,
-      titleEn: "Symptom groups",
-      titleEs: "Grupos de síntomas",
+      titleEn: "Stripe packs and body systems",
+      titleEs: "Paquetes Stripe y sistemas del cuerpo",
       bodyEn:
-          "Symptoms are grouped by body system and pack so a long list stays scannable. Open a group, tap several symptoms, and log them together with one severity each.",
+          "Stripe packs are the only pack surface. In Log a symptom, open Browse by body system to filter your active Stripe packs by gut, pain, head and nerves, heart and lungs, skin, energy, mood, immune, or pelvic. Your earlier groups, pins, hidden symptoms and renames were kept in the picker; added condition groups switched on the matching Stripe pack.",
       bodyEs:
-          "Los síntomas se agrupan por sistema corporal y paquete para que una lista larga se pueda recorrer. Abre un grupo, toca varios síntomas y regístralos juntos, cada uno con su gravedad.",
+          "Los paquetes Stripe son la única superficie de paquetes. En Registrar un síntoma, abre Explorar por sistema del cuerpo para filtrar tus paquetes Stripe activos por intestino, dolor, cabeza y nervios, corazón y pulmones, piel, energía, ánimo, inmune o pélvico. Tus grupos, fijados, ocultos y nombres anteriores se conservaron; los grupos de condición añadidos activaron el paquete Stripe correspondiente.",
       stepsEn: [
-        "Pick a group that matches where it hurts or feels off.",
+        "Open Browse by body system in Log a symptom.",
         "Tap each symptom that applies.",
-        "Tap Log N symptoms to save them together.",
+        "Pick symptoms, set severity, and save.",
       ],
       stepsEs: [
-        "Elige un grupo según dónde duele o se siente raro.",
+        "Abre Explorar por sistema del cuerpo en Registrar un síntoma.",
         "Toca cada síntoma que aplique.",
-        "Toca Registrar N síntomas para guardarlos juntos.",
+        "Elige síntomas, marca la gravedad y guarda.",
       ],
       tipsEn: [
         "Multi-select saves taps on a bad day; each symptom keeps its own severity.",

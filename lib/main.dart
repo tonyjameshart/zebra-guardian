@@ -628,6 +628,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       appBar: AppBar(
         title: const Text('Zebra Guardian'),
         actions: [
+          // v48: Zara left of help (?); floating bubble retained.
+          ZaraTopBarButton(repository: widget.repository),
           IconButton(
             icon: const Icon(Icons.help_outline),
             tooltip: context.appLanguage == AppLanguage.spanish

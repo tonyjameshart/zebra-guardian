@@ -262,21 +262,15 @@ void main() {
     await tester.pumpWidget(app(reducedMotion: true));
     await tester.pumpAndSettle();
     final bubble = find.byKey(const ValueKey('zara-bubble'));
-    // Right edge inside the notch inset; bottom above the nav
-    // reserve (96) rather than the home indicator alone.
-    expect(
-      tester.getTopLeft(bubble),
-      const Offset(800 - 47 - 16 - 56, 360 - 56 - 96),
-    );
+    // v48: default TOP (below app bar, next to help area),
+    // right edge inside the notch inset, never over nav.
+    expect(tester.getTopLeft(bubble), const Offset(800 - 47 - 16 - 56, 16));
 
     // Rotate to portrait: same edge, same relative height.
     tester.view.physicalSize = const Size(360, 800);
     tester.view.padding = const FakeViewPadding(bottom: 34);
     await tester.pumpAndSettle();
-    expect(
-      tester.getTopLeft(bubble),
-      const Offset(360 - 16 - 56, 800 - 56 - 96),
-    );
+    expect(tester.getTopLeft(bubble), const Offset(360 - 16 - 56, 16));
     await cleanup(tester);
   });
 

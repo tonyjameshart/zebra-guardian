@@ -30,7 +30,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart' show SchedulerPhase;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
 
@@ -1285,6 +1285,45 @@ class ZaraRouteObserver extends NavigatorObserver {
 /// [ZaraRouteObserver].
 final zaraRouteObserver = ZaraRouteObserver();
 
+/// Top-bar Zara (v48, Tony): sits left of the help (?) icon in
+/// the app bar AND the floating bubble is retained (default
+/// top, draggable). Both open the same context-aware sheet.
+/// 48dp target, tooltip + semantics label EN/ES.
+class ZaraTopBarButton extends StatelessWidget {
+  const ZaraTopBarButton({super.key, required this.repository});
+  final LogRepository repository;
+
+  @override
+  Widget build(BuildContext context) {
+    final es = context.appLanguage == AppLanguage.spanish;
+    final strings = ZaraBubbleStrings.of(es);
+    return ValueListenableBuilder<ZaraPageContext>(
+      valueListenable: zaraCurrentContext,
+      builder: (context, pageContext, _) {
+        final label = strings.bubbleLabel(pageContext.title(es));
+        return Semantics(
+          container: true,
+          button: true,
+          label: label,
+          child: IconButton(
+            key: const ValueKey('zara-top-bar-button'),
+            tooltip: label,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: const ZaraFace(size: 32),
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              showDragHandle: true,
+              builder: (_) =>
+                  ZaraSheet(repository: repository, pageContext: pageContext),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Host that overlays the draggable Zara bubble on [child].
 ///
 /// The bubble itself lives in the Navigator overlay (see library
@@ -1325,6 +1364,13 @@ class _ZaraBubbleHostState extends State<ZaraBubbleHost>
   bool _sheetOpen = false;
   bool _covered = false;
   bool _hidden = false;
+
+  /// v48: while the page scrolls the bubble leaves the stage
+  /// entirely, so it can never cover a button the user is
+  /// scrolling to (Tony screenshot: bubble over Connect). When
+  /// scrolling stops it returns as the minimized edge tab, not
+  /// the full bubble; one tap on the tab brings Zara back.
+  bool _scrolling = false;
   bool _focused = false;
   final FocusNode _focusNode = FocusNode(debugLabel: 'zara-bubble');
 
@@ -1332,7 +1378,11 @@ class _ZaraBubbleHostState extends State<ZaraBubbleHost>
   /// keeps the bubble on the same edge at the same relative
   /// height instead of stranding it at stale absolute offsets.
   bool _onRight = true;
-  double _yFraction = 1;
+
+  /// v48 final placement (Tony): default at the TOP, just
+  /// below the app bar next to the help icon area, draggable
+  /// with edge snap — never down over the bottom nav.
+  double _yFraction = 0;
 
   /// Absolute position while a drag is in flight.
   Offset? _dragPos;
@@ -1478,7 +1528,19 @@ class _ZaraBubbleHostState extends State<ZaraBubbleHost>
     }
   }
 
-  void _refreshEntry() => _entry?.markNeedsBuild();
+  void _refreshEntry() {
+    // Scroll notifications can fire during layout (idle
+    // ballistic); marking the overlay dirty then schedules a
+    // build mid-frame. Defer to post-frame in that phase.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _entry?.markNeedsBuild();
+      });
+    } else {
+      _entry?.markNeedsBuild();
+    }
+  }
 
   void _openSheet(BuildContext overlayContext, ZaraPageContext pageContext) {
     // Sheet guard: one Zara sheet at a time, however the tap,
@@ -1518,9 +1580,11 @@ class _ZaraBubbleHostState extends State<ZaraBubbleHost>
     final minX = pad.left + _margin;
     final maxX = size.width - _bubbleSize - pad.right - _margin;
     final minY = pad.top + _margin;
-    // Above the bottom navigation and the home indicator /
-    // gesture bar, whichever reaches higher.
-    final bottom = math.max(_bottomReserve, pad.bottom + _margin);
+    // Above the bottom navigation AND the home indicator /
+    // gesture bar: nav height + safe inset + margin. (v48:
+    // max() let the bubble overlap the Care nav label when a
+    // system inset pushed the nav up.)
+    final bottom = _bottomReserve + pad.bottom;
     final maxY = size.height - _bubbleSize - bottom;
     return _BubbleBounds(
       minX: minX,
@@ -1559,7 +1623,7 @@ class _ZaraBubbleHostState extends State<ZaraBubbleHost>
   }
 
   Widget _buildBubbleOverlay(BuildContext overlayContext) {
-    if (_covered) return const SizedBox.shrink();
+    if (_covered || _scrolling) return const SizedBox.shrink();
     // A dialog/sheet/menu is open: leave the stage entirely so
     // neither pointer nor screen reader can reach the bubble
     // and stack a sheet over the popup (H1).
@@ -1733,6 +1797,26 @@ class _ZaraBubbleHostState extends State<ZaraBubbleHost>
     );
   }
 
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    if (notification is ScrollStartNotification ||
+        notification is ScrollUpdateNotification) {
+      if (!_scrolling) {
+        _scrolling = true;
+        _focusNode.unfocus();
+        _refreshEntry();
+      }
+    } else if (notification is ScrollEndNotification && _scrolling) {
+      _scrolling = false;
+      // Return minimized: the edge tab covers far less than
+      // the full bubble and never sits over a trailing
+      // button at full size. Tap restores the bubble.
+      _hidden = true;
+      _refreshEntry();
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     // Register language/theme dependencies so changes reach the
@@ -1742,7 +1826,10 @@ class _ZaraBubbleHostState extends State<ZaraBubbleHost>
     final theme = Theme.of(context);
     return Stack(
       children: [
-        widget.child,
+        NotificationListener<ScrollNotification>(
+          onNotification: _onScrollNotification,
+          child: widget.child,
+        ),
         if (_covered)
           Positioned.fill(
             child: ExcludeSemantics(

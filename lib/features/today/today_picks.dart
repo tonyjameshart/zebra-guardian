@@ -228,13 +228,31 @@ class TextTalkButtons extends StatelessWidget {
       VoidCallback? onTap,
       bool filled,
     ) {
+      // v48 contrast: explicit button foreground. The text
+      // theme styles carry onSurface (near-white in dark
+      // themes), which over the pale dark-meadow primary /
+      // secondaryContainer was white-on-pale-green unreadable.
+      final scheme = Theme.of(context).colorScheme;
+      final foreground = filled
+          ? scheme.onPrimary
+          : scheme.onSecondaryContainer;
       final child = Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 32),
+          Icon(icon, size: 32, color: foreground),
           const SizedBox(height: 4),
-          Text(label, style: Theme.of(context).textTheme.titleMedium),
-          Text(sub, style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(color: foreground),
+          ),
+          Text(
+            sub,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: foreground),
+          ),
         ],
       );
       return Expanded(

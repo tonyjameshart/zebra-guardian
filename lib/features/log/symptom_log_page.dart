@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +12,10 @@ import '../../l10n/app_language.dart';
 import '../../theme.dart';
 import '../../theme/zara_alive.dart';
 import '../../theme/zara_mirror.dart';
+import '../billing/entitlement.dart' show ActivePackSet;
+import '../packs/body_systems.dart';
 import '../packs/condition_pack.dart';
+import '../shared/collapsible_section.dart';
 import '../voice/voice_text_field.dart';
 import 'daily_report_page.dart';
 import 'last_24_hours_card.dart';
@@ -101,6 +105,17 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
 
   bool _guided = false;
 
+  /// v48 merge: body-system filter inside the picker, plus the
+  /// migrated symptom-group state (pins, hidden, renames,
+  /// custom groups) so retiring the groups page loses nothing.
+  String _bodySystem = 'all';
+  String _customGroupId = '';
+  bool _showHidden = false;
+  Set<String> _legacyPins = {};
+  Set<String> _legacyHidden = {};
+  Map<String, String> _legacyRenames = {};
+  List<Map<String, dynamic>> _customGroups = [];
+
   /// The day the entries being logged belong to (backfill, Flair
   /// borrow 2026-12-07): today by default, up to 7 days back.
   /// The time of day is the current time, so a backfilled entry
@@ -167,6 +182,7 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
       if (mounted && guided) setState(() => _guided = true);
     });
     _refreshActivePacks(_profile.packId);
+    _loadLegacyGroups();
     // Keystroke-rebuild note: the v17 fix rebuilt only when the
     // field's emptiness flipped, which was enough when the text
     // only fed chip states and the save button. Type-ahead
@@ -242,6 +258,71 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
       _customSymptomController.clear();
     });
   }
+
+  /// v48 migration: read the old symptom-groups state once.
+  /// Added condition groups switch on the matching Stripe pack
+  /// (union only, never removal); pins/hidden/renames/custom
+  /// groups carry into this picker. The stored state itself is
+  /// left untouched, so nothing is deleted.
+  Future<void> _loadLegacyGroups() async {
+    final raw = await widget.repository.getSetting('v37_symptom_groups');
+    if (raw == null || raw.isEmpty) return;
+    Map<String, dynamic> state;
+    try {
+      final v = jsonDecode(raw);
+      if (v is! Map) return;
+      state = Map<String, dynamic>.from(v);
+    } catch (_) {
+      return;
+    }
+    final added = {for (final e in (state['added'] as List? ?? [])) '$e'};
+    if (!mounted) return;
+    setState(() {
+      _legacyPins = {for (final e in (state['pins'] as List? ?? [])) '$e'};
+      _legacyHidden = {for (final e in (state['hidden'] as List? ?? [])) '$e'};
+      _legacyRenames = {
+        for (final e in (state['renames'] as Map? ?? {}).entries)
+          '${e.key}': '${e.value}',
+      };
+      _customGroups = [
+        for (final e in (state['custom'] as List? ?? []))
+          Map<String, dynamic>.from(e as Map),
+      ];
+    });
+    final migrated = migratedActivePackIds(_activeIds, added);
+    if (migrated.length != _activeIds.length) {
+      await widget.repository.setActivePackSet(
+        ActivePackSet(packIds: migrated),
+      );
+      if (mounted) setState(() => _activePackIds = migrated);
+    }
+  }
+
+  /// Browse list for the body-system / custom-group filter:
+  /// active Stripe pack symptoms (pins first), hidden excluded
+  /// unless shown, renames applied at display time.
+  List<String> get _browseSymptoms {
+    List<String> base;
+    if (_customGroupId.isNotEmpty) {
+      final g = _customGroups.where((c) => '${c['id']}' == _customGroupId);
+      base = g.isEmpty
+          ? []
+          : [for (final e in (g.first['symptoms'] as List? ?? [])) '$e'];
+    } else {
+      base = filterByBodySystem(_mergedSymptoms, _bodySystem);
+    }
+    final visible = _showHidden
+        ? base
+        : base.where((s) => !_legacyHidden.contains(s)).toList();
+    return [
+      ...visible.where(_legacyPins.contains),
+      ...visible.where((s) => !_legacyPins.contains(s)),
+    ];
+  }
+
+  String _browseDisplay(String canonical, bool spanish) =>
+      _legacyRenames[canonical] ??
+      (spanish ? mergedSymptomLabelEs(_activeIds, canonical) : canonical);
 
   /// Loads the persisted active-pack set for [primaryPackId] and
   /// applies it if the profile has not moved on meanwhile.
@@ -659,6 +740,87 @@ class _SymptomLogPageState extends State<SymptomLogPage> {
           ],
           const SizedBox(height: 4),
           Text(s.typedSymptomNote),
+          const SizedBox(height: 12),
+          // v48: Stripe packs are the only pack/group surface.
+          // Browse the active packs by body system (or a migrated
+          // custom group) right here in the picker.
+          CollapsibleSection(
+            title: spanish
+                ? 'Explorar por sistema del cuerpo'
+                : 'Browse by body system',
+            storageKey: 'symptom-body-system',
+            icon: Icons.accessibility_new_outlined,
+            children: [
+              Text(
+                spanish
+                    ? 'Tus paquetes Stripe activos, filtrados por '
+                          'sistema. Tus grupos, fijados y nombres '
+                          'anteriores se conservaron aquí.'
+                    : 'Your active Stripe packs, filtered by body '
+                          'system. Your earlier groups, pins and '
+                          'renames were kept here.',
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final system in kBodySystems)
+                    ChoiceChip(
+                      label: Text(system.name(spanish)),
+                      selected:
+                          _customGroupId.isEmpty && _bodySystem == system.id,
+                      onSelected: (_) => setState(() {
+                        _bodySystem = system.id;
+                        _customGroupId = '';
+                      }),
+                    ),
+                  for (final c in _customGroups)
+                    ChoiceChip(
+                      avatar: const Icon(Icons.group_work_outlined, size: 18),
+                      label: Text('${c['name']}'),
+                      selected: _customGroupId == '${c['id']}',
+                      onSelected: (_) =>
+                          setState(() => _customGroupId = '${c['id']}'),
+                    ),
+                  if (_legacyHidden.isNotEmpty)
+                    ActionChip(
+                      label: Text(
+                        _showHidden
+                            ? (spanish ? 'Ocultar ocultos' : 'Hide hidden')
+                            : (spanish
+                                  ? 'Mostrar ocultos (${_legacyHidden.length})'
+                                  : 'Show hidden (${_legacyHidden.length})'),
+                      ),
+                      onPressed: () =>
+                          setState(() => _showHidden = !_showHidden),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final symptom in _browseSymptoms)
+                    ChoiceChip(
+                      avatar: _legacyPins.contains(symptom)
+                          ? const Icon(Icons.push_pin, size: 16)
+                          : null,
+                      label: Text(_browseDisplay(symptom, spanish)),
+                      selected: _selected.containsKey(symptom),
+                      onSelected: (picked) => _toggleSymptom(symptom, picked),
+                    ),
+                ],
+              ),
+              if (_browseSymptoms.isEmpty)
+                Text(
+                  spanish
+                      ? 'Sin síntomas en este sistema en tus paquetes activos.'
+                      : 'No symptoms in this system in your active packs.',
+                ),
+            ],
+          ),
           if (_selected.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text(s.selectedSymptomsLabel, style: theme.textTheme.titleMedium),

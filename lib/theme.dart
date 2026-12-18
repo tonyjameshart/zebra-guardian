@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 /// Zebra Guardian's theme system.
 ///
@@ -371,9 +371,7 @@ class AppTheme {
           severitySelected: dark
               ? const Color(0xFFC4B5FD)
               : const Color(0xFF6D28D9),
-          onSeveritySelected: dark
-              ? const Color(0xFF2E1065)
-              : Colors.white,
+          onSeveritySelected: dark ? const Color(0xFF2E1065) : Colors.white,
           onSage: dark ? Colors.white : const Color(0xFF17242E),
           onTerracotta: Colors.white,
           accentText: dark ? const Color(0xFF79AEE0) : const Color(0xFF1565C0),
@@ -463,7 +461,12 @@ class AppTheme {
           primary: dark ? const Color(0xFFFFC93C) : const Color(0xFF8A6414),
           onPrimary: dark ? const Color(0xFF2A2118) : const Color(0xFFFFF6E8),
           secondary: const Color(0xFF57C7A3),
+          // v48 actual-widget contrast: seed onSecondary was
+          // 2.08 on the teal in light; ink clears AA. Tertiary
+          // rust takes white (4.66) in both brightnesses.
+          onSecondary: const Color(0xFF2A2118),
           tertiary: const Color(0xFFC2512C),
+          onTertiary: Colors.white,
           surface: tokensFor(id, brightness).paper,
           surfaceContainerLow: dark
               ? const Color(0xFF221E3D)
@@ -739,4 +742,3 @@ enum AppThemeModePreference {
     return AppThemeModePreference.system;
   }
 }
-
