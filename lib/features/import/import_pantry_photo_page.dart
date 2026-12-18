@@ -5,12 +5,15 @@ import 'package:flutter/services.dart';
 import '../../core/database/log_repository.dart';
 import '../../l10n/app_language.dart';
 import '../../theme.dart';
+import '../scan/open_food_facts.dart';
+import 'barcode_merge.dart';
+import 'barcode_photo.dart';
 import 'pantry_photo.dart';
 import 'photo_capture.dart';
 import 'photo_text.dart';
 import 'receipt_text.dart';
 
-/// Pantry capture (v46): photo/gallery/camera/video-frames of a
+/// Pantry capture (v46/v47): photo/gallery/camera/video-frames of a
 /// shelf, labels, or receipt. OCR is on-device ML Kit; nothing is
 /// uploaded. Every extracted item is reviewed/edited/removed
 /// before Save all. Receipt lines keep UPC/qty/price and merge
@@ -60,8 +63,15 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
       for (final (bytes, ext) in images) {
         allLines.addAll(await recognizePhotoLinesTiled(bytes, extension: ext));
       }
+      // v47: decode EVERY barcode in the photo(s)/frames on-device.
+      List<String> codes = const [];
+      try {
+        codes = await decodeBarcodesInPhotos(images);
+      } catch (_) {
+        codes = const []; // OCR path still works without barcodes.
+      }
       if (!mounted) return;
-      if (allLines.isEmpty) {
+      if (allLines.isEmpty && codes.isEmpty) {
         setState(() {
           _busy = false;
           _error = context.strings.photoNoTextFound;
@@ -70,7 +80,7 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
       }
       // Receipt-shaped input: priced lines win, with UPC/dupes.
       final receipt = parseReceiptLines(allLines);
-      final items = receipt.length >= 3
+      var items = receipt.length >= 3
           ? receipt
                 .map(
                   (r) => PantryCaptureItem(
@@ -82,6 +92,34 @@ class _ImportPantryPhotoPageState extends State<ImportPantryPhotoPage> {
                 )
                 .toList()
           : extractPantryItems(allLines);
+      items = mergeBarcodesIntoItems(items, codes);
+      // Enrich unmatched barcode rows via Open Food Facts (digits
+      // only, privacy-ledger path in the service). A miss/failure
+      // leaves the needs-check row; never block review.
+      final lookup = ProductLookupService(widget.repository);
+      for (var i = 0; i < items.length; i++) {
+        final item = items[i];
+        if (item.upc == null || !item.name.startsWith('Barcode ')) continue;
+        try {
+          final product = await lookup.lookup(item.upc!);
+          if (product == null || product.name.trim().isEmpty) continue;
+          final display = product.brands.trim().isEmpty
+              ? product.name.trim()
+              : '${product.brands.trim()} ${product.name.trim()}';
+          items[i] = PantryCaptureItem(
+            name: display,
+            quantity: item.quantity,
+            expiryDate: item.expiryDate,
+            upc: item.upc,
+            allergenHints: product.label.allergenKeys.toList(),
+            glutenRisk: product.label.allergenKeys.contains('gluten'),
+            confidence: 0.9,
+          );
+        } catch (_) {
+          // Keep the Barcode row for manual naming.
+        }
+      }
+      if (!mounted) return;
       setState(() {
         _busy = false;
         _summary = parseReceiptSummary(allLines);

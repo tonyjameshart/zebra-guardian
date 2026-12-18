@@ -2305,9 +2305,9 @@ abstract final class HelpRegistry {
       titleEn: "Import packaging photo",
       titleEs: "Importar foto de envase",
       bodyEn:
-          "Photograph a shelf, labels, a receipt, or pick photos or a shelf video: on-device OCR extracts items, quantity, expiry, UPC and allergen/gluten hints, duplicates merge, payment lines on receipts are dropped, and you review, edit or remove each item before Save all. Nothing is uploaded.",
+          "Photograph a shelf, labels, a receipt, or pick photos or a shelf video: on-device OCR and barcode decoding extract items, quantity, expiry, UPC and allergen/gluten hints — every barcode in one shelf photo is decoded — duplicates merge, payment lines on receipts are dropped, and you review, edit or remove each item before Save all. Only barcode digits are sent if a product lookup runs.",
       bodyEs:
-          "Fotografía el envase cuando no haya código útil: la app lee líneas de texto, propone nombre y fecha de consumo, y tú revisas antes de guardar.",
+          "Fotografía un estante, etiquetas o un recibo, o elige fotos o un video: el OCR y los códigos de barras se leen en el dispositivo — todos los códigos de una foto del estante —, los duplicados se combinan y revisas cada artículo antes de Guardar todo. Solo se envían los dígitos si se busca un producto.",
       stepsEn: [
         "Tap Import packaging photo in Pantry.",
         "Photograph the front and label text.",

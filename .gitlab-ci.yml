@@ -1,16 +1,44 @@
 # Zebra Guardian CI: static analysis and the full test suite on
-# every push. Uses the Cirrus Labs Flutter image (stable channel).
-# NOTE (2026-12-04): added with the fix-soon pass; YAML validated
-# locally but the pipeline itself has not been observed running on
-# GitLab yet — first push after this file lands is its first run.
+# every push.
+#
+# v47 fix (pipeline 3215757522, commit 0d477c9): the previous image
+# ghcr.io/cirruslabs/flutter:3.47.8 does not exist — verified
+# 2026-12-17, GHCR manifest returns 404 (Cirrus Labs publishes no
+# stable Flutter image past 3.44.0), so the job died pulling its
+# image before any script ran. Local analyze/test were green,
+# which is why this only showed in CI.
+#
+# Fix: start from the Cirrus Android SDK image (tag verified to
+# exist) and clone the exact Flutter release the PC builds with,
+# cached between pipelines. Do not "fix" this by downgrading to
+# flutter:stable — pubspec requires Dart SDK ^3.11.1, which older
+# stable images do not carry.
 
-image: ghcr.io/cirruslabs/flutter:3.47.8
+image: ghcr.io/cirruslabs/android-sdk:36
+
+variables:
+  FLUTTER_VERSION: "3.47.8"
 
 stages:
   - verify
 
 analyze_and_test:
   stage: verify
+  cache:
+    key: flutter-$FLUTTER_VERSION
+    paths:
+      - .flutter-sdk/
+      - .pub-cache/
+  before_script:
+    - if [ ! -x .flutter-sdk/bin/flutter ]; then
+        git clone --depth 1 --branch "$FLUTTER_VERSION"
+        https://github.com/flutter/flutter.git .flutter-sdk;
+      fi
+    - export PATH="$CI_PROJECT_DIR/.flutter-sdk/bin:$PATH"
+    - export PUB_CACHE="$CI_PROJECT_DIR/.pub-cache"
+    - git config --global --add safe.directory "$CI_PROJECT_DIR/.flutter-sdk"
+    - flutter config --no-analytics
+    - flutter --version
   script:
     - flutter pub get
     - flutter analyze

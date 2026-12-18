@@ -1958,10 +1958,14 @@ class AppStrings {
       isSpanish ? 'Usar antes del $date' : 'Use by $date';
 
   String get pantryCapturePrivacy => isSpanish
-      ? 'Las fotos y el video se leen en este teléfono (ML Kit). '
-            'Nada se sube. Revisa cada artículo antes de guardar.'
-      : 'Photos and video are read on this phone (ML Kit). '
-            'Nothing is uploaded. Review each item before saving.';
+      ? 'Las fotos y el video se leen en este teléfono (ML Kit), '
+            'incluidos todos los códigos de barras de la imagen. '
+            'Solo se envían los dígitos si se busca un producto. '
+            'Revisa cada artículo antes de guardar.'
+      : 'Photos and video are read on this phone (ML Kit), '
+            'including every barcode in the picture. Only barcode '
+            'digits are sent if a product lookup runs. Review each '
+            'item before saving.';
   String get pantryChoosePhotosAction => isSpanish
       ? 'Elegir fotos (estante, etiquetas, recibo)'
       : 'Choose photos (shelf, labels, receipt)';
@@ -2739,9 +2743,10 @@ class AppStrings {
         'You can still add medications by hand.',
     importPantryPhotoTitle: 'Import from a photo',
     importPantryPhotoBody:
-        'Photograph the front of the package. The text is read '
-        'on this device only, and you confirm the name and date '
-        'before anything is saved to the pantry.',
+        'Photograph a shelf, labels, or a receipt, or pick photos '
+        'or a shelf video. Text and every barcode in the picture '
+        'are read on this device, and you review each item before '
+        'anything is saved to the pantry.',
     choosePackagingPhotoAction: 'Choose a packaging photo',
     photoPackageUnreadable:
         'That photo could not be read. Try taking it again with '
@@ -3744,9 +3749,10 @@ class AppStrings {
         'se lee mejor. Aun así puedes añadir medicamentos a mano.',
     importPantryPhotoTitle: 'Importar de una foto',
     importPantryPhotoBody:
-        'Fotografía el frente del envase. El texto se lee solo '
-        'en este dispositivo, y confirmas el nombre y la fecha '
-        'antes de que se guarde algo en la despensa.',
+        'Fotografía un estante, etiquetas o un recibo, o elige '
+        'fotos o un video del estante. El texto y todos los '
+        'códigos de barras se leen en este dispositivo, y revisas '
+        'cada artículo antes de guardarlo en la despensa.',
     choosePackagingPhotoAction: 'Elige una foto del envase',
     photoPackageUnreadable:
         'No se pudo leer esa foto. Inténtalo de nuevo con el '
